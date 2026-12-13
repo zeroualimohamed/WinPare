@@ -3,35 +3,36 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>Diagnostik v__APP_VERSION__ &middot; Portable Windows Diagnostic Console</title>
+<title>Diagnostik v__APP_VERSION__</title>
 <style>
   :root {
-    --bg: #f3f5f8;
-    --sidebar-bg: #eef1f6;
+    --bg: #f4f6f9;
+    --sidebar-bg: #edf0f5;
     --surface: #ffffff;
-    --surface-subtle: #f8f9fb;
-    --ink: #1a1f26;
-    --muted: #5c6672;
-    --border: rgba(20, 30, 45, 0.09);
-    --border-strong: rgba(20, 30, 45, 0.16);
+    --surface-subtle: #f7f8fb;
+    --ink: #141920;
+    --muted: #616b78;
+    --border: rgba(15, 23, 42, 0.08);
+    --border-strong: rgba(15, 23, 42, 0.14);
     --accent: #0067c0;
-    --accent-hover: #0058a6;
+    --accent-hover: #0057a3;
     --accent-soft: rgba(0, 103, 192, 0.10);
     --ok: #0f7b0f;
-    --ok-soft: rgba(15, 123, 15, 0.10);
-    --warn: #9d5d00;
-    --warn-soft: rgba(157, 93, 0, 0.11);
+    --ok-soft: rgba(15, 123, 15, 0.11);
+    --warn: #9a5b00;
+    --warn-soft: rgba(154, 91, 0, 0.11);
     --danger: #c42b1c;
     --danger-soft: rgba(196, 43, 28, 0.10);
     --chart-1: #0067c0;
-    --chart-2: #008272;
+    --chart-2: #008a7c;
     --chart-3: #c42b1c;
-    --chart-4: #8764b8;
-    --chart-5: #ca5010;
-    --chart-6: #69797e;
-    --console-bg: #161b22;
-    --console-ink: #e6edf3;
-    --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05), 0 1px 3px rgba(15, 23, 42, 0.03);
+    --chart-4: #7c5cbf;
+    --chart-5: #d46b08;
+    --chart-6: #6e7b85;
+    --console-bg: #13171d;
+    --console-ink: #e4ebf2;
+    --shadow: 0 1px 3px rgba(15, 23, 42, 0.05), 0 1px 2px rgba(15, 23, 42, 0.03);
+    --radius-xl: 14px;
     --radius-lg: 12px;
     --radius-md: 8px;
     --radius-sm: 6px;
@@ -40,313 +41,216 @@
   }
 
   [data-theme="dark"] {
-    --bg: #1a1d23;
-    --sidebar-bg: #16191e;
-    --surface: #23272f;
-    --surface-subtle: #2a2f38;
-    --ink: #f0f4f8;
-    --muted: #9aa5b4;
-    --border: rgba(255, 255, 255, 0.08);
-    --border-strong: rgba(255, 255, 255, 0.15);
+    --bg: #171a20;
+    --sidebar-bg: #13161b;
+    --surface: #20242c;
+    --surface-subtle: #282d37;
+    --ink: #f1f5f9;
+    --muted: #98a3b3;
+    --border: rgba(255, 255, 255, 0.075);
+    --border-strong: rgba(255, 255, 255, 0.14);
     --accent: #60cdff;
-    --accent-hover: #4cc2ff;
+    --accent-hover: #4ac4ff;
     --accent-soft: rgba(96, 205, 255, 0.13);
     --ok: #6ccb5f;
     --ok-soft: rgba(108, 203, 95, 0.14);
-    --warn: #fce100;
-    --warn-soft: rgba(252, 225, 0, 0.13);
-    --danger: #ff99a4;
-    --danger-soft: rgba(255, 153, 164, 0.14);
+    --warn: #f7cf46;
+    --warn-soft: rgba(247, 207, 70, 0.13);
+    --danger: #ff8f9a;
+    --danger-soft: rgba(255, 143, 154, 0.14);
     --chart-1: #60cdff;
     --chart-2: #4fd1c5;
     --chart-3: #ff8a80;
     --chart-4: #b794f4;
     --chart-5: #f6ad55;
     --chart-6: #90a4ae;
-    --console-bg: #0f1216;
-    --console-ink: #e6edf3;
-    --shadow-sm: 0 2px 6px rgba(0, 0, 0, 0.22);
+    --console-bg: #0e1116;
+    --console-ink: #e4ebf2;
+    --shadow: 0 2px 8px rgba(0, 0, 0, 0.24);
   }
 
   * { box-sizing: border-box; }
   html, body {
     margin: 0; padding: 0;
     background: var(--bg); color: var(--ink);
-    font-family: var(--sans); font-size: 14px; line-height: 1.5;
+    font-family: var(--sans); font-size: 14px; line-height: 1.48;
     overflow-x: hidden;
     -webkit-font-smoothing: antialiased;
   }
 
-  /* App Shell: Fluent Left Sidebar + Main Content */
-  .app-shell {
-    display: flex;
-    min-height: 100vh;
-  }
+  .app-shell { display: flex; min-height: 100vh; }
 
+  /* Calm Fluent Sidebar */
   .sidebar {
-    width: 244px;
-    flex-shrink: 0;
+    width: 236px; flex-shrink: 0;
     background: var(--sidebar-bg);
     border-right: 1px solid var(--border);
-    padding: 18px 12px;
-    display: flex;
-    flex-direction: column;
-    gap: 16px;
-    position: sticky;
-    top: 0;
-    height: 100vh;
-    overflow-y: auto;
+    padding: 20px 12px 16px;
+    display: flex; flex-direction: column; gap: 18px;
+    position: sticky; top: 0; height: 100vh; overflow-y: auto;
   }
-
-  .brand {
-    padding: 4px 10px 10px;
-    border-bottom: 1px solid var(--border);
-  }
-  .brand-top {
-    display: flex;
-    align-items: center;
-    gap: 9px;
-  }
+  .brand { padding: 2px 10px; display: flex; align-items: center; gap: 10px; }
   .brand-mark {
-    width: 28px; height: 28px;
-    border-radius: 7px;
-    background: var(--accent);
-    color: #ffffff;
+    width: 30px; height: 30px; border-radius: 8px;
+    background: var(--accent); color: #ffffff;
     display: grid; place-items: center;
-    font-weight: 700; font-size: 14px;
-    flex-shrink: 0;
+    font-weight: 700; font-size: 15px; flex-shrink: 0;
   }
-  [data-theme="dark"] .brand-mark { color: #11161c; }
-  .brand-title { font-size: 18px; font-weight: 700; letter-spacing: -0.02em; }
-  .brand-ver {
-    font-family: var(--mono); font-size: 10.5px; font-weight: 600;
-    padding: 2px 6px; border-radius: 99px;
-    background: var(--accent-soft); color: var(--accent);
-  }
-  .brand-sub {
-    font-size: 11.5px; color: var(--muted); margin-top: 6px; line-height: 1.35;
-  }
+  [data-theme="dark"] .brand-mark { color: #0f1419; }
+  .brand-name { font-size: 17px; font-weight: 700; letter-spacing: -0.02em; }
+  .brand-ver { font-family: var(--mono); font-size: 10.5px; color: var(--muted); }
 
-  .nav-list {
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-    flex: 1;
-  }
+  .nav-list { display: flex; flex-direction: column; gap: 3px; flex: 1; }
   .nav-item {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    width: 100%;
-    text-align: left;
-    border: 1px solid transparent;
-    background: transparent;
-    color: var(--ink);
-    padding: 9px 12px;
-    border-radius: var(--radius-md);
-    font-size: 13.5px;
-    font-weight: 500;
-    cursor: pointer;
-    position: relative;
-    transition: background 0.14s ease, color 0.14s ease;
+    display: flex; align-items: center; gap: 11px;
+    width: 100%; text-align: left;
+    border: 1px solid transparent; background: transparent; color: var(--ink);
+    padding: 9px 12px; border-radius: var(--radius-md);
+    font-size: 13.5px; font-weight: 500; cursor: pointer;
+    position: relative; transition: background 0.14s ease, color 0.14s ease;
   }
   .nav-item:hover { background: var(--surface); }
   .nav-item.active {
-    background: var(--surface);
-    border-color: var(--border);
-    font-weight: 600;
-    color: var(--accent);
-    box-shadow: var(--shadow-sm);
+    background: var(--surface); border-color: var(--border);
+    font-weight: 600; color: var(--accent); box-shadow: var(--shadow);
   }
   .nav-item.active::before {
-    content: "";
-    position: absolute;
-    left: 0; top: 8px; bottom: 8px;
-    width: 3px;
-    border-radius: 0 3px 3px 0;
-    background: var(--accent);
+    content: ""; position: absolute; left: 0; top: 8px; bottom: 8px;
+    width: 3px; border-radius: 0 3px 3px 0; background: var(--accent);
   }
-  .nav-icon { width: 17px; height: 17px; opacity: 0.85; flex-shrink: 0; }
+  .nav-icon { width: 17px; height: 17px; opacity: 0.82; flex-shrink: 0; }
   .nav-badge {
-    margin-left: auto;
-    font-family: var(--mono); font-size: 11px; font-weight: 600;
-    padding: 1px 6px; border-radius: 99px;
-    background: var(--surface-subtle); color: var(--muted);
-    border: 1px solid var(--border);
+    margin-left: auto; font-family: var(--mono); font-size: 11px; font-weight: 600;
+    padding: 1px 7px; border-radius: 99px;
+    background: var(--surface-subtle); color: var(--muted); border: 1px solid var(--border);
   }
   .nav-badge.alert { background: var(--danger-soft); color: var(--danger); border-color: transparent; }
 
   .sidebar-footer {
-    padding-top: 12px;
-    border-top: 1px solid var(--border);
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
+    padding-top: 12px; border-top: 1px solid var(--border);
+    display: flex; flex-direction: column; gap: 7px;
   }
 
-  /* Main Workspace */
-  .main {
-    flex: 1;
-    min-width: 0;
-    padding: 22px 28px 56px;
-    max-width: 1280px;
+  .live-pill {
+    display: flex; align-items: center; justify-content: center; gap: 7px;
+    padding: 6px 10px; border-radius: var(--radius-md);
+    background: var(--ok-soft); color: var(--ok);
+    border: 1px solid transparent; font-size: 12px; font-weight: 600;
+    cursor: pointer; width: 100%; transition: all 0.14s ease;
+  }
+  .live-pill.paused { background: var(--surface-subtle); color: var(--muted); border-color: var(--border); }
+  .live-dot {
+    width: 7px; height: 7px; border-radius: 50%; background: var(--ok);
+    animation: pulseDot 1.8s infinite;
+  }
+  .live-pill.paused .live-dot { background: var(--muted); animation: none; }
+  @keyframes pulseDot {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.4; transform: scale(0.8); }
   }
 
-  @media (max-width: 880px) {
+  /* Main Area */
+  .main { flex: 1; min-width: 0; padding: 26px 32px 48px; max-width: 1260px; }
+
+  @media (max-width: 900px) {
     .app-shell { flex-direction: column; }
-    .sidebar {
-      width: 100%; height: auto; position: static;
-      border-right: none; border-bottom: 1px solid var(--border);
-      padding: 12px 14px; gap: 10px;
-    }
-    .brand { padding: 0 0 8px; }
+    .sidebar { width: 100%; height: auto; position: static; border-right: none; border-bottom: 1px solid var(--border); padding: 12px 14px; gap: 10px; }
     .nav-list { flex-direction: row; overflow-x: auto; gap: 6px; }
-    .nav-item { width: auto; white-space: nowrap; padding: 7px 11px; }
+    .nav-item { width: auto; white-space: nowrap; }
     .nav-item.active::before { display: none; }
-    .sidebar-footer { flex-direction: row; flex-wrap: wrap; padding-top: 8px; }
-    .main { padding: 16px 14px 48px; }
+    .sidebar-footer { flex-direction: row; }
+    .main { padding: 18px 16px 40px; }
   }
 
-  /* Top Hero Header with App Description */
+  /* Clean Header */
   .page-header {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: space-between;
-    align-items: flex-start;
-    gap: 14px;
-    margin-bottom: 18px;
+    display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
+    gap: 14px; margin-bottom: 22px;
   }
-  .page-title { font-size: 24px; font-weight: 700; letter-spacing: -0.02em; margin: 0; }
-  .app-intro {
-    color: var(--muted);
-    font-size: 13.5px;
-    margin: 5px 0 0;
-    max-width: 72ch;
-  }
-  .sys-line {
-    font-family: var(--mono);
-    font-size: 11.5px;
-    color: var(--muted);
-    margin-top: 6px;
-  }
+  .page-title { font-size: 26px; font-weight: 700; letter-spacing: -0.025em; margin: 0; }
+  .page-sub { color: var(--muted); font-size: 13.5px; margin: 3px 0 0; }
 
   .btn-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 
-  /* Fluent Smooth Buttons & Controls */
+  /* Fluent Smooth Controls */
   button.btn, select.ctrl, input.ctrl {
-    font-family: var(--sans);
-    font-size: 13px;
-    border-radius: var(--radius-sm);
-    border: 1px solid var(--border-strong);
-    background: var(--surface);
-    color: var(--ink);
+    font-family: var(--sans); font-size: 13px; border-radius: var(--radius-sm);
+    border: 1px solid var(--border-strong); background: var(--surface); color: var(--ink);
     transition: all 0.14s ease;
   }
   button.btn {
-    font-weight: 600;
-    cursor: pointer;
-    padding: 7px 13px;
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    box-shadow: var(--shadow-sm);
+    font-weight: 600; cursor: pointer; padding: 7px 14px;
+    display: inline-flex; align-items: center; gap: 6px; box-shadow: var(--shadow);
   }
-  button.btn:hover:not(:disabled) {
-    background: var(--surface-subtle);
-    border-color: var(--accent);
-  }
-  button.btn:focus-visible, input.ctrl:focus-visible, select.ctrl:focus-visible {
-    outline: 2px solid var(--accent);
-    outline-offset: 2px;
-  }
+  button.btn:hover:not(:disabled) { background: var(--surface-subtle); border-color: var(--accent); }
+  button.btn:focus-visible, input.ctrl:focus-visible, select.ctrl:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   button.btn:disabled { opacity: 0.45; cursor: not-allowed; }
-  button.btn.primary {
-    background: var(--accent);
-    border-color: var(--accent);
-    color: #ffffff;
-  }
+  button.btn.primary { background: var(--accent); border-color: var(--accent); color: #ffffff; }
   button.btn.primary:hover:not(:disabled) { background: var(--accent-hover); border-color: var(--accent-hover); }
-  button.btn.danger {
-    background: var(--danger);
-    border-color: var(--danger);
-    color: #ffffff;
-  }
-  [data-theme="dark"] button.btn,
-  [data-theme="dark"] select.ctrl,
-  [data-theme="dark"] input.ctrl {
-    background: var(--surface-subtle);
-    color: var(--ink);
-    border-color: var(--border-strong);
-  }
-  [data-theme="dark"] button.btn.primary {
-    background: var(--accent);
-    border-color: var(--accent);
-    color: #0f1419;
-  }
-  [data-theme="dark"] button.btn.danger {
-    background: var(--danger);
-    border-color: var(--danger);
-    color: #16191e;
-  }
-  [data-theme="dark"] button.btn.soft-danger {
-    background: var(--danger-soft);
-    border-color: transparent;
-    color: var(--danger);
-  }
-  button.btn.danger:hover:not(:disabled) { opacity: 0.9; }
-  button.btn.soft-danger {
-    background: var(--danger-soft);
-    border-color: transparent;
-    color: var(--danger);
-    box-shadow: none;
-  }
+  button.btn.danger { background: var(--danger); border-color: var(--danger); color: #ffffff; }
+  button.btn.soft-danger { background: var(--danger-soft); border-color: transparent; color: var(--danger); box-shadow: none; }
   button.btn.soft-danger:hover:not(:disabled) { border-color: var(--danger); }
-  button.btn.sm { padding: 4px 10px; font-size: 12px; }
+  button.btn.ghost { background: transparent; border-color: transparent; box-shadow: none; color: var(--accent); padding: 4px 8px; }
+  button.btn.ghost:hover:not(:disabled) { background: var(--accent-soft); }
+  button.btn.sm { padding: 5px 10px; font-size: 12px; }
   select.ctrl, input.ctrl { padding: 7px 11px; }
 
-  /* Cards */
-  .card {
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: var(--radius-lg);
-    padding: 16px 18px;
-    box-shadow: var(--shadow-sm);
-  }
-  .card-title {
-    font-size: 14px; font-weight: 700; margin: 0 0 10px;
-    display: flex; justify-content: space-between; align-items: center; gap: 8px;
-  }
-  .card-sub { font-size: 12px; color: var(--muted); font-weight: 400; }
+  [data-theme="dark"] button.btn,
+  [data-theme="dark"] select.ctrl,
+  [data-theme="dark"] input.ctrl { background: var(--surface-subtle); color: var(--ink); border-color: var(--border-strong); }
+  [data-theme="dark"] button.btn.primary { background: var(--accent); border-color: var(--accent); color: #0f1419; }
+  [data-theme="dark"] button.btn.danger { background: var(--danger); border-color: var(--danger); color: #14171c; }
+  [data-theme="dark"] button.btn.soft-danger { background: var(--danger-soft); border-color: transparent; color: var(--danger); }
+  [data-theme="dark"] button.btn.ghost { background: transparent; border-color: transparent; color: var(--accent); }
 
-  /* 4-Pillar Verdict Grid */
-  .grid-4 {
+  /* 3 BIG HERO CARDS */
+  .hero-grid {
     display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 12px;
-    margin-bottom: 14px;
+    grid-template-columns: 1.15fr 1.15fr 1fr;
+    gap: 16px;
+    margin-bottom: 18px;
   }
-  @media (max-width: 1020px) { .grid-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-  @media (max-width: 560px) { .grid-4 { grid-template-columns: 1fr; } }
+  @media (max-width: 1080px) { .hero-grid { grid-template-columns: 1fr; } }
 
-  .pillar-card {
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: var(--radius-lg);
-    padding: 13px 15px;
-    box-shadow: var(--shadow-sm);
-    display: flex; flex-direction: column; gap: 5px;
+  .card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius-xl); padding: 20px 22px; box-shadow: var(--shadow);
   }
-  .pillar-top { display: flex; justify-content: space-between; align-items: center; }
-  .pillar-name { font-size: 12px; font-weight: 600; color: var(--muted); }
-  .pillar-val { font-family: var(--mono); font-size: 12px; color: var(--ink); }
+  .hero-card {
+    display: flex; flex-direction: column; justify-content: space-between; gap: 14px;
+  }
+  .hero-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .hero-label { font-size: 12.5px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; }
+  .hero-big {
+    font-size: 36px; font-weight: 700; letter-spacing: -0.03em; line-height: 1.08; margin: 4px 0 4px;
+  }
+  .hero-big-sm {
+    font-size: 28px; font-weight: 700; letter-spacing: -0.025em; line-height: 1.15; margin: 4px 0 4px;
+  }
+  .hero-meta { font-family: var(--mono); font-size: 12px; color: var(--muted); }
+  .hero-split { display: flex; align-items: center; justify-content: space-between; gap: 14px; }
 
-  /* Pill Badges */
+  /* Two Focused Panels Below Hero */
+  .panel-grid {
+    display: grid;
+    grid-template-columns: 1fr 1.15fr;
+    gap: 16px;
+    margin-bottom: 16px;
+  }
+  @media (max-width: 980px) { .panel-grid { grid-template-columns: 1fr; } }
+
+  .section-title {
+    font-size: 15px; font-weight: 700; margin: 0 0 14px;
+    display: flex; justify-content: space-between; align-items: center;
+  }
+  .section-sub { font-size: 12px; color: var(--muted); font-weight: 500; }
+
+  /* Badges */
   .badge {
     display: inline-flex; align-items: center; gap: 4px;
     font-family: var(--mono); font-size: 10.5px; font-weight: 700;
-    padding: 2px 8px; border-radius: 99px;
-    text-transform: uppercase; letter-spacing: 0.04em;
-    white-space: nowrap;
+    padding: 2px 8px; border-radius: 99px; text-transform: uppercase;
+    letter-spacing: 0.04em; white-space: nowrap;
   }
   .badge.ok { background: var(--ok-soft); color: var(--ok); }
   .badge.warn { background: var(--warn-soft); color: var(--warn); }
@@ -354,192 +258,157 @@
   .badge.accent { background: var(--accent-soft); color: var(--accent); }
   .badge.muted { background: var(--surface-subtle); color: var(--muted); border: 1px solid var(--border); }
 
-  /* Telemetry Cards */
-  .metric-val { font-size: 22px; font-weight: 700; letter-spacing: -0.02em; margin: 2px 0; }
-  .metric-sub { font-family: var(--mono); font-size: 11.5px; color: var(--muted); }
-  .bar-track {
-    height: 7px; width: 100%; border-radius: 99px;
-    background: var(--surface-subtle); overflow: hidden; margin: 7px 0 5px;
-    border: 1px solid var(--border);
+  /* Real Native App Icons */
+  .app-cell { display: flex; align-items: center; gap: 11px; min-width: 0; }
+  .app-ico {
+    width: 28px; height: 28px; border-radius: 7px; flex-shrink: 0;
+    object-fit: contain; background: var(--surface-subtle);
+    padding: 2px; border: 1px solid var(--border);
   }
+  .app-ico-fallback {
+    width: 28px; height: 28px; border-radius: 7px; flex-shrink: 0;
+    display: grid; place-items: center;
+    background: var(--accent-soft); color: var(--accent);
+    font-weight: 700; font-size: 12px; border: 1px solid var(--border);
+  }
+  .app-ico-fallback.cat-danger { background: var(--danger-soft); color: var(--danger); }
+  .app-ico-fallback.cat-warn { background: var(--warn-soft); color: var(--warn); }
+  .app-ico-fallback.cat-ok { background: var(--ok-soft); color: var(--ok); }
+  .app-ico-fallback.cat-muted { background: var(--surface-subtle); color: var(--muted); }
+
+  /* Actionable Issue Rows */
+  .issue-list { display: flex; flex-direction: column; gap: 10px; }
+  .issue-row {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    padding: 12px 14px; border-radius: var(--radius-md);
+    background: var(--surface-subtle); border: 1px solid var(--border);
+  }
+  .issue-left { display: flex; align-items: flex-start; gap: 10px; min-width: 0; }
+  .issue-dot { width: 9px; height: 9px; border-radius: 50%; margin-top: 5px; flex-shrink: 0; background: var(--ok); }
+  .issue-dot.high { background: var(--danger); }
+  .issue-dot.med { background: var(--warn); }
+  .issue-title { font-weight: 600; font-size: 13.5px; }
+  .issue-sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
+
+  /* Top Memory Apps Visual List */
+  .mem-list { display: flex; flex-direction: column; gap: 11px; }
+  .mem-row { display: grid; grid-template-columns: 160px 1fr 68px; align-items: center; gap: 12px; }
+  @media (max-width: 520px) { .mem-row { grid-template-columns: 120px 1fr 58px; } }
+  .mem-name { font-weight: 600; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .bar-track { height: 8px; width: 100%; border-radius: 99px; background: var(--surface-subtle); overflow: hidden; border: 1px solid var(--border); }
   .bar-fill { height: 100%; border-radius: 99px; background: var(--accent); transition: width 0.3s ease; }
   .bar-fill.warn { background: var(--danger); }
+  .bar-fill.dev { background: var(--chart-4); }
+  .mem-val { font-family: var(--mono); font-size: 12px; font-weight: 600; color: var(--muted); text-align: right; white-space: nowrap; }
 
-  /* Diagrams Row */
-  .grid-diagrams {
-    display: grid;
-    grid-template-columns: 1fr 1.25fr 1fr;
-    gap: 14px;
-    margin-bottom: 14px;
+  /* Quiet Hardware Footer Line */
+  .hw-footer {
+    display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px;
+    padding: 10px 16px; border-radius: var(--radius-md);
+    background: var(--surface); border: 1px solid var(--border);
+    font-family: var(--mono); font-size: 11.5px; color: var(--muted);
   }
-  @media (max-width: 1080px) { .grid-diagrams { grid-template-columns: 1fr; } }
-
-  .donut-wrap {
-    display: flex;
-    align-items: center;
-    gap: 16px;
-    flex-wrap: wrap;
-  }
-  .legend {
-    display: flex; flex-direction: column; gap: 6px; flex: 1; min-width: 130px;
-  }
-  .legend-row {
-    display: flex; align-items: center; justify-content: space-between;
-    font-size: 12px; gap: 8px;
-  }
-  .legend-left { display: flex; align-items: center; gap: 7px; color: var(--muted); }
-  .dot { width: 9px; height: 9px; border-radius: 3px; flex-shrink: 0; }
-  .legend-val { font-family: var(--mono); font-weight: 600; font-size: 12px; }
-
-  /* Findings & Hardware Strip */
-  .findings-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
-    gap: 10px;
-    margin-bottom: 14px;
-  }
-  .finding {
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-left: 4px solid var(--accent);
-    border-radius: var(--radius-md);
-    padding: 11px 14px;
-    box-shadow: var(--shadow-sm);
-  }
-  .finding.high { border-left-color: var(--danger); }
-  .finding.med { border-left-color: var(--warn); }
-  .finding.ok { border-left-color: var(--ok); }
-  .finding-title { font-weight: 700; font-size: 13px; }
-  .finding-detail { font-size: 12px; color: var(--muted); margin-top: 3px; }
 
   /* Views */
   .view { display: none; animation: fadeIn 0.16s ease; }
   .view.active { display: block; }
   @keyframes fadeIn { from { opacity: 0; transform: translateY(3px); } to { opacity: 1; transform: translateY(0); } }
 
-  /* Sub-segmented switcher */
+  /* Segmented Control */
   .segmented {
-    display: inline-flex;
-    background: var(--surface-subtle);
-    border: 1px solid var(--border);
-    border-radius: var(--radius-md);
-    padding: 3px;
-    gap: 3px;
-    margin-bottom: 14px;
+    display: inline-flex; background: var(--surface-subtle);
+    border: 1px solid var(--border); border-radius: var(--radius-md);
+    padding: 3px; gap: 3px; margin-bottom: 14px;
   }
   .seg-btn {
     border: none; background: transparent; color: var(--muted);
     padding: 6px 14px; border-radius: var(--radius-sm);
-    font-size: 13px; font-weight: 600; cursor: pointer;
-    transition: all 0.14s ease;
+    font-size: 13px; font-weight: 600; cursor: pointer; transition: all 0.14s ease;
   }
-  .seg-btn.active {
-    background: var(--surface); color: var(--accent);
-    box-shadow: var(--shadow-sm);
-  }
+  .seg-btn.active { background: var(--surface); color: var(--accent); box-shadow: var(--shadow); }
 
-  /* Toolbar */
+  /* Toolbar & Tables */
   .toolbar {
     display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
-    gap: 10px; padding: 12px 15px;
+    gap: 10px; padding: 12px 16px;
     background: var(--surface); border: 1px solid var(--border);
-    border-radius: var(--radius-lg); margin-bottom: 12px;
-    box-shadow: var(--shadow-sm);
+    border-radius: var(--radius-lg); margin-bottom: 14px; box-shadow: var(--shadow);
   }
   .reclaim { font-family: var(--mono); font-size: 13px; font-weight: 700; color: var(--accent); }
 
-  /* Tables */
   .table-wrap {
     width: 100%; overflow-x: auto;
     background: var(--surface); border: 1px solid var(--border);
-    border-radius: var(--radius-lg); box-shadow: var(--shadow-sm);
+    border-radius: var(--radius-lg); box-shadow: var(--shadow);
   }
-  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
   th {
     text-align: left; font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em;
-    color: var(--muted); padding: 10px 13px;
-    border-bottom: 1px solid var(--border-strong);
-    background: var(--surface-subtle); white-space: nowrap;
+    color: var(--muted); padding: 11px 14px;
+    border-bottom: 1px solid var(--border-strong); background: var(--surface-subtle); white-space: nowrap;
   }
-  td { padding: 10px 13px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+  td { padding: 11px 14px; border-bottom: 1px solid var(--border); vertical-align: middle; }
   tr:last-child td { border-bottom: none; }
   tbody tr:hover { background: var(--surface-subtle); }
-  .path-code {
-    font-family: var(--mono); font-size: 11.5px; color: var(--muted);
-    word-break: break-all; display: block; margin-top: 2px;
-  }
+  .path-code { font-family: var(--mono); font-size: 11.5px; color: var(--muted); word-break: break-all; display: block; margin-top: 2px; }
   .note-text { font-size: 12px; color: var(--muted); margin-top: 2px; }
   .num-col { font-family: var(--mono); font-weight: 600; text-align: right; white-space: nowrap; }
-  .drill-link {
-    background: none; border: none; padding: 0; color: var(--accent);
-    font-weight: 600; cursor: pointer; text-align: left; font-size: 13px;
-  }
+  .drill-link { background: none; border: none; padding: 0; color: var(--accent); font-weight: 600; cursor: pointer; text-align: left; font-size: 13.5px; }
   .drill-link:hover { text-decoration: underline; }
 
-  /* Banner */
   .banner {
-    display: none; margin-bottom: 14px; padding: 10px 14px;
+    display: none; margin-bottom: 16px; padding: 10px 14px;
     border-radius: var(--radius-md); border: 1px solid var(--accent);
-    background: var(--accent-soft); color: var(--ink);
-    font-size: 13px; font-weight: 600;
+    background: var(--accent-soft); color: var(--ink); font-size: 13px; font-weight: 600;
   }
   .banner.visible { display: block; }
   .banner.error { border-color: var(--danger); background: var(--danger-soft); color: var(--danger); }
 
-  /* Stacked File-Type SVG Diagram */
   .type-diagram-card {
     background: var(--surface); border: 1px solid var(--border);
-    border-radius: var(--radius-lg); padding: 14px 16px;
-    margin-bottom: 12px; box-shadow: var(--shadow-sm);
+    border-radius: var(--radius-lg); padding: 14px 16px; margin-bottom: 14px; box-shadow: var(--shadow);
   }
-  .type-legend {
-    display: flex; flex-wrap: wrap; gap: 10px 16px; margin-top: 10px;
-  }
+  .type-legend { display: flex; flex-wrap: wrap; gap: 10px 16px; margin-top: 10px; }
+  .dot { width: 9px; height: 9px; border-radius: 3px; flex-shrink: 0; display: inline-block; }
 
-  /* Safety Card */
   .safety-card {
     background: var(--surface); border: 1px solid var(--border);
-    border-left: 4px solid var(--danger); border-radius: var(--radius-lg);
+    border-left: 4px solid var(--accent); border-radius: var(--radius-lg);
     padding: 14px 16px; margin-top: 14px;
   }
-  .safety-card h3 { margin: 0 0 6px; font-size: 14px; color: var(--danger); }
+  .safety-card h3 { margin: 0 0 6px; font-size: 13.5px; }
   .safety-card ul { margin: 4px 0 0; padding-left: 18px; color: var(--muted); font-size: 12.5px; }
-  .safety-card li { margin-bottom: 4px; }
 
-  /* Proof Log Drawer */
-  .log-card {
-    margin-top: 20px;
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: var(--radius-lg);
-    overflow: hidden;
-    box-shadow: var(--shadow-sm);
+  /* Quiet Collapsible Activity Log Drawer */
+  .log-drawer {
+    margin-top: 22px; background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius-lg); overflow: hidden; box-shadow: var(--shadow);
   }
-  .log-header {
-    display: flex; justify-content: space-between; align-items: center;
-    padding: 10px 15px; background: var(--surface-subtle);
-    border-bottom: 1px solid var(--border);
+  .log-bar {
+    display: flex; justify-content: space-between; align-items: center; gap: 10px;
+    padding: 9px 14px; background: var(--surface-subtle); cursor: pointer;
   }
+  .log-bar-left { display: flex; align-items: center; gap: 10px; min-width: 0; }
+  .log-last { font-family: var(--mono); font-size: 11.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .log-console {
     background: var(--console-bg); color: var(--console-ink);
     padding: 12px 15px; font-family: var(--mono); font-size: 12px;
     line-height: 1.5; white-space: pre-wrap; word-break: break-word;
-    max-height: 220px; overflow-y: auto;
+    max-height: 220px; overflow-y: auto; border-top: 1px solid var(--border);
   }
   .log-console.collapsed { display: none; }
 </style>
 </head>
 <body>
 <div class="app-shell">
-  <!-- LEFT WINDOWS 11 FLUENT SIDEBAR -->
+  <!-- SIDEBAR -->
   <aside class="sidebar">
     <div class="brand">
-      <div class="brand-top">
-        <div class="brand-mark">D</div>
-        <div class="brand-title">Diagnostik</div>
-        <span class="brand-ver">v__APP_VERSION__</span>
+      <div class="brand-mark">D</div>
+      <div>
+        <div class="brand-name">Diagnostik</div>
+        <div class="brand-ver">v__APP_VERSION__ · Local</div>
       </div>
-      <div class="brand-sub">Portable Windows 10/11 PC triage, cleaner &amp; uninstaller. Localhost only.</div>
     </div>
 
     <nav class="nav-list" role="tablist">
@@ -549,22 +418,22 @@
       </button>
       <button class="nav-item" data-view="viewStorage">
         <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/><path d="M3 12c0 1.66 4 3 9 3s9-1.34 9-3"/></svg>
-        <span>Storage &amp; Caches</span>
+        <span>Storage</span>
         <span class="nav-badge" id="badgeCaches">...</span>
       </button>
       <button class="nav-item" data-view="viewApps">
         <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg>
-        <span>Apps &amp; Uninstaller</span>
+        <span>Apps</span>
         <span class="nav-badge" id="badgeApps">...</span>
       </button>
       <button class="nav-item" data-view="viewProcesses">
         <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
-        <span>Live Processes</span>
+        <span>Processes</span>
         <span class="nav-badge" id="badgeBloat">0</span>
       </button>
       <button class="nav-item" data-view="viewServices">
         <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
-        <span>Services &amp; Tasks</span>
+        <span>Services</span>
       </button>
       <button class="nav-item" data-view="viewStartup">
         <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
@@ -573,9 +442,12 @@
     </nav>
 
     <div class="sidebar-footer">
-      <button id="btnPulse" class="btn sm" style="width:100%;justify-content:center">Live Pulse: OFF</button>
+      <button id="btnPulse" class="live-pill" title="Click to pause or resume 3s live monitor">
+        <span class="live-dot"></span>
+        <span id="liveLabel">Live · 3s</span>
+      </button>
       <button id="btnTheme" class="btn sm" style="width:100%;justify-content:center">Dark Mode</button>
-      <button id="btnQuit" class="btn sm soft-danger" style="width:100%;justify-content:center">Quit Diagnostik</button>
+      <button id="btnQuit" class="btn sm soft-danger" style="width:100%;justify-content:center">Quit</button>
     </div>
   </aside>
 
@@ -583,133 +455,128 @@
   <main class="main">
     <header class="page-header">
       <div>
-        <h1 class="page-title" id="viewHeading">System Overview</h1>
-        <p class="app-intro">
-          Inspect real Windows bottlenecks, reclaim wasted disk space, manage startup and heavy services, and uninstall bloatware from a single portable 140 KB executable. Zero install, zero telemetry, zero registry-cleaner scams.
-        </p>
-        <div class="sys-line" id="sysMeta">Running native Win32/WMI scan...</div>
+        <h1 class="page-title" id="viewHeading">Overview</h1>
+        <p class="page-sub" id="viewDesc">Diagnose Windows bottlenecks, reclaim storage, and uninstall bloat.</p>
       </div>
       <div class="btn-row">
-        <button id="btnScan" class="btn primary">Run Full Scan</button>
-        <button id="btnExport" class="btn">Export Report (.md)</button>
+        <button id="btnScan" class="btn primary">Scan Now</button>
+        <button id="btnExport" class="btn">Export Report</button>
       </div>
     </header>
 
     <div id="statusBanner" class="banner"></div>
 
-    <!-- VIEW 1: OVERVIEW -->
+    <!-- VIEW 1: OVERVIEW (CALM, BIG-SIGNAL, ZERO CLUTTER) -->
     <section id="viewOverview" class="view active">
-      <div class="grid-4" id="pillarsStrip"></div>
+      <div class="hero-grid">
+        <!-- HERO 1: STORAGE + DONUT -->
+        <div class="card hero-card">
+          <div class="hero-top">
+            <span class="hero-label" id="mDriveLabel">System Drive</span>
+            <span class="badge muted" id="badgeDriveStatus">...</span>
+          </div>
+          <div class="hero-split">
+            <div>
+              <div class="hero-big" id="mDriveC">...</div>
+              <div class="hero-meta" id="mDriveCSub">Measuring...</div>
+              <div style="margin-top:10px">
+                <button id="btnJumpClean" class="btn ghost sm" style="padding-left:0">Measuring caches...</button>
+              </div>
+            </div>
+            <svg id="svgStorageDonut" width="112" height="112" viewBox="0 0 112 112" style="flex-shrink:0"></svg>
+          </div>
+        </div>
 
-      <div class="grid-4">
-        <div class="card">
-          <div class="card-title"><span>Power Plan</span></div>
-          <div class="metric-val" id="mPower">...</div>
-          <div class="metric-sub" id="mPowerSub">...</div>
-          <div style="display:flex;gap:6px;margin-top:10px">
-            <select id="selPower" class="ctrl" style="flex:1;font-size:12px;padding:4px 8px"></select>
+        <!-- HERO 2: LIVE RAM & CPU + SPARKLINE -->
+        <div class="card hero-card">
+          <div class="hero-top">
+            <span class="hero-label">Live Memory &amp; CPU</span>
+            <span class="badge ok" id="badgeMemStatus">...</span>
+          </div>
+          <div>
+            <div class="hero-big" id="mRam">...</div>
+            <div class="hero-meta" id="mRamSub">...</div>
+          </div>
+          <svg id="svgSparkline" width="100%" height="64" viewBox="0 0 320 64"></svg>
+        </div>
+
+        <!-- HERO 3: POWER & QUICK CONTROLS -->
+        <div class="card hero-card">
+          <div class="hero-top">
+            <span class="hero-label">Power &amp; Controls</span>
+            <span class="badge ok" id="badgePowerStatus">...</span>
+          </div>
+          <div>
+            <div class="hero-big-sm" id="mPower">...</div>
+            <div class="hero-meta" id="mPowerSub">...</div>
+          </div>
+          <div style="display:flex;gap:6px">
+            <select id="selPower" class="ctrl" style="flex:1;font-size:12px;padding:5px 8px"></select>
             <button id="btnApplyPower" class="btn sm primary">Apply</button>
           </div>
-        </div>
-        <div class="card">
-          <div class="card-title"><span>RAM &amp; CPU Load</span></div>
-          <div class="metric-val" id="mRam">...</div>
-          <div class="bar-track"><div class="bar-fill" id="barRam" style="width:0%"></div></div>
-          <div class="metric-sub" id="mRamSub">...</div>
-        </div>
-        <div class="card">
-          <div class="card-title"><span id="mDriveLabel">System Drive Free</span></div>
-          <div class="metric-val" id="mDriveC">...</div>
-          <div class="bar-track"><div class="bar-fill" id="barC" style="width:0%"></div></div>
-          <div class="metric-sub" id="mDriveCSub">...</div>
-        </div>
-        <div class="card">
-          <div class="card-title"><span>System Files &amp; Bin</span></div>
-          <div class="metric-val" id="mSysFiles">...</div>
-          <div class="metric-sub" id="mSysFilesSub">...</div>
-          <div class="btn-row" style="margin-top:10px">
-            <button id="btnHiberToggle" class="btn sm">Hiberfil (UAC)</button>
+          <div class="btn-row">
+            <button id="btnHiberToggle" class="btn sm">Hiberfil</button>
             <button id="btnEmptyBin" class="btn sm">Empty Bin</button>
+            <span id="dbToggleBar" class="btn-row"></span>
           </div>
         </div>
       </div>
 
-      <!-- LIVE SVG DIAGRAMS ROW -->
-      <div class="grid-diagrams">
+      <!-- 2 FOCUSED PANELS: ATTENTION + TOP MEMORY APPS WITH REAL ICONS -->
+      <div class="panel-grid">
         <div class="card">
-          <div class="card-title">
-            <span>System Drive Breakdown</span>
-            <span class="card-sub" id="donutTitleSub">Live C:</span>
+          <div class="section-title">
+            <span>Needs Attention</span>
+            <span class="section-sub" id="issueCountSub">Live triage</span>
           </div>
-          <div class="donut-wrap">
-            <svg id="svgStorageDonut" width="132" height="132" viewBox="0 0 132 132"></svg>
-            <div class="legend" id="storageLegend"></div>
-          </div>
+          <div class="issue-list" id="findingsBox"></div>
         </div>
 
         <div class="card">
-          <div class="card-title">
-            <span>Top Memory Consumers</span>
-            <span class="card-sub">Working Set vs Commit</span>
+          <div class="section-title">
+            <span>Top Memory Apps</span>
+            <button class="btn ghost sm" id="btnJumpProcs">View all &rarr;</button>
           </div>
-          <svg id="svgProcBars" width="100%" height="158" viewBox="0 0 420 158"></svg>
-        </div>
-
-        <div class="card">
-          <div class="card-title">
-            <span>Live Telemetry Sparkline</span>
-            <span class="card-sub" id="sparkSub">CPU &amp; RAM %</span>
-          </div>
-          <svg id="svgSparkline" width="100%" height="122" viewBox="0 0 300 122"></svg>
-          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;font-size:11.5px;color:var(--muted);margin-top:6px;font-family:var(--mono)">
-            <div style="display:flex;gap:12px;white-space:nowrap">
-              <span><span class="dot" style="display:inline-block;background:var(--chart-1);margin-right:4px"></span>RAM %</span>
-              <span><span class="dot" style="display:inline-block;background:var(--chart-2);margin-right:4px"></span>CPU %</span>
-            </div>
-            <span id="sparkHint" style="white-space:nowrap">Live Pulse: 5s</span>
-          </div>
+          <div class="mem-list" id="topMemList"></div>
         </div>
       </div>
 
-      <!-- Hardware & Quick DB Toggles -->
-      <div class="toolbar">
-        <div style="font-family:var(--mono);font-size:12px;color:var(--muted)" id="hwSpecs">Detecting GPU and physical disks...</div>
-        <div class="btn-row" id="dbToggleBar"></div>
+      <!-- QUIET DEVICE LINE -->
+      <div class="hw-footer">
+        <span id="sysMeta">Loading hardware profile...</span>
+        <span id="sysFilesMeta">...</span>
       </div>
-
-      <!-- Priority Findings -->
-      <div id="findingsBox" class="findings-grid"></div>
     </section>
 
     <!-- VIEW 2: STORAGE & CACHES -->
     <section id="viewStorage" class="view">
       <div class="segmented">
-        <button class="seg-btn active" data-sub="subCaches">Quick Cache Cleaner</button>
+        <button class="seg-btn active" data-sub="subCaches">Cache Cleaner</button>
         <button class="seg-btn" data-sub="subExplorer">Storage Explorer &amp; Big Files</button>
       </div>
 
       <div id="subCaches">
         <div class="toolbar">
           <div class="btn-row">
-            <button id="btnSelSafe" class="btn sm">Select 100% Safe</button>
-            <button id="btnRunSafeClean" class="btn primary">Clean Selected Safe Caches</button>
-            <button id="btnRunAdminClean" class="btn danger">Clean Admin Caches (UAC)</button>
-            <button id="btnDiskCleanup" class="btn sm">Windows Disk Cleanup</button>
+            <button id="btnSelSafe" class="btn sm">Select Safe</button>
+            <button id="btnRunSafeClean" class="btn primary">Clean Selected</button>
+            <button id="btnRunAdminClean" class="btn danger">Admin Caches (UAC)</button>
+            <button id="btnDiskCleanup" class="btn sm">Disk Cleanup</button>
           </div>
-          <div class="reclaim" id="cacheTotalReadout">Measuring caches...</div>
+          <div class="reclaim" id="cacheTotalReadout">Measuring...</div>
         </div>
         <div class="table-wrap">
           <table>
             <thead>
               <tr>
                 <th style="width:36px">Sel</th>
-                <th>Detected Cache / Leftover</th>
+                <th>Cache Location</th>
                 <th>Safety</th>
-                <th style="text-align:right">Live Size</th>
+                <th style="text-align:right">Size</th>
                 <th style="width:165px">Actions</th>
               </tr>
             </thead>
-            <tbody id="cacheRows"><tr><td colspan="5">Measuring cache locations in parallel...</td></tr></tbody>
+            <tbody id="cacheRows"><tr><td colspan="5">Measuring caches in parallel...</td></tr></tbody>
           </table>
         </div>
       </div>
@@ -717,21 +584,21 @@
       <div id="subExplorer" style="display:none">
         <div class="toolbar">
           <div class="btn-row" id="exploreShortcuts"></div>
-          <div class="btn-row" style="flex:1;min-width:280px;justify-content:flex-end">
-            <input id="inpExplorePath" class="ctrl" type="text" placeholder="Paste any folder or drive path..." style="flex:1;min-width:170px" />
-            <button id="btnExploreFolders" class="btn primary sm">Scan Folders</button>
-            <button id="btnExploreBig" class="btn sm">Find Big Files (&ge;200 MB)</button>
+          <div class="btn-row" style="flex:1;min-width:260px;justify-content:flex-end">
+            <input id="inpExplorePath" class="ctrl" type="text" placeholder="Folder or drive path..." style="flex:1;min-width:160px" />
+            <button id="btnExploreFolders" class="btn primary sm">Folders</button>
+            <button id="btnExploreBig" class="btn sm">Big Files (&ge;200 MB)</button>
             <button id="btnExploreUp" class="btn sm" disabled>.. Up</button>
           </div>
         </div>
-        <div id="exploreSummary" class="note-text" style="margin-bottom:10px;font-family:var(--mono)">Pick a drive or folder shortcut above to visualize space usage.</div>
+        <div id="exploreSummary" class="note-text" style="margin-bottom:10px;font-family:var(--mono)">Pick a drive or folder shortcut above to inspect disk usage.</div>
 
         <div id="typeDiagramCard" class="type-diagram-card" style="display:none">
-          <div class="card-title" style="margin-bottom:8px">
-            <span>File-Type Space Distribution</span>
-            <span class="card-sub" id="typeDiagramSub"></span>
+          <div class="section-title" style="margin-bottom:8px">
+            <span>File-Type Breakdown</span>
+            <span class="section-sub" id="typeDiagramSub"></span>
           </div>
-          <svg id="svgTypeBar" width="100%" height="26" viewBox="0 0 800 26"></svg>
+          <svg id="svgTypeBar" width="100%" height="24" viewBox="0 0 800 24"></svg>
           <div class="type-legend" id="typeLegend"></div>
         </div>
 
@@ -739,33 +606,33 @@
           <table>
             <thead>
               <tr>
-                <th>Folder / File (Click folder to drill in)</th>
-                <th style="width:160px">Share</th>
+                <th>Item</th>
+                <th style="width:150px">Share</th>
                 <th style="text-align:right">Size</th>
-                <th style="width:240px">Safe Actions</th>
+                <th style="width:230px">Actions</th>
               </tr>
             </thead>
-            <tbody id="exploreRows"><tr><td colspan="4">Ready. Choose a folder shortcut above to inspect.</td></tr></tbody>
+            <tbody id="exploreRows"><tr><td colspan="4">Choose a drive or folder shortcut above.</td></tr></tbody>
           </table>
         </div>
       </div>
     </section>
 
-    <!-- VIEW 3: APPS & UNINSTALLER -->
+    <!-- VIEW 3: APPS & UNINSTALLER (REAL NATIVE WINDOWS + STORE ICONS) -->
     <section id="viewApps" class="view">
       <div class="toolbar">
         <div class="btn-row">
-          <input id="inpAppFilter" class="ctrl" type="text" placeholder="Search Win32 & Store apps..." style="min-width:210px" />
+          <input id="inpAppFilter" class="ctrl" type="text" placeholder="Search apps..." style="min-width:210px" />
           <select id="selAppFilter" class="ctrl">
-            <option value="ALL">All Installed Apps</option>
-            <option value="BLOAT">Flagged Bloat / PUP only</option>
-            <option value="STORE">Microsoft Store Apps only</option>
+            <option value="ALL">All Apps (Win32 + Store)</option>
+            <option value="BLOAT">Bloat / PUP only</option>
+            <option value="STORE">Microsoft Store only</option>
             <option value="DUPLICATE">Duplicate Versions only</option>
           </select>
         </div>
         <div class="btn-row">
           <button id="btnUninstallSelected" class="btn danger sm">Uninstall Selected</button>
-          <button class="btn sm" data-tool="installed_apps">Windows Installed Apps</button>
+          <button class="btn sm" data-tool="installed_apps">Windows Apps</button>
         </div>
       </div>
       <div class="table-wrap">
@@ -774,41 +641,41 @@
             <tr>
               <th style="width:36px">Sel</th>
               <th>Application</th>
-              <th>Type &amp; Flags</th>
-              <th style="text-align:right">Est. Size</th>
+              <th>Flags</th>
+              <th style="text-align:right">Size</th>
               <th style="width:110px">Action</th>
             </tr>
           </thead>
-          <tbody id="appRows"><tr><td colspan="5">Loading Win32 &amp; Microsoft Store apps...</td></tr></tbody>
+          <tbody id="appRows"><tr><td colspan="5">Loading installed apps...</td></tr></tbody>
         </table>
       </div>
     </section>
 
-    <!-- VIEW 4: LIVE PROCESSES -->
+    <!-- VIEW 4: LIVE PROCESSES (REAL NATIVE PROCESS ICONS) -->
     <section id="viewProcesses" class="view">
       <div class="toolbar">
         <div class="btn-row">
-          <input id="inpProcFilter" class="ctrl" type="text" placeholder="Filter process name..." />
+          <input id="inpProcFilter" class="ctrl" type="text" placeholder="Filter processes..." />
           <select id="selProcCat" class="ctrl">
             <option value="ALL">All Categories</option>
-            <option value="BLOAT">BLOAT only</option>
-            <option value="DEV / DB">DEV / DB</option>
-            <option value="USER APP">USER APP</option>
-            <option value="ESSENTIAL">ESSENTIAL</option>
+            <option value="BLOAT">Bloat only</option>
+            <option value="DEV / DB">Dev / DB</option>
+            <option value="USER APP">User Apps</option>
+            <option value="ESSENTIAL">System</option>
           </select>
         </div>
-        <button id="btnKillAllBloat" class="btn danger sm">Stop All Running Bloat</button>
+        <button id="btnKillAllBloat" class="btn danger sm">Stop All Bloat</button>
       </div>
       <div class="table-wrap">
         <table>
           <thead>
             <tr>
-              <th>Process Group</th>
+              <th>Process</th>
               <th>Category</th>
-              <th style="text-align:right">RAM (WS)</th>
+              <th style="text-align:right">RAM</th>
               <th style="text-align:right">Committed</th>
-              <th style="text-align:right">CPU Sec</th>
-              <th style="width:95px">Action</th>
+              <th style="text-align:right">CPU</th>
+              <th style="width:90px">Action</th>
             </tr>
           </thead>
           <tbody id="procRows"><tr><td colspan="6">Scanning processes...</td></tr></tbody>
@@ -821,13 +688,13 @@
       <div class="toolbar">
         <div class="btn-row">
           <input id="inpSvcFilter" class="ctrl" type="text" placeholder="Filter services..." />
-          <button id="btnPresetSvcDev" class="btn sm">Select Databases / Dev</button>
-          <button id="btnPresetSvcBloat" class="btn sm">Select Bloat / OEM</button>
+          <button id="btnPresetSvcDev" class="btn sm">Select DB / Dev</button>
+          <button id="btnPresetSvcBloat" class="btn sm">Select Bloat</button>
           <button id="btnClearSvc" class="btn sm">Clear</button>
         </div>
         <div class="btn-row">
           <button id="btnSvcManualStop" class="btn danger sm">Manual &amp; Stop (UAC)</button>
-          <button id="btnSvcStart" class="btn primary sm">Start Selected (UAC)</button>
+          <button id="btnSvcStart" class="btn primary sm">Start (UAC)</button>
         </div>
       </div>
       <div class="table-wrap" style="margin-bottom:16px">
@@ -838,7 +705,7 @@
               <th>Service</th>
               <th>Group</th>
               <th>State</th>
-              <th>Start Mode</th>
+              <th>Startup</th>
             </tr>
           </thead>
           <tbody id="svcRows"><tr><td colspan="5">Scanning services...</td></tr></tbody>
@@ -848,13 +715,13 @@
       <div class="toolbar">
         <strong>Third-Party Scheduled Tasks</strong>
         <div class="btn-row">
-          <button id="btnDisableTasks" class="btn danger sm">Disable Selected (UAC)</button>
-          <button id="btnEnableTasks" class="btn sm">Enable Selected (UAC)</button>
+          <button id="btnDisableTasks" class="btn danger sm">Disable (UAC)</button>
+          <button id="btnEnableTasks" class="btn sm">Enable (UAC)</button>
         </div>
       </div>
       <div class="table-wrap">
         <table>
-          <thead><tr><th style="width:36px">Sel</th><th>Task Name</th><th>State</th></tr></thead>
+          <thead><tr><th style="width:36px">Sel</th><th>Task</th><th>State</th></tr></thead>
           <tbody id="taskRows"><tr><td colspan="3">Scanning scheduled tasks...</td></tr></tbody>
         </table>
       </div>
@@ -864,8 +731,8 @@
     <section id="viewStartup" class="view">
       <div class="toolbar">
         <div class="btn-row">
-          <button class="btn primary sm" data-action-simple="battery_report">Battery Health Report</button>
-          <button class="btn sm" data-action-simple="flush_dns">Flush DNS Cache</button>
+          <button class="btn primary sm" data-action-simple="battery_report">Battery Report</button>
+          <button class="btn sm" data-action-simple="flush_dns">Flush DNS</button>
           <button class="btn sm" data-sys-repair="dism_check">DISM CheckHealth (UAC)</button>
           <button class="btn danger sm" data-sys-repair="sfc_scan">SFC /scannow (UAC)</button>
         </div>
@@ -880,11 +747,11 @@
         <table>
           <thead>
             <tr>
-              <th>Startup Entry</th>
+              <th>Startup App</th>
               <th>Scope</th>
               <th>Status</th>
               <th>Command</th>
-              <th style="width:105px">Toggle</th>
+              <th style="width:100px">Toggle</th>
             </tr>
           </thead>
           <tbody id="startupRows"><tr><td colspan="5">Loading startup entries...</td></tr></tbody>
@@ -892,25 +759,28 @@
       </div>
 
       <div class="safety-card">
-        <h3>Safety Guardrails (Built Into the Engine)</h3>
+        <h3>Built-In Guardrails</h3>
         <ul id="protectedList">
-          <li>Startup toggles write official Windows Task Manager <code>StartupApproved</code> flags (100% reversible, never deletes app Run keys).</li>
-          <li>Windows folders, drive roots, profile roots, and active service installation folders are hard-blocked from deletion.</li>
-          <li>Custom Storage Explorer deletions always go to the reversible Recycle Bin; folder moves verify free space + 2 GB safety margin first.</li>
+          <li>Startup toggles write official Windows Task Manager <code>StartupApproved</code> flags (reversible, never deletes Run keys).</li>
+          <li>Windows system folders, drive roots, profile roots, and active service directories are blocked from deletion.</li>
+          <li>Custom Storage Explorer deletions always go to the Recycle Bin.</li>
         </ul>
       </div>
     </section>
 
-    <!-- EXECUTABLE PROOF LOG -->
-    <div class="log-card">
-      <div class="log-header">
-        <strong style="font-size:13px">Executable Proof Log</strong>
+    <!-- QUIET COLLAPSIBLE ACTIVITY LOG -->
+    <div class="log-drawer">
+      <div class="log-bar" id="logBarToggle">
+        <div class="log-bar-left">
+          <strong style="font-size:12.5px">Activity Log</strong>
+          <span class="log-last" id="logPreview">Ready on 127.0.0.1</span>
+        </div>
         <div class="btn-row">
-          <button id="btnToggleLog" class="btn sm">Hide Log</button>
+          <button id="btnToggleLog" class="btn sm">Show Log</button>
           <button id="btnClearLog" class="btn sm">Clear</button>
         </div>
       </div>
-      <div class="log-console" id="proofLog">[READY] Diagnostik v__APP_VERSION__ native Win32 engine listening on 127.0.0.1.</div>
+      <div class="log-console collapsed" id="proofLog">[READY] Diagnostik v__APP_VERSION__ native Win32 engine listening on 127.0.0.1.</div>
     </div>
   </main>
 </div>
@@ -920,16 +790,17 @@ const TOKEN = "__DIAGNOSTIK_TOKEN__";
 let scanData = null;
 let currentExploreParent = "";
 let pulseTimer = null;
-const sparkHistory = []; // [{ram, cpu}]
+let pulseActive = true;
+const sparkHistory = [];
 const $ = (id) => document.getElementById(id);
 
-const VIEW_TITLES = {
-  viewOverview: "System Overview",
-  viewStorage: "Storage & Cache Cleaner",
-  viewApps: "Apps & Uninstaller",
-  viewProcesses: "Live Processes",
-  viewServices: "Services & Scheduled Tasks",
-  viewStartup: "Startup Manager & Official Repair Tools",
+const VIEW_META = {
+  viewOverview: ["Overview", "Diagnose Windows bottlenecks, reclaim storage, and remove bloat."],
+  viewStorage: ["Storage & Caches", "Clean safe app caches or hunt down large folders and files."],
+  viewApps: ["Apps & Uninstaller", "Uninstall Win32 programs and Microsoft Store apps cleanly."],
+  viewProcesses: ["Live Processes", "Inspect live memory consumers and stop background bloat."],
+  viewServices: ["Services & Tasks", "Switch heavy third-party services and tasks to Manual via UAC."],
+  viewStartup: ["Startup & Repair", "Toggle login apps reversibly and run official Windows repair tools."],
 };
 
 try {
@@ -943,16 +814,59 @@ function escHtml(s) {
   return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 }
 
-function log(msg) {
+function renderIcon(iconId, label, catClass = "") {
+  const ch = escHtml(((label || "?").replace(/[^A-Za-z0-9]/g, "")[0] || "?").toUpperCase());
+  const fb = `<span class="app-ico-fallback ${catClass}">${ch}</span>`;
+  if (!iconId) return fb;
+  return `<img class="app-ico" src="/api/icon?id=${encodeURIComponent(iconId)}" alt="" loading="lazy" onerror="this.outerHTML='<span class=\\'app-ico-fallback ${catClass}\\'>${ch}</span>'" />`;
+}
+
+function renderCategorySvg(kind) {
+  const svgs = {
+    folder: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>`,
+    file: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><polyline points="13 2 13 9 20 9"/></svg>`,
+    gpu: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/><line x1="9" y1="1" x2="9" y2="4"/><line x1="15" y1="1" x2="15" y2="4"/><line x1="9" y1="20" x2="9" y2="23"/><line x1="15" y1="20" x2="15" y2="23"/></svg>`,
+    web: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>`,
+    media: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="5 3 19 12 5 21 5 3"/></svg>`,
+    dev: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>`,
+    win: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="8" height="8" rx="1"/><rect x="13" y="3" width="8" height="8" rx="1"/><rect x="3" y="13" width="8" height="8" rx="1"/><rect x="13" y="13" width="8" height="8" rx="1"/></svg>`,
+  };
+  const cls = kind === "gpu" ? "cat-ok" : (kind === "win" ? "cat-warn" : (kind === "folder" ? "" : "cat-muted"));
+  return `<span class="app-ico-fallback ${cls}">${svgs[kind] || svgs.file}</span>`;
+}
+
+function cacheIconKind(id) {
+  if (/nvidia|amd|intel|d3d/.test(id)) return "gpu";
+  if (/chrome|edge|brave|opera/.test(id)) return "web";
+  if (/spotify|stremio|discord|steam|epic/.test(id)) return "media";
+  if (/pip|npm|gradle|nuget|cargo/.test(id)) return "dev";
+  return "win";
+}
+
+function log(msg, autoOpen = false) {
+  const ts = new Date().toLocaleTimeString();
   const el = $("proofLog");
-  el.textContent += `\n[${new Date().toLocaleTimeString()}] ${msg}`;
+  el.textContent += `\n[${ts}] ${msg}`;
   el.scrollTop = el.scrollHeight;
+  $("logPreview").textContent = msg;
+  if (autoOpen && el.classList.contains("collapsed")) {
+    el.classList.remove("collapsed");
+    $("btnToggleLog").textContent = "Hide Log";
+  }
 }
 
 function banner(msg, err = false) {
   const b = $("statusBanner");
   b.textContent = msg;
   b.className = "banner visible" + (err ? " error" : "");
+}
+
+function switchView(viewId) {
+  document.querySelectorAll(".nav-item").forEach((b) => b.classList.toggle("active", b.dataset.view === viewId));
+  document.querySelectorAll(".view").forEach((v) => v.classList.toggle("active", v.id === viewId));
+  const meta = VIEW_META[viewId] || ["Diagnostik", ""];
+  $("viewHeading").textContent = meta[0];
+  $("viewDesc").textContent = meta[1];
 }
 
 async function apiGet(url) { return await (await fetch(url, { cache: "no-store" })).json(); }
@@ -970,100 +884,55 @@ function getSecondaryDrives() {
   return scanData.volumes.filter((v) => v.drive.toUpperCase() !== sys);
 }
 
-// === LIVE SVG DIAGRAMS ===
+// === DIAGRAMS ===
 function drawStorageDonut(volSys, sysFilesGB, reclaimGB) {
   const total = Math.max(1, volSys.totalGB || 1);
   const free = Math.max(0, volSys.freeGB || 0);
   const sysF = Math.min(volSys.usedGB || 0, Math.max(0, sysFilesGB || 0));
   const recl = Math.min(Math.max(0, (volSys.usedGB || 0) - sysF), Math.max(0, reclaimGB || 0));
-  const otherUsed = Math.max(0, (volSys.usedGB || 0) - sysF - recl);
+  const other = Math.max(0, (volSys.usedGB || 0) - sysF - recl);
 
-  const segments = [
-    { label: "Apps & Files", gb: otherUsed, color: "var(--chart-1)" },
-    { label: "Pagefile + Hiberfil", gb: sysF, color: "var(--chart-4)" },
-    { label: "Cleanable Caches", gb: recl, color: "var(--chart-5)" },
-    { label: "Free Space", gb: free, color: "var(--chart-2)" },
+  const segs = [
+    { gb: other, color: "var(--chart-1)" },
+    { gb: sysF, color: "var(--chart-4)" },
+    { gb: recl, color: "var(--chart-5)" },
+    { gb: free, color: "var(--chart-2)" },
   ];
-
-  const r = 48, cx = 66, cy = 66, C = 2 * Math.PI * r;
+  const r = 42, cx = 56, cy = 56, C = 2 * Math.PI * r;
   let offset = 0;
-  let circles = `<circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="var(--surface-subtle)" stroke-width="15"/>`;
-  for (const seg of segments) {
-    const frac = seg.gb / total;
-    const len = Math.max(0, frac * C);
+  let svg = `<circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="var(--surface-subtle)" stroke-width="13"/>`;
+  for (const s of segs) {
+    const len = Math.max(0, (s.gb / total) * C);
     if (len > 0.5) {
-      circles += `<circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="${seg.color}" stroke-width="15" stroke-dasharray="${len.toFixed(2)} ${(C - len).toFixed(2)}" stroke-dashoffset="${(-offset).toFixed(2)}" transform="rotate(-90 ${cx} ${cy})"/>`;
+      svg += `<circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="${s.color}" stroke-width="13" stroke-dasharray="${len.toFixed(2)} ${(C - len).toFixed(2)}" stroke-dashoffset="${(-offset).toFixed(2)}" transform="rotate(-90 ${cx} ${cy})"/>`;
     }
     offset += len;
   }
   const usedPct = Math.round(((total - free) / total) * 100);
-  circles += `<text x="${cx}" y="${cy - 2}" text-anchor="middle" fill="var(--ink)" font-size="18" font-weight="700" font-family="var(--sans)">${usedPct}%</text>`;
-  circles += `<text x="${cx}" y="${cy + 14}" text-anchor="middle" fill="var(--muted)" font-size="10.5" font-family="var(--mono)">USED</text>`;
-  $("svgStorageDonut").innerHTML = circles;
-  $("donutTitleSub").textContent = `${volSys.drive || "C:"} (${total} GB)`;
-
-  $("storageLegend").innerHTML = segments.map((s) => `
-    <div class="legend-row">
-      <span class="legend-left"><span class="dot" style="background:${s.color}"></span>${s.label}</span>
-      <span class="legend-val">${s.gb.toFixed(1)} GB</span>
-    </div>`).join("");
-}
-
-function drawProcBars(procs) {
-  const top = (procs || []).slice(0, 6);
-  if (!top.length) { $("svgProcBars").innerHTML = ""; return; }
-  const maxMB = Math.max(100, ...top.map((p) => p.privateMB || p.ramMB || 0));
-  let svg = "";
-  top.forEach((p, idx) => {
-    const y = 8 + idx * 25;
-    const barW = Math.max(6, Math.round(((p.privateMB || p.ramMB) / maxMB) * 210));
-    const wsW = Math.max(4, Math.round(((p.ramMB || 0) / maxMB) * 210));
-    const label = (p.name || "").slice(0, 15);
-    const col = p.category === "BLOAT" ? "var(--chart-3)" : (p.category === "DEV / DB" ? "var(--chart-4)" : "var(--chart-1)");
-    svg += `<text x="0" y="${y + 12}" fill="var(--ink)" font-size="11.5" font-weight="600" font-family="var(--sans)">${escHtml(label)}</text>`;
-    svg += `<rect x="115" y="${y + 2}" width="210" height="12" rx="4" fill="var(--surface-subtle)"/>`;
-    svg += `<rect x="115" y="${y + 2}" width="${barW}" height="12" rx="4" fill="${col}" opacity="0.32"/>`;
-    svg += `<rect x="115" y="${y + 2}" width="${Math.min(210, wsW)}" height="12" rx="4" fill="${col}"/>`;
-    const valStr = p.privateMB >= 1024 ? (p.privateMB / 1024).toFixed(1) + " GB" : Math.round(p.privateMB) + " MB";
-    svg += `<text x="416" y="${y + 12}" text-anchor="end" fill="var(--muted)" font-size="11" font-family="var(--mono)">${valStr}</text>`;
-  });
-  $("svgProcBars").innerHTML = svg;
+  svg += `<text x="${cx}" y="${cy - 1}" text-anchor="middle" fill="var(--ink)" font-size="17" font-weight="700" font-family="var(--sans)">${usedPct}%</text>`;
+  svg += `<text x="${cx}" y="${cy + 13}" text-anchor="middle" fill="var(--muted)" font-size="9.5" font-family="var(--mono)">USED</text>`;
+  $("svgStorageDonut").innerHTML = svg;
 }
 
 function pushSpark(ramPct, cpuPct) {
   sparkHistory.push({ ram: Number(ramPct) || 0, cpu: Number(cpuPct) || 0 });
-  if (sparkHistory.length > 24) sparkHistory.shift();
+  if (sparkHistory.length > 26) sparkHistory.shift();
   drawSparkline();
 }
 
 function drawSparkline() {
   const pts = sparkHistory.length >= 2 ? sparkHistory : [sparkHistory[0] || { ram: 0, cpu: 0 }, sparkHistory[0] || { ram: 0, cpu: 0 }];
-  const w = 300, h = 114, padT = 10, padB = 14;
-  const usableH = h - padT - padB;
-  const stepX = w / Math.max(1, pts.length - 1);
-
-  const mkPath = (key) => pts.map((pt, i) => {
-    const x = (i * stepX).toFixed(1);
-    const y = (padT + usableH * (1 - Math.min(100, Math.max(0, pt[key])) / 100)).toFixed(1);
-    return `${i === 0 ? "M" : "L"}${x},${y}`;
-  }).join(" ");
-
-  const ramPath = mkPath("ram");
-  const cpuPath = mkPath("cpu");
-  const ramArea = `${ramPath} L${w},${h - padB} L0,${h - padB} Z`;
-
-  let grid = "";
-  [0, 50, 100].forEach((pct) => {
-    const y = (padT + usableH * (1 - pct / 100)).toFixed(1);
-    grid += `<line x1="0" y1="${y}" x2="${w}" y2="${y}" stroke="var(--border)" stroke-dasharray="3 3"/>`;
-    grid += `<text x="2" y="${Number(y) - 2}" fill="var(--muted)" font-size="9.5" font-family="var(--mono)">${pct}%</text>`;
-  });
-
+  const w = 320, h = 62, padT = 5, padB = 5;
+  const usable = h - padT - padB;
+  const step = w / Math.max(1, pts.length - 1);
+  const mk = (k) => pts.map((pt, i) => `${i === 0 ? "M" : "L"}${(i * step).toFixed(1)},${(padT + usable * (1 - Math.min(100, Math.max(0, pt[k])) / 100)).toFixed(1)}`).join(" ");
+  const rp = mk("ram"), cp = mk("cpu");
+  const area = `${rp} L${w},${h - padB} L0,${h - padB} Z`;
   $("svgSparkline").innerHTML = `
-    ${grid}
-    <path d="${ramArea}" fill="var(--chart-1)" opacity="0.12"/>
-    <path d="${ramPath}" fill="none" stroke="var(--chart-1)" stroke-width="2.2" stroke-linejoin="round"/>
-    <path d="${cpuPath}" fill="none" stroke="var(--chart-2)" stroke-width="2" stroke-linejoin="round"/>
+    <line x1="0" y1="${h / 2}" x2="${w}" y2="${h / 2}" stroke="var(--border)" stroke-dasharray="3 3"/>
+    <path d="${area}" fill="var(--chart-1)" opacity="0.14"/>
+    <path d="${rp}" fill="none" stroke="var(--chart-1)" stroke-width="2.2" stroke-linejoin="round"/>
+    <path d="${cp}" fill="none" stroke="var(--chart-2)" stroke-width="2" stroke-linejoin="round"/>
   `;
 }
 
@@ -1075,8 +944,7 @@ function drawTypeStackedBar(breakdown) {
   let x = 0, rects = "";
   active.forEach((b, i) => {
     const segW = Math.max(4, (b.pct / 100) * 800);
-    const col = palette[i % palette.length];
-    rects += `<rect x="${x.toFixed(1)}" y="2" width="${segW.toFixed(1)}" height="22" rx="3" fill="${col}"><title>${escHtml(b.category)}: ${b.sizeGB} GB (${b.pct}%)</title></rect>`;
+    rects += `<rect x="${x.toFixed(1)}" y="2" width="${segW.toFixed(1)}" height="20" rx="4" fill="${palette[i % palette.length]}"/>`;
     x += segW + 2;
   });
   $("svgTypeBar").innerHTML = rects;
@@ -1093,106 +961,124 @@ function updateCacheReadout() {
 
 function renderScan(d) {
   scanData = d;
-  $("sysMeta").textContent = `${d.model} · ${d.cpuName} (${d.cpuCores}C/${d.cpuThreads}T) · ${d.os} · Uptime ${d.uptimeHours}h · Core scan ${d.scanMs} ms (${d.timestamp})`;
-
-  // 4-Pillar Verdict
-  $("pillarsStrip").innerHTML = (d.pillars || []).map((pl) => {
-    const cls = pl.status === "PASS" ? "ok" : (pl.status === "CRITICAL" ? "danger" : "warn");
-    return `<div class="pillar-card">
-      <div class="pillar-top">
-        <span class="pillar-name">${escHtml(pl.name)}</span>
-        <span class="badge ${cls}">${escHtml(pl.status)}</span>
-      </div>
-      <div class="pillar-val">${escHtml(pl.summary)}</div>
-    </div>`;
-  }).join("");
 
   // Sidebar Badges
-  const bloatProcCount = (d.processes || []).filter((p) => p.category === "BLOAT").length;
-  $("badgeBloat").textContent = bloatProcCount;
-  $("badgeBloat").className = "nav-badge" + (bloatProcCount > 0 ? " alert" : "");
+  const bloatProcs = (d.processes || []).filter((p) => p.category === "BLOAT");
+  $("badgeBloat").textContent = bloatProcs.length;
+  $("badgeBloat").className = "nav-badge" + (bloatProcs.length > 0 ? " alert" : "");
   $("badgeApps").textContent = (d.installedApps || []).length;
 
-  // Power Plan
+  // HERO 1: Storage
+  const sysDrive = d.sysDrive || "C:";
+  const volSys = (d.volumes || []).find((v) => v.drive.toUpperCase() === sysDrive.toUpperCase()) || { drive: sysDrive, freeGB: 0, totalGB: 1, usedGB: 0, freePct: 0 };
+  $("mDriveLabel").textContent = `${sysDrive} Drive Free`;
+  $("mDriveC").textContent = `${volSys.freeGB} GB`;
+  $("mDriveC").style.color = volSys.freePct < 15 ? "var(--danger)" : "var(--ink)";
+  $("mDriveCSub").textContent = `${volSys.freePct}% free of ${volSys.totalGB} GB`;
+  $("badgeDriveStatus").textContent = volSys.freePct < 12 ? "LOW SPACE" : (volSys.freePct < 18 ? "TIGHT" : "HEALTHY");
+  $("badgeDriveStatus").className = "badge " + (volSys.freePct < 12 ? "danger" : (volSys.freePct < 18 ? "warn" : "ok"));
+  drawStorageDonut(volSys, (d.pagefileGB || 0) + (d.hiberfilGB || 0), 0);
+
+  // HERO 2: Live Memory & CPU
+  $("mRam").textContent = `${d.ramUsedPct}% · ${d.cpuPct}%`;
+  $("mRamSub").textContent = `RAM ${d.ramFreeGB}/${d.ramTotalGB} GB free · Commit ${d.commitUsedGB} GB`;
+  $("badgeMemStatus").textContent = d.ramUsedPct >= 82 ? "HIGH RAM" : (d.ramUsedPct >= 70 ? "ELEVATED" : "OK");
+  $("badgeMemStatus").className = "badge " + (d.ramUsedPct >= 82 ? "danger" : (d.ramUsedPct >= 70 ? "warn" : "ok"));
+  pushSpark(d.ramUsedPct, d.cpuPct);
+
+  // HERO 3: Power & Quick Controls
   const isSaver = (d.activePowerName || "").toLowerCase().includes("power saver");
   $("mPower").textContent = d.activePowerName || "Unknown";
   $("mPower").style.color = isSaver ? "var(--danger)" : "var(--ok)";
-  $("mPowerSub").textContent = d.batteryPct != null ? (d.onAC ? `Plugged in (${d.batteryPct}%)` : `On battery (${d.batteryPct}%)`) : "Desktop AC Power";
+  $("mPowerSub").textContent = d.batteryPct != null ? (d.onAC ? `Plugged in (${d.batteryPct}%)` : `Battery (${d.batteryPct}%)`) : "AC Power";
+  $("badgePowerStatus").textContent = isSaver ? "THROTTLED" : "ACTIVE";
+  $("badgePowerStatus").className = "badge " + (isSaver ? "danger" : "ok");
   $("selPower").innerHTML = (d.powerPlans || []).map((p) => `<option value="${escHtml(p.guid)}" ${p.active ? "selected" : ""}>${escHtml(p.name)}</option>`).join("");
+  $("btnHiberToggle").textContent = d.hiberfilGB > 0 ? `Hiberfil (-${d.hiberfilGB}G)` : "Enable Hiberfil";
+  $("btnEmptyBin").textContent = d.recycleGB > 0 ? `Bin (${d.recycleGB}G)` : "Empty Bin";
 
-  // RAM & CPU
-  $("mRam").textContent = `${d.ramUsedPct}% · ${d.cpuPct}% CPU`;
-  $("mRamSub").textContent = `${d.ramFreeGB} GB free / ${d.ramTotalGB} GB · Commit ${d.commitUsedGB}/${d.commitLimitGB} GB`;
-  $("barRam").style.width = `${Math.min(100, d.ramUsedPct)}%`;
-  $("barRam").className = "bar-fill" + (d.ramUsedPct >= 75 ? " warn" : "");
-
-  // Drives
-  const sysDrive = d.sysDrive || "C:";
-  $("mDriveLabel").textContent = `${sysDrive} System Drive`;
-  const volSys = (d.volumes || []).find((v) => v.drive.toUpperCase() === sysDrive.toUpperCase()) || { drive: sysDrive, freeGB: 0, totalGB: 0, usedGB: 0, freePct: 0 };
-  const others = (d.volumes || []).filter((v) => v.drive.toUpperCase() !== sysDrive.toUpperCase())
-    .map((v) => `${v.drive} ${v.freeGB}/${v.totalGB} GB free`).join(" | ");
-  const usedPct = volSys.totalGB ? Math.round((volSys.usedGB / volSys.totalGB) * 100) : 0;
-  $("mDriveC").textContent = `${volSys.freeGB} GB free`;
-  $("mDriveC").style.color = volSys.freePct < 15 ? "var(--danger)" : "var(--ok)";
-  $("mDriveCSub").textContent = `${volSys.freePct}% of ${volSys.totalGB} GB` + (others ? ` · ${others}` : "");
-  $("barC").style.width = `${Math.min(100, usedPct)}%`;
-  $("barC").className = "bar-fill" + (volSys.freePct < 15 ? " warn" : "");
-
-  // System files & Bin
-  const sysFilesTot = (d.pagefileGB || 0) + (d.hiberfilGB || 0);
-  $("mSysFiles").textContent = `${sysFilesTot.toFixed(1)} GB`;
-  $("mSysFilesSub").textContent = `pagefile ${d.pagefileGB} GB · hiberfil ${d.hiberfilGB} GB · Bin ${d.recycleGB} GB`;
-  $("btnHiberToggle").textContent = d.hiberfilGB > 0 ? `Disable Hiberfil (-${d.hiberfilGB} GB)` : "Enable Hiberfil";
-
-  // Hardware & Dynamic DB Toggles
-  const gpuStr = (d.gpus || []).join(" + ") || "Unknown GPU";
-  const diskStr = (d.disks || []).map((dk) => `${dk.name} (${dk.sizeGB} GB ${dk.media}/${dk.bus}, ${dk.health})`).join(" | ");
-  $("hwSpecs").textContent = `GPU: ${gpuStr}` + (diskStr ? ` · Disks: ${diskStr}` : "");
-
+  // Dynamic DB toggles
   const dbBar = $("dbToggleBar");
-  const toggles = d.dbToggles || [];
-  if (toggles.length) {
-    dbBar.innerHTML = toggles.map((t) => {
-      const svcsJson = escHtml(JSON.stringify(t.services));
-      const label = escHtml(t.label);
-      return t.running
-        ? `<button class="btn sm danger" data-db-op="stop" data-db-svcs="${svcsJson}">${label}: STOP (UAC)</button>`
-        : `<button class="btn sm primary" data-db-op="start" data-db-svcs="${svcsJson}">${label}: START (UAC)</button>`;
-    }).join("");
-    dbBar.querySelectorAll("[data-db-op]").forEach((b) => {
-      b.onclick = () => {
-        const op = b.dataset.dbOp;
-        const svcs = JSON.parse(b.dataset.dbSvcs);
-        runAdminOps(svcs.map((name) => ({ type: "service_set", name, startMode: op === "stop" ? "Manual" : "", stateOp: op })));
-      };
-    });
-  } else {
-    dbBar.innerHTML = `<span class="badge ok">No heavy DB services detected</span>`;
-  }
+  dbBar.innerHTML = (d.dbToggles || []).map((t) => {
+    const svcsJson = escHtml(JSON.stringify(t.services));
+    return t.running
+      ? `<button class="btn sm danger" data-db-op="stop" data-db-svcs="${svcsJson}">${escHtml(t.label)}: Stop</button>`
+      : `<button class="btn sm" data-db-op="start" data-db-svcs="${svcsJson}">${escHtml(t.label)}: Start</button>`;
+  }).join("");
+  dbBar.querySelectorAll("[data-db-op]").forEach((b) => {
+    b.onclick = () => {
+      const op = b.dataset.dbOp;
+      const svcs = JSON.parse(b.dataset.dbSvcs);
+      runAdminOps(svcs.map((name) => ({ type: "service_set", name, startMode: op === "stop" ? "Manual" : "", stateOp: op })));
+    };
+  });
 
-  // Findings
-  $("findingsBox").innerHTML = (d.findings || []).map((f) => {
-    const cls = f.severity === "HIGH" ? "high" : (f.severity === "MED" ? "med" : "ok");
-    return `<div class="finding ${cls}">
-      <div class="finding-title">${escHtml(f.title)}</div>
-      <div class="finding-detail">${escHtml(f.detail)}</div>
+  // PANEL 1: Needs Attention (Actionable!)
+  const issues = [];
+  if (isSaver) issues.push({ sev: "high", title: "CPU throttled by Power saver", sub: "Switch to Balanced for full clock speed.", btn: "Fix now", act: "fix_power" });
+  if (volSys.freePct < 15) issues.push({ sev: "high", title: `${sysDrive} drive is down to ${volSys.freeGB} GB (${volSys.freePct}%)`, sub: "SSDs slow down under 15% free space.", btn: "Clean storage", act: "go_storage" });
+  if (bloatProcs.length > 0) issues.push({ sev: "med", title: `${bloatProcs.length} bloat process(es) active`, sub: bloatProcs.map((p) => p.name).join(", "), btn: "Stop bloat", act: "stop_bloat" });
+  const bloatApps = (d.installedApps || []).filter((a) => a.isBloat);
+  if (bloatApps.length > 0) issues.push({ sev: "med", title: `${bloatApps.length} flagged bloat/PUP apps installed`, sub: "Review Win32 and Microsoft Store packages.", btn: "Review apps", act: "go_apps" });
+  if (!issues.length) issues.push({ sev: "ok", title: "No critical bottlenecks found", sub: "Power plan, RAM, and drive headroom look clean.", btn: "", act: "" });
+
+  $("issueCountSub").textContent = issues[0].sev === "ok" ? "All clear" : `${issues.length} item(s)`;
+  $("findingsBox").innerHTML = issues.map((it) => `
+    <div class="issue-row">
+      <div class="issue-left">
+        <span class="issue-dot ${it.sev}"></span>
+        <div>
+          <div class="issue-title">${escHtml(it.title)}</div>
+          <div class="issue-sub">${escHtml(it.sub)}</div>
+        </div>
+      </div>
+      ${it.btn ? `<button class="btn sm ${it.sev === "high" ? "primary" : ""}" data-issue-act="${it.act}">${escHtml(it.btn)}</button>` : `<span class="badge ok">OK</span>`}
+    </div>`).join("");
+
+  $("findingsBox").querySelectorAll("[data-issue-act]").forEach((b) => {
+    b.onclick = () => {
+      const a = b.dataset.issueAct;
+      if (a === "go_storage") switchView("viewStorage");
+      else if (a === "go_apps") { $("selAppFilter").value = "BLOAT"; renderApps(); switchView("viewApps"); }
+      else if (a === "stop_bloat") $("btnKillAllBloat").click();
+      else if (a === "fix_power") {
+        const bal = (d.powerPlans || []).find((p) => p.name.toLowerCase().includes("balanced"));
+        if (bal) runActions([{ type: "set_power", guid: bal.guid }]);
+      }
+    };
+  });
+
+  // PANEL 2: Top Memory Apps with REAL NATIVE WINDOWS ICONS
+  const topProcs = (d.processes || []).slice(0, 6);
+  const maxPriv = Math.max(100, ...topProcs.map((p) => p.privateMB || p.ramMB || 0));
+  $("topMemList").innerHTML = topProcs.map((p) => {
+    const pct = Math.max(4, Math.round(((p.privateMB || p.ramMB) / maxPriv) * 100));
+    const valStr = p.privateMB >= 1024 ? (p.privateMB / 1024).toFixed(1) + " GB" : Math.round(p.privateMB) + " MB";
+    const fillCls = p.category === "BLOAT" ? "warn" : (p.category === "DEV / DB" ? "dev" : "");
+    const fbCls = p.category === "BLOAT" ? "cat-danger" : (p.category === "DEV / DB" ? "" : "cat-muted");
+    return `<div class="mem-row">
+      <div class="app-cell">
+        ${renderIcon(p.iconId, p.name, fbCls)}
+        <span class="mem-name" title="${escHtml(p.name)}">${escHtml(p.name)}</span>
+      </div>
+      <div class="bar-track"><div class="bar-fill ${fillCls}" style="width:${pct}%"></div></div>
+      <div class="mem-val">${valStr}</div>
     </div>`;
   }).join("");
 
-  // Draw live SVG diagrams
-  drawStorageDonut(volSys, sysFilesTot, 0);
-  drawProcBars(d.processes || []);
-  pushSpark(d.ramUsedPct, d.cpuPct);
+  // Quiet Hardware Footer
+  const gpuStr = (d.gpus || []).slice(0, 2).join(" + ");
+  const diskStr = (d.disks || []).map((dk) => `${dk.sizeGB} GB ${dk.media}/${dk.bus}`).join(" · ");
+  $("sysMeta").textContent = `${d.model} · ${d.cpuName} (${d.cpuCores}C/${d.cpuThreads}T) · ${gpuStr}` + (diskStr ? ` · ${diskStr}` : "");
+  $("sysFilesMeta").textContent = `Pagefile ${d.pagefileGB}G · Hiberfil ${d.hiberfilGB}G · Uptime ${d.uptimeHours}h`;
 
   // Explorer shortcuts
   const shortcuts = [
     ...(d.volumes || []).map((v) => ({ label: v.drive + "\\", path: v.drive + "\\" })),
-    { label: "User Profile", path: d.userHome },
+    { label: "User", path: d.userHome },
     { label: "Desktop", path: d.userHome + "\\Desktop" },
     { label: "Downloads", path: d.userHome + "\\Downloads" },
     { label: "AppData\\Local", path: d.localAppData },
-    { label: "AppData\\Roaming", path: d.roamingAppData },
     { label: "ProgramData", path: sysDrive + "\\ProgramData" },
   ];
   $("exploreShortcuts").innerHTML = shortcuts.map((s) => `<button class="btn sm" data-explore="${escHtml(s.path)}">${escHtml(s.label)}</button>`).join("");
@@ -1200,8 +1086,8 @@ function renderScan(d) {
 
   // Protected service dirs
   const svcDirs = d.protectedServiceDirs || [];
-  if (svcDirs.length && !$("protectedList").innerHTML.includes("Auto-protected active service")) {
-    $("protectedList").innerHTML += `<li>Auto-protected active service directories: ${svcDirs.map((p) => `<code>${escHtml(p)}</code>`).join(", ")}.</li>`;
+  if (svcDirs.length && !$("protectedList").innerHTML.includes("Auto-protected")) {
+    $("protectedList").innerHTML += `<li>Auto-protected active service folders: ${svcDirs.map((p) => `<code>${escHtml(p)}</code>`).join(", ")}.</li>`;
   }
 
   renderCaches(d.caches || [], true);
@@ -1218,21 +1104,21 @@ function renderScan(d) {
       <td><strong>${escHtml(t.name)}</strong><span class="path-code">${escHtml(t.path)}</span></td>
       <td><span class="badge ${stCls}">${escHtml(t.state)}</span></td>
     </tr>`;
-  }).join("") || `<tr><td colspan="3">No third-party scheduled tasks found.</td></tr>`;
+  }).join("") || `<tr><td colspan="3">No third-party tasks found.</td></tr>`;
 
-  // Startup
+  // Startup with REAL icons
   $("startupRows").innerHTML = (d.startup || []).map((st) => {
     const toggleBtn = st.toggleable
       ? `<button class="btn sm ${st.enabled ? "soft-danger" : "primary"}" data-toggle-st="${escHtml(st.name)}" data-st-en="${st.enabled ? "0" : "1"}">${st.enabled ? "Disable" : "Enable"}</button>`
       : `<button class="btn sm" data-tool="startup_apps">Win UI</button>`;
     return `<tr>
-      <td><strong>${escHtml(st.name)}</strong></td>
+      <td><div class="app-cell">${renderIcon(st.iconId, st.name, "cat-muted")}<strong>${escHtml(st.name)}</strong></div></td>
       <td><span class="badge muted">${escHtml(st.scope)}</span></td>
       <td><span class="badge ${st.enabled ? "warn" : "ok"}">${st.enabled ? "ENABLED" : "DISABLED"}</span></td>
       <td><span class="path-code">${escHtml(st.command)}</span></td>
       <td>${toggleBtn}</td>
     </tr>`;
-  }).join("") || `<tr><td colspan="5">No Registry Run startup entries found.</td></tr>`;
+  }).join("") || `<tr><td colspan="5">No startup entries found.</td></tr>`;
 
   bindDynamicHandlers();
 }
@@ -1240,12 +1126,14 @@ function renderScan(d) {
 function renderCaches(list, loading = false) {
   if (loading && !list.length) {
     $("cacheRows").innerHTML = `<tr><td colspan="5">Measuring 26+ cache locations in parallel...</td></tr>`;
-    $("cacheTotalReadout").textContent = "Measuring caches...";
+    $("cacheTotalReadout").textContent = "Measuring...";
     $("badgeCaches").textContent = "...";
+    $("btnJumpClean").textContent = "Measuring caches...";
     return;
   }
   const totalReclaim = list.reduce((acc, c) => acc + (c.sizeGB || 0), 0);
   $("badgeCaches").textContent = `${totalReclaim.toFixed(1)}G`;
+  $("btnJumpClean").textContent = `Clean ${totalReclaim.toFixed(1)} GB caches \u2192`;
   if (scanData) {
     const sysDrive = scanData.sysDrive || "C:";
     const volSys = (scanData.volumes || []).find((v) => v.drive.toUpperCase() === sysDrive.toUpperCase()) || { drive: sysDrive, freeGB: 0, totalGB: 1, usedGB: 0 };
@@ -1266,12 +1154,12 @@ function renderCaches(list, loading = false) {
         : `<button class="btn sm ${isSafe ? "primary" : ""}" data-clean-cache="${escHtml(c.id)}" data-safety="${escHtml(c.safety)}">Clean</button>`);
     return `<tr>
       <td><input type="checkbox" class="cache-cb" value="${escHtml(c.id)}" data-gb="${c.sizeGB}" data-admin="${c.admin ? "1" : "0"}" data-safety="${escHtml(c.safety)}" ${checked} ${cbDis} /></td>
-      <td><strong>${escHtml(c.label)}</strong><span class="path-code">${escHtml((c.paths || []).join(" ; "))}</span><div class="note-text">${escHtml(c.note)}</div></td>
+      <td><div class="app-cell">${renderCategorySvg(cacheIconKind(c.id))}<div><strong>${escHtml(c.label)}</strong><span class="path-code">${escHtml((c.paths || []).join(" ; "))}</span></div></div></td>
       <td><span class="badge ${cls}">${escHtml(c.safety)}</span></td>
       <td class="num-col">${c.sizeGB >= 0.05 ? c.sizeGB.toFixed(2) + " GB" : c.sizeMB.toFixed(0) + " MB"}</td>
       <td><div class="btn-row">${actBtn}<button class="btn sm" data-open-path="${firstPath}">Open</button></div></td>
     </tr>`;
-  }).join("") || `<tr><td colspan="5">No cleanable caches > 1 MB detected!</td></tr>`;
+  }).join("") || `<tr><td colspan="5">No cleanable caches > 1 MB found.</td></tr>`;
 
   document.querySelectorAll(".cache-cb").forEach((cb) => cb.addEventListener("change", updateCacheReadout));
   updateCacheReadout();
@@ -1289,8 +1177,9 @@ function renderProcesses() {
   });
   $("procRows").innerHTML = rows.map((p) => {
     const cls = p.category === "BLOAT" ? "danger" : (p.category === "ESSENTIAL" ? "muted" : (p.category === "DEV / DB" ? "accent" : "ok"));
+    const fbCls = p.category === "BLOAT" ? "cat-danger" : "cat-muted";
     return `<tr>
-      <td><strong>${escHtml(p.name)}</strong> <span class="note-text">(${p.count} proc)</span></td>
+      <td><div class="app-cell">${renderIcon(p.iconId, p.name, fbCls)}<div><strong>${escHtml(p.name)}</strong> <span class="note-text">(${p.count})</span></div></div></td>
       <td><span class="badge ${cls}">${escHtml(p.category)}</span></td>
       <td class="num-col">${p.ramMB} MB</td>
       <td class="num-col">${p.privateMB} MB</td>
@@ -1311,7 +1200,7 @@ function renderServices() {
     const gCls = s.category === "BLOAT / OEM" ? "danger" : (s.category === "DEV / DB" ? "accent" : "muted");
     return `<tr>
       <td><input type="checkbox" class="svc-cb" value="${escHtml(s.Name)}" data-cat="${escHtml(s.category)}" /></td>
-      <td><strong>${escHtml(s.DisplayName)}</strong><span class="path-code">${escHtml(s.Name)}</span></td>
+      <td><div class="app-cell">${renderIcon(s.iconId, s.DisplayName, "cat-muted")}<div><strong>${escHtml(s.DisplayName)}</strong><span class="path-code">${escHtml(s.Name)}</span></div></div></td>
       <td><span class="badge ${gCls}">${escHtml(s.category)}</span></td>
       <td><span class="badge ${stCls}">${escHtml(s.State)}</span></td>
       <td><span class="badge ${mCls}">${escHtml(s.StartMode)}</span></td>
@@ -1333,25 +1222,24 @@ function renderApps() {
   $("appRows").innerHTML = rows.map((a) => {
     const flags = [];
     flags.push(`<span class="badge ${a.appType === "STORE" ? "accent" : "muted"}">${escHtml(a.appType || "WIN32")}</span>`);
-    if (a.isBloat) flags.push(`<span class="badge danger">BLOAT / PUP</span>`);
+    if (a.isBloat) flags.push(`<span class="badge danger">BLOAT</span>`);
     if (a.isDuplicate) flags.push(`<span class="badge warn">DUPLICATE</span>`);
     const sz = a.sizeMB >= 1024 ? `${(a.sizeMB / 1024).toFixed(2)} GB` : (a.sizeMB > 0 ? `${a.sizeMB.toFixed(0)} MB` : "--");
     const uninstData = escHtml(a.uninstall || "");
+    const fbCls = a.isBloat ? "cat-danger" : (a.appType === "STORE" ? "" : "cat-muted");
     return `<tr>
       <td><input type="checkbox" class="app-cb" data-name="${escHtml(a.name)}" data-type="${escHtml(a.appType || "WIN32")}" data-uninst="${uninstData}" /></td>
-      <td><strong>${escHtml(a.name)}</strong><span class="path-code">${escHtml(a.publisher || "Unknown")} ${a.version ? "· v" + escHtml(a.version) : ""}</span></td>
+      <td><div class="app-cell">${renderIcon(a.iconId, a.name, fbCls)}<div><strong>${escHtml(a.name)}</strong><span class="path-code">${escHtml(a.publisher || "Unknown")} ${a.version ? "· v" + escHtml(a.version) : ""}</span></div></div></td>
       <td><div class="btn-row">${flags.join("")}</div></td>
       <td class="num-col">${sz}</td>
       <td><button class="btn sm ${a.isBloat ? "danger" : "soft-danger"}" data-uninst-btn="${escHtml(a.name)}" data-uninst-type="${escHtml(a.appType || "WIN32")}" data-uninst-cmd="${uninstData}">Uninstall</button></td>
     </tr>`;
-  }).join("") || `<tr><td colspan="5">No matching installed apps.</td></tr>`;
+  }).join("") || `<tr><td colspan="5">No matching apps.</td></tr>`;
 
   document.querySelectorAll("[data-uninst-btn]").forEach((b) => {
     b.onclick = () => {
-      const n = b.dataset.uninstBtn;
-      const t = b.dataset.uninstType;
-      const u = b.dataset.uninstCmd;
-      if (!confirm(`Uninstall "${n}"? (${t === "STORE" ? "Removes Microsoft Store package cleanly" : "Launches official Windows uninstaller"})`)) return;
+      const n = b.dataset.uninstBtn, t = b.dataset.uninstType, u = b.dataset.uninstCmd;
+      if (!confirm(`Uninstall "${n}"?`)) return;
       runActions([{ type: "launch_uninstaller", name: n, appType: t, uninstall: u }]);
     };
   });
@@ -1361,7 +1249,7 @@ function bindDynamicHandlers() {
   document.querySelectorAll("[data-clean-cache]").forEach((btn) => {
     btn.onclick = () => {
       const id = btn.dataset.cleanCache;
-      if (btn.dataset.safety === "VERIFY FIRST" && !confirm(`Confirm cleaning "${id}"? Verify no needed downloads or installers remain.`)) return;
+      if (btn.dataset.safety === "VERIFY FIRST" && !confirm(`Confirm cleaning "${id}"?`)) return;
       runActions([{ type: "clean_cache", id }]);
     };
   });
@@ -1378,10 +1266,10 @@ function bindDynamicHandlers() {
 async function runFullScan() {
   $("btnScan").disabled = true;
   $("btnScan").textContent = "Scanning...";
-  log("Running native Win32/WMI full scan...");
+  log("Running native Win32/WMI scan...");
   try {
     const d = await apiGet("/api/scan");
-    if (d.error) { banner("Scan error: " + d.error, true); log("ERROR: " + d.error); }
+    if (d.error) { banner("Scan error: " + d.error, true); log("ERROR: " + d.error, true); }
     else {
       renderScan(d);
       const sysV = (d.volumes || []).find((v) => v.drive === (d.sysDrive || "C:"));
@@ -1390,57 +1278,72 @@ async function runFullScan() {
         if (scanData && cr.caches) {
           scanData.caches = cr.caches;
           renderCaches(cr.caches, false);
-          log(`Cache scan complete in ${cr.elapsedMs} ms (${cr.caches.length} locations measured).`);
+          log(`Cache scan complete in ${cr.elapsedMs} ms (${cr.caches.length} locations).`);
         }
       }).catch((err) => log("Cache scan error: " + err));
     }
-  } catch (e) { banner("Engine unreachable: " + e, true); log("ERROR: " + e); }
-  finally { $("btnScan").disabled = false; $("btnScan").textContent = "Run Full Scan"; }
+  } catch (e) { banner("Engine unreachable: " + e, true); log("ERROR: " + e, true); }
+  finally { $("btnScan").disabled = false; $("btnScan").textContent = "Scan Now"; }
 }
 
 async function runPulseOnce() {
   try {
     const p = await apiGet("/api/pulse");
-    $("mRam").textContent = `${p.ramUsedPct}% · ${p.cpuPct}% CPU`;
-    $("mRamSub").textContent = `${p.ramFreeGB} GB free / ${p.ramTotalGB} GB · Commit ${p.commitUsedGB}/${p.commitLimitGB} GB`;
-    $("barRam").style.width = `${Math.min(100, p.ramUsedPct)}%`;
-    $("barRam").className = "bar-fill" + (p.ramUsedPct >= 75 ? " warn" : "");
+    $("mRam").textContent = `${p.ramUsedPct}% · ${p.cpuPct}%`;
+    $("mRamSub").textContent = `RAM ${p.ramFreeGB}/${p.ramTotalGB} GB free · Commit ${p.commitUsedGB} GB`;
+    $("badgeMemStatus").textContent = p.ramUsedPct >= 82 ? "HIGH RAM" : (p.ramUsedPct >= 70 ? "ELEVATED" : "OK");
+    $("badgeMemStatus").className = "badge " + (p.ramUsedPct >= 82 ? "danger" : (p.ramUsedPct >= 70 ? "warn" : "ok"));
     pushSpark(p.ramUsedPct, p.cpuPct);
   } catch {}
 }
 
+function startPulseLoop() {
+  if (pulseTimer) clearInterval(pulseTimer);
+  pulseActive = true;
+  $("btnPulse").classList.remove("paused");
+  $("liveLabel").textContent = "Live · 3s";
+  pulseTimer = setInterval(runPulseOnce, 3000);
+}
+
+function stopPulseLoop() {
+  if (pulseTimer) { clearInterval(pulseTimer); pulseTimer = null; }
+  pulseActive = false;
+  $("btnPulse").classList.add("paused");
+  $("liveLabel").textContent = "Paused";
+}
+
 async function runActions(actions) {
   if (!actions.length) return;
-  banner(`Executing ${actions.length} action(s)...`);
+  banner(`Running ${actions.length} action(s)...`);
   try {
     const res = await apiPost("/api/action", { actions });
     let freed = 0;
-    for (const r of res.results || []) { freed += r.freedGB || 0; log(`[${r.ok ? "OK" : "ERR"}] ${r.message}`); }
-    banner(freed > 0 ? `Done! Freed ~${freed.toFixed(2)} GB. Refreshing...` : "Action completed. Refreshing...");
+    for (const r of res.results || []) { freed += r.freedGB || 0; log(`[${r.ok ? "OK" : "ERR"}] ${r.message}`, true); }
+    banner(freed > 0 ? `Done! Freed ~${freed.toFixed(2)} GB.` : "Action completed.");
     await runFullScan();
-  } catch (e) { banner("Action failed: " + e, true); log("ERROR: " + e); }
+  } catch (e) { banner("Action failed: " + e, true); log("ERROR: " + e, true); }
 }
 
 async function runAdminOps(ops) {
   if (!ops.length) { banner("Select at least one item first.", true); return; }
-  banner(`Opening Windows UAC prompt for ${ops.length} admin op(s)...`);
-  log(`Admin UAC batch requested (${ops.length} op(s))...`);
+  banner(`Opening Windows UAC prompt for ${ops.length} op(s)...`);
+  log(`Admin UAC batch requested (${ops.length} op(s))...`, true);
   try {
     const res = await apiPost("/api/admin", { ops });
-    log(`[${res.ok ? "OK" : "WARN"}] ${res.message}`);
-    if (res.log) log(res.log.trim());
+    log(`[${res.ok ? "OK" : "WARN"}] ${res.message}`, true);
+    if (res.log) log(res.log.trim(), true);
     banner(res.message, !res.ok);
     await runFullScan();
-  } catch (e) { banner("Admin batch error: " + e, true); log("ERROR: " + e); }
+  } catch (e) { banner("Admin batch error: " + e, true); log("ERROR: " + e, true); }
 }
 
 async function explorePath(target, mode = "folders") {
   if (!target) target = (scanData && scanData.userHome) || "C:\\";
   $("inpExplorePath").value = target;
-  $("exploreSummary").textContent = mode === "bigfiles" ? `Hunting largest files (>=200 MB) in ${target}...` : `Scanning folders in ${target}...`;
-  $("exploreRows").innerHTML = `<tr><td colspan="4">Parallel scan running on ${escHtml(target)}...</td></tr>`;
+  $("exploreSummary").textContent = mode === "bigfiles" ? `Hunting files >= 200 MB in ${target}...` : `Scanning ${target}...`;
+  $("exploreRows").innerHTML = `<tr><td colspan="4">Scanning ${escHtml(target)}...</td></tr>`;
   $("typeDiagramCard").style.display = "none";
-  log(`Storage Explorer (${mode}): ${target}`);
+  log(`Explorer (${mode}): ${target}`);
   try {
     const d = await apiGet(`/api/explore?path=${encodeURIComponent(target)}&mode=${mode}`);
     if (d.error) { $("exploreSummary").textContent = "Error: " + d.error; $("exploreRows").innerHTML = `<tr><td colspan="4">${escHtml(d.error)}</td></tr>`; return; }
@@ -1453,8 +1356,8 @@ async function explorePath(target, mode = "folders") {
     }
 
     $("exploreSummary").textContent = mode === "bigfiles"
-      ? `Path: ${d.root} · Total scanned: ${d.totalGB} GB · Found ${(d.items || []).length} files >= 200 MB (${d.timestamp})`
-      : `Path: ${d.root} · Top items sum: ${d.totalGB} GB · Scanned ${d.timestamp}`;
+      ? `${d.root} · ${d.totalGB} GB scanned · ${(d.items || []).length} files >= 200 MB`
+      : `${d.root} · Top items: ${d.totalGB} GB`;
 
     const maxBytes = (d.items && d.items[0] && d.items[0].sizeBytes) || 1;
     const altDrives = getSecondaryDrives();
@@ -1463,20 +1366,21 @@ async function explorePath(target, mode = "folders") {
     $("exploreRows").innerHTML = (d.items || []).map((it) => {
       const pct = Math.max(2, Math.round((it.sizeBytes / maxBytes) * 100));
       const escP = escHtml(it.path);
+      const ico = renderCategorySvg(it.type === "DIR" ? "folder" : "file");
       const nameHtml = it.type === "DIR"
         ? `<button class="drill-link" data-drill="${escP}">${escHtml(it.name)}\\</button>`
-        : `<strong>${escHtml(it.name)}</strong> <span class="badge muted">FILE</span>`;
+        : `<strong>${escHtml(it.name)}</strong>`;
       const sizeStr = it.sizeGB >= 0.05 ? `${it.sizeGB.toFixed(2)} GB` : `${it.sizeMB.toFixed(1)} MB`;
       const canMove = moveTarget && it.type === "DIR" && !it.path.toUpperCase().startsWith(moveTarget.toUpperCase());
       const actionsHtml = it.protected
         ? `<span class="badge danger">PROTECTED</span> <button class="btn sm" data-open-exp="${escP}">Open</button>`
         : `<div class="btn-row">
             <button class="btn sm" data-open-exp="${escP}">Open</button>
-            ${canMove ? `<button class="btn sm primary" data-move-exp="${escP}" data-move-drv="${escHtml(moveTarget)}">Move -> ${escHtml(moveTarget)}</button>` : ""}
+            ${canMove ? `<button class="btn sm primary" data-move-exp="${escP}" data-move-drv="${escHtml(moveTarget)}">Move ${escHtml(moveTarget)}</button>` : ""}
             <button class="btn sm soft-danger" data-recycle-exp="${escP}">Recycle</button>
           </div>`;
       return `<tr>
-        <td>${nameHtml}<span class="path-code">${escP}</span></td>
+        <td><div class="app-cell">${ico}<div>${nameHtml}<span class="path-code">${escP}</span></div></div></td>
         <td><div class="bar-track" style="margin:0"><div class="bar-fill ${it.sizeGB >= 5 ? "warn" : ""}" style="width:${pct}%"></div></div></td>
         <td class="num-col">${sizeStr}</td>
         <td>${actionsHtml}</td>
@@ -1487,8 +1391,8 @@ async function explorePath(target, mode = "folders") {
     document.querySelectorAll("[data-open-exp]").forEach((b) => (b.onclick = () => runActions([{ type: "open_tool", tool: "open_folder", path: b.dataset.openExp }])));
     document.querySelectorAll("[data-move-exp]").forEach((b) => {
       b.onclick = async () => {
-        const p = b.dataset.moveExp; const drv = b.dataset.moveDrv;
-        if (!confirm(`Safely MOVE "${p}" to ${drv}\\Diagnostik_Archive?`)) return;
+        const p = b.dataset.moveExp, drv = b.dataset.moveDrv;
+        if (!confirm(`Move "${p}" to ${drv}\\Diagnostik_Archive?`)) return;
         await runActions([{ type: "move_to_drive", path: p, drive: drv }]);
         await explorePath($("inpExplorePath").value, mode);
       };
@@ -1496,7 +1400,7 @@ async function explorePath(target, mode = "folders") {
     document.querySelectorAll("[data-recycle-exp]").forEach((b) => {
       b.onclick = async () => {
         const p = b.dataset.recycleExp;
-        if (!confirm(`Send "${p}" to Windows Recycle Bin? (Reversible)`)) return;
+        if (!confirm(`Send "${p}" to Recycle Bin?`)) return;
         await runActions([{ type: "recycle_path", path: p }]);
         await explorePath($("inpExplorePath").value, mode);
       };
@@ -1510,22 +1414,18 @@ function exportReport() {
   const lines = [
     `# Diagnostik v${d.version} Report (${new Date().toISOString().slice(0, 10)} ${d.timestamp})`,
     "",
-    "## System Specs",
     `- **Model:** ${d.model}`,
     `- **OS:** ${d.os}`,
     `- **CPU:** ${d.cpuName} (${d.cpuCores}C/${d.cpuThreads}T, ${d.cpuPct}% load)`,
     `- **GPU:** ${(d.gpus || []).join(" + ")}`,
-    `- **RAM:** ${d.ramUsedPct}% used (${d.ramFreeGB} GB free / ${d.ramTotalGB} GB total, Commit ${d.commitUsedGB}/${d.commitLimitGB} GB)`,
+    `- **RAM:** ${d.ramUsedPct}% used (${d.ramFreeGB}/${d.ramTotalGB} GB free, Commit ${d.commitUsedGB}/${d.commitLimitGB} GB)`,
     `- **Power Plan:** ${d.activePowerName}`,
     `- **Pagefile / Hiberfil:** ${d.pagefileGB} GB / ${d.hiberfilGB} GB`,
     "",
-    "## 4-Pillar Verdict",
-    ...(d.pillars || []).map((p) => `- **${p.name} [${p.status}]**: ${p.summary}`),
-    "",
     "## Drives",
-    ...(d.volumes || []).map((v) => `- **${v.drive}** (${v.driveType}): ${v.freeGB} GB free / ${v.totalGB} GB total (${v.freePct}% free)`),
+    ...(d.volumes || []).map((v) => `- **${v.drive}**: ${v.freeGB} GB free / ${v.totalGB} GB (${v.freePct}%)`),
     "",
-    "## Top Cleanable Caches",
+    "## Caches",
     ...(d.caches || []).map((c) => `- **${c.sizeGB} GB** (${c.safety}) ${c.label}`),
   ];
   const blob = new Blob([lines.join("\n")], { type: "text/markdown;charset=utf-8" });
@@ -1537,19 +1437,11 @@ function exportReport() {
   log("Exported Markdown report.");
 }
 
-// Sidebar navigation
-document.querySelectorAll(".nav-item").forEach((btn) => {
-  btn.addEventListener("click", () => {
-    document.querySelectorAll(".nav-item").forEach((b) => b.classList.remove("active"));
-    document.querySelectorAll(".view").forEach((v) => v.classList.remove("active"));
-    btn.classList.add("active");
-    const vid = btn.dataset.view;
-    $(vid).classList.add("active");
-    $("viewHeading").textContent = VIEW_TITLES[vid] || "Diagnostik";
-  });
-});
+// Navigation & Events
+document.querySelectorAll(".nav-item").forEach((btn) => btn.addEventListener("click", () => switchView(btn.dataset.view)));
+$("btnJumpClean").onclick = () => switchView("viewStorage");
+$("btnJumpProcs").onclick = () => switchView("viewProcesses");
 
-// Storage sub-segmented switcher
 document.querySelectorAll(".seg-btn").forEach((btn) => {
   btn.addEventListener("click", () => {
     document.querySelectorAll(".seg-btn").forEach((b) => b.classList.remove("active"));
@@ -1559,7 +1451,6 @@ document.querySelectorAll(".seg-btn").forEach((btn) => {
   });
 });
 
-// Static controls
 $("btnScan").onclick = runFullScan;
 $("btnExport").onclick = exportReport;
 $("btnTheme").onclick = () => {
@@ -1568,39 +1459,27 @@ $("btnTheme").onclick = () => {
   $("btnTheme").textContent = dark ? "Dark Mode" : "Light Mode";
   try { localStorage.setItem("diagnostik_theme", dark ? "light" : "dark"); } catch {}
 };
-$("btnPulse").onclick = () => {
-  if (pulseTimer) {
-    clearInterval(pulseTimer); pulseTimer = null;
-    $("btnPulse").textContent = "Live Pulse: OFF";
-    $("btnPulse").classList.remove("primary");
-    $("sparkHint").textContent = "Turn on Live Pulse for 5s stream";
-  } else {
-    runPulseOnce();
-    pulseTimer = setInterval(runPulseOnce, 5000);
-    $("btnPulse").textContent = "Live Pulse: 5s ON";
-    $("btnPulse").classList.add("primary");
-    $("sparkHint").textContent = "Streaming every 5s";
-  }
-};
+$("btnPulse").onclick = () => { if (pulseActive) stopPulseLoop(); else { runPulseOnce(); startPulseLoop(); } };
 $("btnQuit").onclick = async () => {
-  if (!confirm("Shut down the local Diagnostik tray app?")) return;
+  if (!confirm("Shut down Diagnostik?")) return;
   try { await apiPost("/api/quit", {}); } catch {}
+  stopPulseLoop();
   banner("Diagnostik stopped cleanly. You can close this tab.");
 };
-$("btnToggleLog").onclick = () => {
+$("btnToggleLog").onclick = (e) => {
+  e.stopPropagation();
   const c = $("proofLog");
   const hidden = c.classList.toggle("collapsed");
   $("btnToggleLog").textContent = hidden ? "Show Log" : "Hide Log";
 };
-$("btnClearLog").onclick = () => { $("proofLog").textContent = "[CLEARED] Ready."; };
+$("logBarToggle").onclick = () => $("btnToggleLog").click();
+$("btnClearLog").onclick = (e) => { e.stopPropagation(); $("proofLog").textContent = "[CLEARED] Ready."; $("logPreview").textContent = "Cleared"; };
+
 $("btnApplyPower").onclick = () => runActions([{ type: "set_power", guid: $("selPower").value }]);
-$("btnEmptyBin").onclick = () => { if (confirm("Permanently empty the Windows Recycle Bin?")) runActions([{ type: "empty_recycle_bin" }]); };
+$("btnEmptyBin").onclick = () => { if (confirm("Empty Windows Recycle Bin?")) runActions([{ type: "empty_recycle_bin" }]); };
 $("btnHiberToggle").onclick = () => runAdminOps([{ type: "hiberfil", enable: !((scanData?.hiberfilGB || 0) > 0) }]);
 
-$("btnSelSafe").onclick = () => {
-  document.querySelectorAll(".cache-cb").forEach((cb) => { if (!cb.disabled) cb.checked = cb.dataset.safety === "SAFE CACHE"; });
-  updateCacheReadout();
-};
+$("btnSelSafe").onclick = () => { document.querySelectorAll(".cache-cb").forEach((cb) => { if (!cb.disabled) cb.checked = cb.dataset.safety === "SAFE CACHE"; }); updateCacheReadout(); };
 $("btnRunSafeClean").onclick = () => {
   const acts = [], verify = [];
   document.querySelectorAll(".cache-cb:checked").forEach((cb) => {
@@ -1608,7 +1487,7 @@ $("btnRunSafeClean").onclick = () => {
     acts.push({ type: "clean_cache", id: cb.value });
     if (cb.dataset.safety === "VERIFY FIRST") verify.push(cb.value);
   });
-  if (!acts.length) { banner("No non-admin caches selected.", true); return; }
+  if (!acts.length) { banner("No caches selected.", true); return; }
   if (verify.length && !confirm(`Confirm cleaning VERIFY FIRST items: ${verify.join(", ")}?`)) return;
   runActions(acts);
 };
@@ -1629,7 +1508,7 @@ $("inpProcFilter").oninput = renderProcesses;
 $("selProcCat").onchange = renderProcesses;
 $("btnKillAllBloat").onclick = () => {
   const bloat = (scanData?.processes || []).filter((p) => p.category === "BLOAT" && p.killable).map((p) => ({ type: "kill_process", name: p.name }));
-  if (!bloat.length) { banner("No killable bloat processes running."); return; }
+  if (!bloat.length) { banner("No bloat processes running."); return; }
   runActions(bloat);
 };
 
@@ -1651,7 +1530,11 @@ $("btnUninstallSelected").onclick = () => {
   runActions(checked.map((cb) => ({ type: "launch_uninstaller", name: cb.dataset.name, appType: cb.dataset.type, uninstall: cb.dataset.uninst })));
 };
 
-runFullScan();
+// Initial scan + ALWAYS-ON Live Pulse (every 3s)
+runFullScan().then(() => {
+  runPulseOnce();
+  startPulseLoop();
+});
 </script>
 </body>
 </html>

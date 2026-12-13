@@ -4,6 +4,8 @@ using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Drawing;
+using System.Drawing.Drawing2D;
+using System.Drawing.Imaging;
 using System.IO;
 using System.Linq;
 using System.Management;
@@ -37,7 +39,9 @@ namespace DiagnostikApp
 
     static class Program
     {
-        public const string APP_VERSION = "2.1.0";
+        public const string APP_VERSION = "2.2.0";
+        private static readonly ConcurrentDictionary<string, string> IconIdToPath = new ConcurrentDictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        private static readonly ConcurrentDictionary<string, byte[]> IconPngCache = new ConcurrentDictionary<string, byte[]>(StringComparer.OrdinalIgnoreCase);
         private static string SessionToken;
         private static int ActivePort;
         private static TcpListener Listener;
@@ -566,6 +570,18 @@ namespace DiagnostikApp
                             return;
                         }
 
+                        if (method == "GET" && pathOnly == "/api/icon")
+                        {
+                            var qs = ParseQueryString(query);
+                            string iconId = qs.ContainsKey("id") ? qs["id"] : "";
+                            byte[] png = GetIconPngById(iconId);
+                            if (png != null && png.Length > 0)
+                                WriteIconPng(ns, png);
+                            else
+                                WriteResponse(ns, 404, "text/plain", new byte[0]);
+                            return;
+                        }
+
                         if (method == "GET" && pathOnly == "/api/pulse")
                         {
                             WriteJson(ns, 200, GetFastPulse());
@@ -737,6 +753,118 @@ namespace DiagnostikApp
                         Uri.UnescapeDataString(pair.Substring(eq + 1).Replace('+', ' '));
             }
             return dict;
+        }
+
+        private static void WriteIconPng(NetworkStream ns, byte[] body)
+        {
+            string hdr = string.Format(
+                "HTTP/1.1 200 OK\r\nContent-Type: image/png\r\nContent-Length: {0}\r\nCache-Control: public, max-age=3600\r\nConnection: close\r\n\r\n",
+                body.Length);
+            byte[] hdrBytes = Encoding.ASCII.GetBytes(hdr);
+            ns.Write(hdrBytes, 0, hdrBytes.Length);
+            ns.Write(body, 0, body.Length);
+            ns.Flush();
+        }
+
+        private static string RegisterIconPath(string rawPath)
+        {
+            if (string.IsNullOrWhiteSpace(rawPath)) return "";
+            string clean = CleanIconSourcePath(rawPath);
+            if (string.IsNullOrEmpty(clean) || !File.Exists(clean)) return "";
+
+            string id = ShortHash(clean.ToLowerInvariant());
+            IconIdToPath[id] = clean;
+            return id;
+        }
+
+        private static string CleanIconSourcePath(string raw)
+        {
+            string s = raw.Trim();
+            if (s.StartsWith("\""))
+            {
+                int end = s.IndexOf('"', 1);
+                if (end > 1) s = s.Substring(1, end - 1);
+            }
+            // Strip ",0" or ",-101" icon resource index suffix
+            int comma = s.LastIndexOf(',');
+            if (comma > 0)
+            {
+                string tail = s.Substring(comma + 1).Trim();
+                int dummy;
+                if (int.TryParse(tail, out dummy)) s = s.Substring(0, comma).Trim();
+            }
+            s = s.Trim('"', ' ');
+            // Expand environment vars like %ProgramFiles%
+            if (s.Contains("%"))
+            {
+                try { s = Environment.ExpandEnvironmentVariables(s); } catch { }
+            }
+            if (File.Exists(s)) return s;
+            // Try extracting .exe from command line
+            string exe = ExtractExePath(raw);
+            if (!string.IsNullOrEmpty(exe) && File.Exists(exe)) return exe;
+            return "";
+        }
+
+        private static string ShortHash(string input)
+        {
+            using (var sha = SHA256.Create())
+            {
+                byte[] hash = sha.ComputeHash(Encoding.UTF8.GetBytes(input));
+                var sb = new StringBuilder(12);
+                for (int i = 0; i < 6; i++) sb.Append(hash[i].ToString("x2"));
+                return sb.ToString();
+            }
+        }
+
+        private static byte[] GetIconPngById(string id)
+        {
+            if (string.IsNullOrWhiteSpace(id)) return null;
+            byte[] cached;
+            if (IconPngCache.TryGetValue(id, out cached)) return cached;
+
+            string filePath;
+            if (!IconIdToPath.TryGetValue(id, out filePath) || !File.Exists(filePath)) return null;
+
+            try
+            {
+                if (filePath.EndsWith(".png", StringComparison.OrdinalIgnoreCase))
+                {
+                    using (Image img = Image.FromFile(filePath))
+                    using (Bitmap dst = new Bitmap(32, 32, PixelFormat.Format32bppArgb))
+                    using (Graphics g = Graphics.FromImage(dst))
+                    using (MemoryStream ms = new MemoryStream())
+                    {
+                        g.InterpolationMode = InterpolationMode.HighQualityBicubic;
+                        g.SmoothingMode = SmoothingMode.HighQuality;
+                        g.Clear(Color.Transparent);
+                        g.DrawImage(img, 0, 0, 32, 32);
+                        dst.Save(ms, ImageFormat.Png);
+                        byte[] bytes = ms.ToArray();
+                        IconPngCache[id] = bytes;
+                        return bytes;
+                    }
+                }
+                using (Icon ico = Icon.ExtractAssociatedIcon(filePath))
+                {
+                    if (ico == null) return null;
+                    using (Bitmap rawBmp = ico.ToBitmap())
+                    using (Bitmap dst = new Bitmap(32, 32, PixelFormat.Format32bppArgb))
+                    using (Graphics g = Graphics.FromImage(dst))
+                    using (MemoryStream ms = new MemoryStream())
+                    {
+                        g.InterpolationMode = InterpolationMode.HighQualityBicubic;
+                        g.SmoothingMode = SmoothingMode.HighQuality;
+                        g.Clear(Color.Transparent);
+                        g.DrawImage(rawBmp, 0, 0, 32, 32);
+                        dst.Save(ms, ImageFormat.Png);
+                        byte[] bytes = ms.ToArray();
+                        IconPngCache[id] = bytes;
+                        return bytes;
+                    }
+                }
+            }
+            catch { return null; }
         }
 
         private static void WriteJson(NetworkStream ns, int code, object obj)
@@ -1141,6 +1269,7 @@ namespace DiagnostikApp
         {
             bloatRunning = new List<string>();
             var grouped = new Dictionary<string, double[]>(StringComparer.OrdinalIgnoreCase); // [count, wsBytes, privBytes, cpuSec]
+            var procIcons = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
             foreach (var p in Process.GetProcesses())
             {
                 try
@@ -1150,6 +1279,16 @@ namespace DiagnostikApp
                     double priv = p.PrivateMemorySize64;
                     double cpu = 0;
                     try { cpu = p.TotalProcessorTime.TotalSeconds; } catch { }
+                    if (!procIcons.ContainsKey(name))
+                    {
+                        try
+                        {
+                            string exe = p.MainModule != null ? p.MainModule.FileName : "";
+                            string icoId = RegisterIconPath(exe);
+                            if (!string.IsNullOrEmpty(icoId)) procIcons[name] = icoId;
+                        }
+                        catch { }
+                    }
                     double[] arr;
                     if (!grouped.TryGetValue(name, out arr))
                     {
@@ -1173,6 +1312,8 @@ namespace DiagnostikApp
                 else if (DevProcessHints.Any(h => low.Contains(h))) { cat = "DEV / DB"; killable = low != "oracle" && low != "mongod" && low != "postgres" && low != "mysqld" && low != "sqlservr"; }
                 else { cat = "USER APP"; killable = true; }
 
+                string ico;
+                procIcons.TryGetValue(name, out ico);
                 list.Add(new Dictionary<string, object> {
                     { "name", name },
                     { "count", (int)kv.Value[0] },
@@ -1180,7 +1321,8 @@ namespace DiagnostikApp
                     { "privateMB", Math.Round(kv.Value[2] / 1048576.0, 1) },
                     { "cpuSec", Math.Round(kv.Value[3], 1) },
                     { "category", cat },
-                    { "killable", killable }
+                    { "killable", killable },
+                    { "iconId", ico ?? "" }
                 });
             }
             return list;
@@ -1243,7 +1385,8 @@ namespace DiagnostikApp
 
                         list.Add(new Dictionary<string, object> {
                             { "Name", name }, { "DisplayName", disp }, { "State", state },
-                            { "StartMode", startMode }, { "PathName", pathName }, { "category", cat }
+                            { "StartMode", startMode }, { "PathName", pathName }, { "category", cat },
+                            { "iconId", RegisterIconPath(exePath) }
                         });
                     }
                 }
@@ -1322,7 +1465,8 @@ namespace DiagnostikApp
                             }
                             outList.Add(new Dictionary<string, object> {
                                 { "name", name }, { "command", cmd }, { "scope", scope },
-                                { "enabled", enabled }, { "toggleable", canToggleNoAdmin }
+                                { "enabled", enabled }, { "toggleable", canToggleNoAdmin },
+                                { "iconId", RegisterIconPath(cmd) }
                             });
                         }
                     }
@@ -1359,11 +1503,34 @@ namespace DiagnostikApp
                        .Take(110).ToList();
         }
 
+        private static string FindStoreAppLogo(string installLocation)
+        {
+            if (string.IsNullOrWhiteSpace(installLocation) || !Directory.Exists(installLocation)) return "";
+            try
+            {
+                string assetsDir = Path.Combine(installLocation, "Assets");
+                string searchRoot = Directory.Exists(assetsDir) ? assetsDir : installLocation;
+                var pngs = new DirectoryInfo(searchRoot).EnumerateFiles("*.png", System.IO.SearchOption.AllDirectories)
+                    .Where(f => f.Length > 200 && f.Length < 300000)
+                    .Take(80)
+                    .ToList();
+                if (pngs.Count == 0) return "";
+                var best = pngs.FirstOrDefault(f => f.Name.IndexOf("Square44x44Logo", StringComparison.OrdinalIgnoreCase) >= 0 && f.Name.IndexOf("targetsize-48", StringComparison.OrdinalIgnoreCase) >= 0)
+                    ?? pngs.FirstOrDefault(f => f.Name.IndexOf("Square44x44Logo", StringComparison.OrdinalIgnoreCase) >= 0)
+                    ?? pngs.FirstOrDefault(f => f.Name.IndexOf("StoreLogo", StringComparison.OrdinalIgnoreCase) >= 0)
+                    ?? pngs.FirstOrDefault(f => f.Name.IndexOf("Square150x150Logo", StringComparison.OrdinalIgnoreCase) >= 0)
+                    ?? pngs.FirstOrDefault(f => f.Name.IndexOf("Logo", StringComparison.OrdinalIgnoreCase) >= 0)
+                    ?? pngs[0];
+                return best != null ? best.FullName : "";
+            }
+            catch { return ""; }
+        }
+
         private static void ReadAppxStoreApps(List<Dictionary<string, object>> list)
         {
             try
             {
-                string ps = "Get-AppxPackage | Where-Object { -not $_.IsFramework -and -not $_.NonRemovable -and $_.SignatureKind -eq 'Store' } | Select-Object Name, PackageFullName, Version, Publisher | ConvertTo-Json -Compress";
+                string ps = "Get-AppxPackage | Where-Object { -not $_.IsFramework -and -not $_.NonRemovable -and $_.SignatureKind -eq 'Store' } | Select-Object Name, PackageFullName, Version, InstallLocation | ConvertTo-Json -Compress";
                 int rc;
                 string raw = RunCmd("powershell.exe", "-NoProfile -ExecutionPolicy Bypass -EncodedCommand " + Convert.ToBase64String(Encoding.Unicode.GetBytes(ps)), 6000, out rc);
                 if (rc != 0 || string.IsNullOrWhiteSpace(raw)) return;
@@ -1386,6 +1553,7 @@ namespace DiagnostikApp
                     string pkgName = Convert.ToString(d.ContainsKey("Name") ? d["Name"] : "");
                     string fullName = Convert.ToString(d.ContainsKey("PackageFullName") ? d["PackageFullName"] : "");
                     string ver = Convert.ToString(d.ContainsKey("Version") ? d["Version"] : "");
+                    string instLoc = Convert.ToString(d.ContainsKey("InstallLocation") ? d["InstallLocation"] : "");
                     if (string.IsNullOrEmpty(pkgName) || string.IsNullOrEmpty(fullName)) continue;
 
                     string friendly = pkgName;
@@ -1393,10 +1561,10 @@ namespace DiagnostikApp
                     if (dot > 0 && dot < friendly.Length - 1) friendly = friendly.Substring(dot + 1);
                     string low = pkgName.ToLowerInvariant();
                     bool isBloat = storeBloatHints.Any(h => low.Contains(h));
-                    // Skip obscure internal system extensions unless recognizable
                     if (low.Contains("vclibs") || low.Contains("net.native") || low.Contains("ui.xaml") || low.Contains("services.store") || low.Contains("extension"))
                         continue;
 
+                    string logoPath = FindStoreAppLogo(instLoc);
                     list.Add(new Dictionary<string, object> {
                         { "name", friendly + " (Store App)" },
                         { "publisher", pkgName },
@@ -1404,7 +1572,8 @@ namespace DiagnostikApp
                         { "sizeMB", 0.0 },
                         { "uninstall", fullName },
                         { "appType", "STORE" },
-                        { "isBloat", isBloat }
+                        { "isBloat", isBloat },
+                        { "iconId", RegisterIconPath(logoPath) }
                     });
                 }
             }
@@ -1441,10 +1610,15 @@ namespace DiagnostikApp
                                 string low = (name + " " + pub).ToLowerInvariant();
                                 bool isBloat = BloatAppHints.Any(h => low.Contains(h));
 
+                                string dispIcon = Convert.ToString(sk.GetValue("DisplayIcon") ?? "").Trim();
+                                string iconId = RegisterIconPath(dispIcon);
+                                if (string.IsNullOrEmpty(iconId)) iconId = RegisterIconPath(uninst);
+
                                 list.Add(new Dictionary<string, object> {
                                     { "name", name }, { "publisher", pub }, { "version", ver },
                                     { "sizeMB", Math.Round(kb / 1024.0, 1) },
-                                    { "uninstall", uninst }, { "appType", "WIN32" }, { "isBloat", isBloat }
+                                    { "uninstall", uninst }, { "appType", "WIN32" }, { "isBloat", isBloat },
+                                    { "iconId", iconId }
                                 });
                             }
                         }

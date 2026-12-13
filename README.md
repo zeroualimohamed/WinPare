@@ -1,6 +1,6 @@
 # Diagnostik
 
-A single-file Windows 10/11 diagnostic tool, storage explorer, and bloat uninstaller packed into one ~155 KB `.exe`.
+A single-file Windows 10/11 diagnostic tool, storage explorer, and bloat uninstaller packed into one ~164 KB `.exe`.
 
 No installer, no Electron, no Python runtime. Double-click it, it sits quietly in your system tray, opens a local page on `127.0.0.1`, and closes completely when you hit Quit.
 
@@ -12,7 +12,7 @@ Normally fixing that means grabbing four or five different tools (a disk analyze
 
 ## Screenshots
 
-Dark mode overview (system pillars, live controls, drive donut, memory bars, and CPU/RAM sparkline):
+Dark mode overview (big storage donut, always-on 3s live CPU/RAM sparkline, actionable issues, and top memory apps with real Windows icons):
 
 ![Diagnostik dark mode overview](./docs/screenshots/overview-dark.png)
 
@@ -20,22 +20,22 @@ Light mode:
 
 ![Diagnostik light mode overview](./docs/screenshots/overview-light.png)
 
+Win32 and Microsoft Store (`AppX`) uninstaller with real app icons, bloat flags, and duplicate version detection:
+
+![Diagnostik apps and uninstaller](./docs/screenshots/apps-uninstaller.png)
+
 Storage explorer and large-file finder (`>= 200 MB` with file-type breakdown):
 
 ![Diagnostik storage explorer](./docs/screenshots/storage-explorer.png)
-
-Win32 and Microsoft Store (`AppX`) uninstaller with bloat and duplicate version flags:
-
-![Diagnostik apps and uninstaller](./docs/screenshots/apps-uninstaller.png)
 
 ## What it does
 
 Everything runs locally through native Win32/WMI calls and C# parallel directory scans.
 
-- **Bottleneck overview.** Checks power plan, RAM and commit pressure, SSD/HDD free space (and flags HDD boot drives), and active bloat processes. Optional 5-second live CPU/RAM pulse that stays off until you toggle it.
+- **Focused overview with live 3s telemetry.** Shows free disk space, live CPU/RAM load with a rolling sparkline (always on by default, pauseable in the sidebar), power plan controls, actionable issues, and top memory apps with their real extracted Windows icons.
 - **Cache cleaner.** Scans 26+ common cache paths (Windows Temp, DirectX/NVIDIA/AMD/Intel shaders, Chrome/Edge/Brave/Opera caches, Spotify, Discord, Steam, Epic, Stremio, pip/uv, npm, Gradle, NuGet, Cargo, Windows Update downloads) and only shows what actually exists on your machine.
 - **Storage explorer.** Multi-threaded folder drill-down plus a `>= 200 MB` big-file scanner with a file-type chart. You can open folders in Explorer, move heavy folders safely to a secondary drive (checks free space + 2 GB margin first), or send junk to the Recycle Bin.
-- **Win32 + Store app uninstaller.** Pulls both classic Uninstall registry entries and Microsoft Store (`AppX`) packages, highlights known bloat/PUPs and duplicate versions, and launches the official uninstaller or `Remove-AppxPackage`.
+- **Win32 + Store app uninstaller.** Pulls both classic Uninstall registry entries and Microsoft Store (`AppX`) packages with real native app icons, highlights known bloat/PUPs and duplicate versions, and launches the official uninstaller or `Remove-AppxPackage`.
 - **Processes, services, and tasks.** Stops non-system processes, auto-detects installed databases (Oracle, MongoDB, PostgreSQL, MySQL) for quick Start/Stop buttons, and lets you flip heavy third-party services to Manual in a single UAC prompt.
 - **Startup and repair tools.** Toggles `HKCU` startup entries using Windows Task Manager's `StartupApproved` flags (reversible, never deletes Run keys). Also includes quick buttons for Windows' built-in Battery Health Report, Flush DNS, DISM CheckHealth, and `sfc /scannow`.
 - **Markdown report export.** Dumps your specs, drive space, findings, and top caches into a `.md` file if you want to send it to someone for troubleshooting.
@@ -49,7 +49,7 @@ A few other guardrails baked into the backend:
 - Binds strictly to `127.0.0.1` with a random per-session token on POST requests. No network calls, no telemetry.
 - Hard-blocks deleting `C:\Windows`, `Program Files`, drive roots, user profile roots, and the install folder of any active third-party Windows service (discovered automatically).
 - Any custom delete from the Storage Explorer goes to the Recycle Bin, not permanent deletion.
-- Admin operations generate a readable PowerShell script in `%TEMP%\DiagnostikLogs\`, ask once via normal Windows UAC, and print the transcript into the Proof Log at the bottom.
+- Admin operations generate a readable PowerShell script in `%TEMP%\DiagnostikLogs\`, ask once via normal Windows UAC, and print the transcript into the collapsible Activity Log at the bottom.
 
 ## Running it
 
