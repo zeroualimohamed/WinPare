@@ -1,0 +1,9 @@
+*.exe
+*.log
+*.pdb
+logs/
+.vs/
+*.user
+*.suo
+Thumbs.db
+desktop.ini

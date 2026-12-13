@@ -1,0 +1,2089 @@
+using System;
+using System.Collections;
+using System.Collections.Concurrent;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.Drawing;
+using System.IO;
+using System.Linq;
+using System.Management;
+using System.Net;
+using System.Net.Sockets;
+using System.Reflection;
+using System.Runtime.InteropServices;
+using System.Security.Cryptography;
+using System.ServiceProcess;
+using System.Text;
+using System.Text.RegularExpressions;
+using System.Threading;
+using System.Threading.Tasks;
+using System.Web.Script.Serialization;
+using System.Windows.Forms;
+using Microsoft.VisualBasic.FileIO;
+using Microsoft.Win32;
+
+namespace DiagnostikApp
+{
+    public class CacheDef
+    {
+        public string Id;
+        public string Label;
+        public string[] Paths;
+        public string Mode;
+        public string Safety;
+        public bool Admin;
+        public string Note;
+    }
+
+    static class Program
+    {
+        public const string APP_VERSION = "2.1.0";
+        private static string SessionToken;
+        private static int ActivePort;
+        private static TcpListener Listener;
+        private static volatile bool Running = true;
+        private static NotifyIcon TrayIcon;
+        private static readonly string UserHome = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+        private static readonly string LocalAppData = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+        private static readonly string RoamingAppData = Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData);
+        private static readonly string LogDir = Path.Combine(Path.GetTempPath(), "DiagnostikLogs");
+        private static readonly string PortFile = Path.Combine(Path.GetTempPath(), "diagnostik_active.port");
+        private static readonly JavaScriptSerializer Json = new JavaScriptSerializer { MaxJsonLength = 32 * 1024 * 1024 };
+
+        private static readonly HashSet<string> ProtectedPaths = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        private static readonly HashSet<string> DynamicServicePaths = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+        private static PerformanceCounter CpuCounter;
+
+        // Win32 Native Structs for sub-millisecond RAM & Recycle Bin queries
+        [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Auto)]
+        private class MEMORYSTATUSEX
+        {
+            public uint dwLength;
+            public uint dwMemoryLoad;
+            public ulong ullTotalPhys;
+            public ulong ullAvailPhys;
+            public ulong ullTotalPageFile;
+            public ulong ullAvailPageFile;
+            public ulong ullTotalVirtual;
+            public ulong ullAvailVirtual;
+            public ulong ullAvailExtendedVirtual;
+            public MEMORYSTATUSEX() { dwLength = (uint)Marshal.SizeOf(typeof(MEMORYSTATUSEX)); }
+        }
+
+        [DllImport("kernel32.dll", CharSet = CharSet.Auto, SetLastError = true)]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        private static extern bool GlobalMemoryStatusEx([In, Out] MEMORYSTATUSEX lpBuffer);
+
+        [StructLayout(LayoutKind.Sequential, Pack = 4)]
+        private struct SHQUERYRBINFO
+        {
+            public int cbSize;
+            public long i64Size;
+            public long i64NumItems;
+        }
+
+        [DllImport("shell32.dll", CharSet = CharSet.Unicode)]
+        private static extern int SHQueryRecycleBin(string pszRootPath, ref SHQUERYRBINFO pSHQueryRBInfo);
+
+        [DllImport("shell32.dll", CharSet = CharSet.Unicode)]
+        private static extern uint SHEmptyRecycleBin(IntPtr hwnd, string pszRootPath, uint dwFlags);
+
+        private static readonly HashSet<string> ProtectedProcesses = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+        {
+            "system", "idle", "smss", "csrss", "wininit", "services", "lsass",
+            "svchost", "dwm", "explorer", "audiodg", "msmpeng", "nissrv",
+            "mpdefendercorservice", "memory compression", "registry", "fontdrvhost",
+            "sihost", "taskhostw", "ctfmon", "runtimebroker", "searchhost",
+            "shellexperiencehost", "startmenuexperiencehost", "securityhealthservice",
+            "nvdisplay.container", "nvcontainer", "amdrsserv", "diagnostik"
+        };
+
+        private static readonly string[] BloatProcessHints = new[]
+        {
+            "3utools", "mspcmanager", "mspcmanagercore", "mspcmanagerservice",
+            "driverbooster", "accstd", "accsvc", "overwolf", "ccleaner", "mcafee",
+            "avastui", "avgui", "wildtangent", "hpjumpstart", "nortonsecurity"
+        };
+
+        private static readonly string[] BloatAppHints = new[]
+        {
+            "driver booster", "pc manager", "mcafee", "avast", "avg ", "ccleaner",
+            "overwolf", "acer care center", "bluestacks", "wildtangent", "norton",
+            "wondershare", "opera gx", "iobit", "3utools", "bonjour"
+        };
+
+        private static readonly string[] DevProcessHints = new[]
+        {
+            "oracle", "tnslsnr", "mongod", "postgres", "mysqld", "mariadbd", "sqlservr",
+            "vmware", "docker", "wsl", "java", "node", "python", "cursor", "code", "antigravity"
+        };
+
+        private static List<CacheDef> CacheCatalog;
+
+        [STAThread]
+        static void Main(string[] args)
+        {
+            bool noBrowser = args != null && args.Any(a => string.Equals(a, "--no-browser", StringComparison.OrdinalIgnoreCase));
+
+            bool createdNew;
+            using (var mutex = new Mutex(true, "Local\\DiagnostikStandaloneApp_v2", out createdNew))
+            {
+                if (!createdNew)
+                {
+                    try
+                    {
+                        if (File.Exists(PortFile))
+                        {
+                            int existingPort;
+                            if (int.TryParse(File.ReadAllText(PortFile).Trim(), out existingPort) && existingPort > 0)
+                            {
+                                Process.Start("http://127.0.0.1:" + existingPort + "/");
+                                return;
+                            }
+                        }
+                    }
+                    catch { }
+                    MessageBox.Show("Diagnostik is already running in your system tray.", "Diagnostik", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                    return;
+                }
+
+                Directory.CreateDirectory(LogDir);
+                SessionToken = GenerateToken();
+                InitProtectedPaths();
+                InitCacheCatalog();
+                InitCpuCounter();
+
+                if (!StartHttpServer())
+                {
+                    MessageBox.Show("Could not bind local server on 127.0.0.1.", "Diagnostik", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                    return;
+                }
+
+                try { File.WriteAllText(PortFile, ActivePort.ToString()); } catch { }
+
+                Application.EnableVisualStyles();
+                Application.SetCompatibleTextRenderingDefault(false);
+
+                Icon appIcon = null;
+                try { appIcon = Icon.ExtractAssociatedIcon(Application.ExecutablePath); } catch { }
+                if (appIcon == null) appIcon = SystemIcons.Application;
+
+                var menu = new ContextMenu();
+                menu.MenuItems.Add("Open Diagnostik (127.0.0.1:" + ActivePort + ")", delegate { OpenBrowser(); });
+                menu.MenuItems.Add("-");
+                menu.MenuItems.Add("Quit Diagnostik", delegate { ShutdownApp(); });
+
+                TrayIcon = new NotifyIcon
+                {
+                    Icon = appIcon,
+                    Text = "Diagnostik v" + APP_VERSION + " (127.0.0.1:" + ActivePort + ")",
+                    ContextMenu = menu,
+                    Visible = true
+                };
+                TrayIcon.DoubleClick += delegate { OpenBrowser(); };
+
+                if (!noBrowser) OpenBrowser();
+
+                Application.Run();
+                CleanupOnExit();
+            }
+        }
+
+        private static void InitCpuCounter()
+        {
+            ThreadPool.QueueUserWorkItem(delegate
+            {
+                try
+                {
+                    CpuCounter = new PerformanceCounter("Processor", "% Processor Time", "_Total", true);
+                    CpuCounter.NextValue();
+                }
+                catch { CpuCounter = null; }
+            });
+        }
+
+        private static string GenerateToken()
+        {
+            byte[] buf = new byte[24];
+            using (var rng = new RNGCryptoServiceProvider()) { rng.GetBytes(buf); }
+            var sb = new StringBuilder(buf.Length * 2);
+            foreach (byte b in buf) sb.Append(b.ToString("x2"));
+            return sb.ToString();
+        }
+
+        private static void OpenBrowser()
+        {
+            try { Process.Start("http://127.0.0.1:" + ActivePort + "/"); } catch { }
+        }
+
+        private static void ShutdownApp()
+        {
+            Running = false;
+            try { if (Listener != null) Listener.Stop(); } catch { }
+            try { if (TrayIcon != null) { TrayIcon.Visible = false; TrayIcon.Dispose(); } } catch { }
+            try { if (File.Exists(PortFile)) File.Delete(PortFile); } catch { }
+            Application.Exit();
+        }
+
+        private static void CleanupOnExit()
+        {
+            Running = false;
+            try { if (Listener != null) Listener.Stop(); } catch { }
+            try { if (TrayIcon != null) { TrayIcon.Visible = false; TrayIcon.Dispose(); } } catch { }
+            try { if (File.Exists(PortFile)) File.Delete(PortFile); } catch { }
+        }
+
+        private static void InitProtectedPaths()
+        {
+            string sysDrive = Path.GetPathRoot(Environment.SystemDirectory) ?? "C:\\";
+            string winDir = Environment.GetFolderPath(Environment.SpecialFolder.Windows);
+            string[] basePaths = new[]
+            {
+                sysDrive, winDir,
+                Path.Combine(winDir, "System32"),
+                Path.Combine(winDir, "Installer"),
+                Path.Combine(winDir, "WinSxS"),
+                Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles),
+                Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86),
+                Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData),
+                Path.Combine(sysDrive, "Users"),
+                UserHome,
+                Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory),
+                Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments),
+                Path.Combine(UserHome, "Downloads"),
+                Path.Combine(UserHome, "AppData"),
+                LocalAppData, RoamingAppData
+            };
+            foreach (string p in basePaths)
+            {
+                if (!string.IsNullOrEmpty(p)) ProtectedPaths.Add(NormalizePath(p));
+            }
+            foreach (var d in DriveInfo.GetDrives()) ProtectedPaths.Add(NormalizePath(d.Name));
+        }
+
+        private static string NormalizePath(string path)
+        {
+            try
+            {
+                string full = Path.GetFullPath(path);
+                if (full.Length > 3) full = full.TrimEnd('\\', '/');
+                return full;
+            }
+            catch { return (path ?? "").TrimEnd('\\', '/'); }
+        }
+
+        private static bool IsProtectedPath(string path)
+        {
+            if (string.IsNullOrWhiteSpace(path)) return true;
+            string norm = NormalizePath(path);
+            if (ProtectedPaths.Contains(norm)) return true;
+            if (DynamicServicePaths.Contains(norm)) return true;
+
+            string winDir = NormalizePath(Environment.GetFolderPath(Environment.SpecialFolder.Windows));
+            if (norm.Equals(winDir, StringComparison.OrdinalIgnoreCase) ||
+                norm.StartsWith(winDir + "\\", StringComparison.OrdinalIgnoreCase))
+                return true;
+
+            foreach (string svcDir in DynamicServicePaths)
+            {
+                if (svcDir.Equals(norm, StringComparison.OrdinalIgnoreCase) ||
+                    svcDir.StartsWith(norm + "\\", StringComparison.OrdinalIgnoreCase))
+                    return true;
+            }
+            return false;
+        }
+
+        private static void InitCacheCatalog()
+        {
+            string sysDrive = Path.GetPathRoot(Environment.SystemDirectory) ?? "C:\\";
+            string winDir = Environment.GetFolderPath(Environment.SpecialFolder.Windows);
+            string progData = Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData);
+            string progFiles86 = Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86);
+
+            CacheCatalog = new List<CacheDef>
+            {
+                new CacheDef {
+                    Id = "user_temp", Label = "Windows User Temp",
+                    Paths = new[] { Path.Combine(LocalAppData, "Temp") },
+                    Mode = "empty_dir", Safety = "SAFE CACHE", Admin = false,
+                    Note = "Temporary files created by apps. Locked files currently in use are safely skipped."
+                },
+                new CacheDef {
+                    Id = "d3d_cache", Label = "DirectX Shader Cache",
+                    Paths = new[] { Path.Combine(LocalAppData, "D3DSCache") },
+                    Mode = "empty_dir", Safety = "SAFE CACHE", Admin = false,
+                    Note = "Windows Direct3D shader cache (rebuilds automatically)."
+                },
+                new CacheDef {
+                    Id = "nvidia_cache", Label = "NVIDIA Shader Caches (DX / GL / Optix)",
+                    Paths = new[] {
+                        Path.Combine(LocalAppData, "NVIDIA", "DXCache"),
+                        Path.Combine(LocalAppData, "NVIDIA", "GLCache"),
+                        Path.Combine(LocalAppData, "NVIDIA", "OptixCache")
+                    },
+                    Mode = "empty_dir", Safety = "SAFE CACHE", Admin = false,
+                    Note = "GPU shader caches. Safe to clear; active shaders recompile automatically."
+                },
+                new CacheDef {
+                    Id = "amd_cache", Label = "AMD Shader Caches & Extracted Drivers",
+                    Paths = new[] {
+                        Path.Combine(sysDrive, "AMD"),
+                        Path.Combine(LocalAppData, "AMD", "DxCache"),
+                        Path.Combine(LocalAppData, "AMD", "GLCache")
+                    },
+                    Mode = "empty_dir", Safety = "SAFE CACHE", Admin = false,
+                    Note = "Old extracted AMD driver installers and shader cache."
+                },
+                new CacheDef {
+                    Id = "intel_cache", Label = "Intel Shader Cache",
+                    Paths = new[] { Path.Combine(LocalAppData, "Intel", "ShaderCache") },
+                    Mode = "empty_dir", Safety = "SAFE CACHE", Admin = false,
+                    Note = "Intel graphics shader cache."
+                },
+                new CacheDef {
+                    Id = "chrome_cache", Label = "Google Chrome Cache",
+                    Paths = new[] {
+                        Path.Combine(LocalAppData, "Google", "Chrome", "User Data", "Default", "Cache"),
+                        Path.Combine(LocalAppData, "Google", "Chrome", "User Data", "Default", "Code Cache")
+                    },
+                    Mode = "empty_dir", Safety = "SAFE CACHE", Admin = false,
+                    Note = "Web cache only. Bookmarks, passwords, cookies, and history remain untouched."
+                },
+                new CacheDef {
+                    Id = "edge_cache", Label = "Microsoft Edge Cache",
+                    Paths = new[] {
+                        Path.Combine(LocalAppData, "Microsoft", "Edge", "User Data", "Default", "Cache"),
+                        Path.Combine(LocalAppData, "Microsoft", "Edge", "User Data", "Default", "Code Cache")
+                    },
+                    Mode = "empty_dir", Safety = "SAFE CACHE", Admin = false,
+                    Note = "Web cache only. Keeps bookmarks, logins, and cookies intact."
+                },
+                new CacheDef {
+                    Id = "brave_cache", Label = "Brave Browser Cache",
+                    Paths = new[] {
+                        Path.Combine(LocalAppData, "BraveSoftware", "Brave-Browser", "User Data", "Default", "Cache"),
+                        Path.Combine(LocalAppData, "BraveSoftware", "Brave-Browser", "User Data", "Default", "Code Cache")
+                    },
+                    Mode = "empty_dir", Safety = "SAFE CACHE", Admin = false,
+                    Note = "Web cache only. Keeps bookmarks, logins, and cookies intact."
+                },
+                new CacheDef {
+                    Id = "opera_cache", Label = "Opera / Opera GX Cache",
+                    Paths = new[] {
+                        Path.Combine(LocalAppData, "Opera Software", "Opera GX Stable", "Cache"),
+                        Path.Combine(LocalAppData, "Opera Software", "Opera Stable", "Cache")
+                    },
+                    Mode = "empty_dir", Safety = "SAFE CACHE", Admin = false,
+                    Note = "Opera web cache only."
+                },
+                new CacheDef {
+                    Id = "spotify_cache", Label = "Spotify Local Audio Cache",
+                    Paths = new[] { Path.Combine(LocalAppData, "Spotify", "Data") },
+                    Mode = "empty_dir_kill_spotify", Safety = "SAFE CACHE", Admin = false,
+                    Note = "Closes Spotify then clears local audio cache (keeps playlists & account)."
+                },
+                new CacheDef {
+                    Id = "discord_cache", Label = "Discord Media & GPU Cache",
+                    Paths = new[] {
+                        Path.Combine(RoamingAppData, "discord", "Cache"),
+                        Path.Combine(RoamingAppData, "discord", "Code Cache"),
+                        Path.Combine(RoamingAppData, "discord", "GPUCache")
+                    },
+                    Mode = "empty_dir", Safety = "SAFE CACHE", Admin = false,
+                    Note = "Cached Discord media/shaders (does not log you out)."
+                },
+                new CacheDef {
+                    Id = "stremio_cache", Label = "Stremio Streaming Cache",
+                    Paths = new[] { Path.Combine(LocalAppData, "Stremio", "stremio-cache") },
+                    Mode = "empty_dir", Safety = "SAFE CACHE", Admin = false,
+                    Note = "Temporary streaming video cache."
+                },
+                new CacheDef {
+                    Id = "steam_cache", Label = "Steam Web & HTTP Cache",
+                    Paths = new[] {
+                        Path.Combine(LocalAppData, "Steam", "htmlcache"),
+                        Path.Combine(progFiles86, "Steam", "appcache", "httpcache")
+                    },
+                    Mode = "empty_dir", Safety = "SAFE CACHE", Admin = false,
+                    Note = "Steam store browser cache (never touches installed games or saves)."
+                },
+                new CacheDef {
+                    Id = "epic_cache", Label = "Epic Games Launcher WebCache",
+                    Paths = new[] { Path.Combine(LocalAppData, "EpicGamesLauncher", "Saved", "webcache") },
+                    Mode = "empty_dir", Safety = "SAFE CACHE", Admin = false,
+                    Note = "Launcher browser cache only."
+                },
+                new CacheDef {
+                    Id = "crash_dumps", Label = "Application Crash Dumps",
+                    Paths = new[] { Path.Combine(LocalAppData, "CrashDumps") },
+                    Mode = "empty_dir", Safety = "SAFE CACHE", Admin = false,
+                    Note = "Old application crash dump files."
+                },
+                new CacheDef {
+                    Id = "pip_uv_cache", Label = "Python Package Caches (pip / uv)",
+                    Paths = new[] { Path.Combine(LocalAppData, "pip", "cache"), Path.Combine(LocalAppData, "uv", "cache") },
+                    Mode = "empty_dir", Safety = "DEV CACHE", Admin = false,
+                    Note = "Downloaded Python wheel cache (re-downloads as needed)."
+                },
+                new CacheDef {
+                    Id = "npm_cache", Label = "Node / npm / pnpm Caches",
+                    Paths = new[] {
+                        Path.Combine(LocalAppData, "npm-cache"),
+                        Path.Combine(RoamingAppData, "npm-cache"),
+                        Path.Combine(LocalAppData, "pnpm-cache")
+                    },
+                    Mode = "empty_dir", Safety = "DEV CACHE", Admin = false,
+                    Note = "JavaScript package manager cache."
+                },
+                new CacheDef {
+                    Id = "gradle_cache", Label = "Gradle Build Cache (.gradle\\caches)",
+                    Paths = new[] { Path.Combine(UserHome, ".gradle", "caches") },
+                    Mode = "empty_dir", Safety = "DEV CACHE", Admin = false,
+                    Note = "Java/Android Gradle build cache (re-downloads on next build)."
+                },
+                new CacheDef {
+                    Id = "nuget_cache", Label = ".NET NuGet Package Cache",
+                    Paths = new[] { Path.Combine(UserHome, ".nuget", "packages") },
+                    Mode = "empty_dir", Safety = "DEV CACHE", Admin = false,
+                    Note = "Cached .NET NuGet packages (restores on next build)."
+                },
+                new CacheDef {
+                    Id = "cargo_cache", Label = "Rust Cargo Registry Cache",
+                    Paths = new[] { Path.Combine(UserHome, ".cargo", "registry", "cache") },
+                    Mode = "empty_dir", Safety = "DEV CACHE", Admin = false,
+                    Note = "Downloaded Rust crate archives."
+                },
+                new CacheDef {
+                    Id = "neatdm_chunks", Label = "Neat Download Manager Chunks",
+                    Paths = new[] { Path.Combine(RoamingAppData, "NeatDM") },
+                    Mode = "empty_dir", Safety = "VERIFY FIRST", Admin = false,
+                    Note = "Incomplete download chunks. Verify no paused downloads remain before clearing."
+                },
+                new CacheDef {
+                    Id = "old_installers", Label = "Old Setup Installers (Downloads)",
+                    Paths = new[] {
+                        Path.Combine(UserHome, "Downloads", "Application"),
+                        Path.Combine(UserHome, "Downloads")
+                    },
+                    Mode = "delete_installers_only", Safety = "VERIFY FIRST", Admin = false,
+                    Note = "Deletes .exe/.msi installer files inside Downloads (keeps documents, zips, media)."
+                },
+                new CacheDef {
+                    Id = "iobit_data", Label = "IObit Driver Booster Backups",
+                    Paths = new[] { Path.Combine(progData, "IObit") },
+                    Mode = "admin_delete", Safety = "ADMIN / UAC", Admin = true,
+                    Note = "Old Driver Booster backups and download cache."
+                },
+                new CacheDef {
+                    Id = "win_update_cache", Label = "Windows Update Download Cache",
+                    Paths = new[] { Path.Combine(winDir, "SoftwareDistribution", "Download") },
+                    Mode = "admin_winupdate", Safety = "ADMIN / UAC", Admin = true,
+                    Note = "Stops wuauserv, clears SoftwareDistribution\\Download, restarts wuauserv."
+                },
+                new CacheDef {
+                    Id = "win_temp", Label = "Windows System Temp",
+                    Paths = new[] { Path.Combine(winDir, "Temp") },
+                    Mode = "admin_wintemp", Safety = "ADMIN / UAC", Admin = true,
+                    Note = "System-wide temporary files in C:\\Windows\\Temp."
+                },
+                new CacheDef {
+                    Id = "win_upgrade_leftovers", Label = "Windows Upgrade Leftovers ($GetCurrent / $WinREAgent / Windows.old)",
+                    Paths = new[] {
+                        Path.Combine(sysDrive, "$GetCurrent"),
+                        Path.Combine(sysDrive, "$WinREAgent"),
+                        Path.Combine(sysDrive, "Windows.old")
+                    },
+                    Mode = "disk_cleanup_only", Safety = "DISK CLEANUP", Admin = false,
+                    Note = "Use official Windows Disk Cleanup -> Clean up system files to remove safely."
+                }
+            };
+        }
+
+        private static bool StartHttpServer()
+        {
+            int[] portsToTry = new[] { 8765, 8766, 8767, 0 };
+            foreach (int p in portsToTry)
+            {
+                try
+                {
+                    var tcp = new TcpListener(IPAddress.Loopback, p);
+                    tcp.Start();
+                    Listener = tcp;
+                    ActivePort = ((IPEndPoint)tcp.LocalEndpoint).Port;
+                    var acceptThread = new Thread(AcceptLoop) { IsBackground = true };
+                    acceptThread.Start();
+                    return true;
+                }
+                catch { }
+            }
+            return false;
+        }
+
+        private static void AcceptLoop()
+        {
+            while (Running)
+            {
+                try
+                {
+                    TcpClient client = Listener.AcceptTcpClient();
+                    ThreadPool.QueueUserWorkItem(delegate { HandleClient(client); });
+                }
+                catch { if (!Running) break; }
+            }
+        }
+
+        private static void HandleClient(TcpClient client)
+        {
+            using (client)
+            {
+                client.ReceiveTimeout = 15000;
+                client.SendTimeout = 60000;
+                try
+                {
+                    using (NetworkStream ns = client.GetStream())
+                    {
+                        var req = ReadHttpRequest(ns);
+                        if (req == null) return;
+
+                        string method = req.Method;
+                        string rawPath = req.Path;
+                        string pathOnly = rawPath;
+                        string query = "";
+                        int qIdx = rawPath.IndexOf('?');
+                        if (qIdx >= 0)
+                        {
+                            pathOnly = rawPath.Substring(0, qIdx);
+                            query = rawPath.Substring(qIdx + 1);
+                        }
+
+                        if (method == "GET" && (pathOnly == "/" || pathOnly == "/index.html"))
+                        {
+                            string html = LoadEmbeddedHtml()
+                                .Replace("__DIAGNOSTIK_TOKEN__", SessionToken)
+                                .Replace("__APP_VERSION__", APP_VERSION);
+                            WriteResponse(ns, 200, "text/html; charset=utf-8", Encoding.UTF8.GetBytes(html));
+                            return;
+                        }
+
+                        if (method == "GET" && pathOnly == "/api/pulse")
+                        {
+                            WriteJson(ns, 200, GetFastPulse());
+                            return;
+                        }
+
+                        if (method == "GET" && pathOnly == "/api/scan")
+                        {
+                            WriteJson(ns, 200, ScanSystemNative());
+                            return;
+                        }
+
+                        if (method == "GET" && pathOnly == "/api/caches")
+                        {
+                            var swc = Stopwatch.StartNew();
+                            var cList = MeasureCachesParallel();
+                            swc.Stop();
+                            WriteJson(ns, 200, new Dictionary<string, object> {
+                                { "caches", cList },
+                                { "elapsedMs", swc.ElapsedMilliseconds }
+                            });
+                            return;
+                        }
+
+                        if (method == "GET" && pathOnly == "/api/explore")
+                        {
+                            var qs = ParseQueryString(query);
+                            string target = qs.ContainsKey("path") ? qs["path"] : UserHome;
+                            bool bigFilesMode = qs.ContainsKey("mode") && qs["mode"] == "bigfiles";
+                            if (bigFilesMode)
+                                WriteJson(ns, 200, FindLargestFiles(target, 200L * 1024 * 1024, 40));
+                            else
+                                WriteJson(ns, 200, ScanFolderBreakdown(target, 30));
+                            return;
+                        }
+
+                        if (method == "POST")
+                        {
+                            string tok;
+                            if (!req.Headers.TryGetValue("x-diagnostik-token", out tok) || tok != SessionToken)
+                            {
+                                WriteJson(ns, 403, new Dictionary<string, object> { { "error", "Invalid session token. Reload page." } });
+                                return;
+                            }
+
+                            if (pathOnly == "/api/quit")
+                            {
+                                WriteJson(ns, 200, new Dictionary<string, object> { { "ok", true }, { "message", "Shutting down Diagnostik..." } });
+                                ThreadPool.QueueUserWorkItem(delegate { Thread.Sleep(250); ShutdownApp(); });
+                                return;
+                            }
+
+                            var bodyObj = string.IsNullOrWhiteSpace(req.Body)
+                                ? new Dictionary<string, object>()
+                                : Json.Deserialize<Dictionary<string, object>>(req.Body);
+
+                            if (pathOnly == "/api/action")
+                            {
+                                var results = new List<object>();
+                                if (bodyObj != null && bodyObj.ContainsKey("actions") && bodyObj["actions"] is ArrayList)
+                                {
+                                    foreach (var item in (ArrayList)bodyObj["actions"])
+                                    {
+                                        var act = item as Dictionary<string, object>;
+                                        if (act != null) results.Add(ExecuteAction(act));
+                                    }
+                                }
+                                WriteJson(ns, 200, new Dictionary<string, object> { { "results", results } });
+                                return;
+                            }
+
+                            if (pathOnly == "/api/admin")
+                            {
+                                var ops = new List<Dictionary<string, object>>();
+                                if (bodyObj != null && bodyObj.ContainsKey("ops") && bodyObj["ops"] is ArrayList)
+                                {
+                                    foreach (var item in (ArrayList)bodyObj["ops"])
+                                    {
+                                        var op = item as Dictionary<string, object>;
+                                        if (op != null) ops.Add(op);
+                                    }
+                                }
+                                WriteJson(ns, 200, RunAdminBatch(ops));
+                                return;
+                            }
+                        }
+
+                        WriteJson(ns, 404, new Dictionary<string, object> { { "error", "Not found" } });
+                    }
+                }
+                catch { }
+            }
+        }
+
+        private class HttpReq
+        {
+            public string Method;
+            public string Path;
+            public Dictionary<string, string> Headers = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            public string Body = "";
+        }
+
+        private static HttpReq ReadHttpRequest(NetworkStream ns)
+        {
+            var ms = new MemoryStream();
+            byte[] buf = new byte[4096];
+            int headerEnd = -1;
+            while (headerEnd < 0)
+            {
+                int n = ns.Read(buf, 0, buf.Length);
+                if (n <= 0) return null;
+                ms.Write(buf, 0, n);
+                byte[] cur = ms.ToArray();
+                headerEnd = FindHeaderEnd(cur);
+                if (cur.Length > 65536 && headerEnd < 0) return null;
+            }
+            byte[] all = ms.ToArray();
+            string headerText = Encoding.ASCII.GetString(all, 0, headerEnd);
+            string[] lines = headerText.Split(new[] { "\r\n" }, StringSplitOptions.None);
+            if (lines.Length == 0) return null;
+            string[] parts = lines[0].Split(' ');
+            if (parts.Length < 2) return null;
+
+            var req = new HttpReq { Method = parts[0].ToUpperInvariant(), Path = parts[1] };
+            for (int i = 1; i < lines.Length; i++)
+            {
+                int colon = lines[i].IndexOf(':');
+                if (colon > 0)
+                    req.Headers[lines[i].Substring(0, colon).Trim().ToLowerInvariant()] = lines[i].Substring(colon + 1).Trim();
+            }
+            int contentLen = 0;
+            string clStr;
+            if (req.Headers.TryGetValue("content-length", out clStr)) int.TryParse(clStr, out contentLen);
+            int bodyStart = headerEnd + 4;
+            int already = all.Length - bodyStart;
+            if (contentLen > 0 && contentLen < 4 * 1024 * 1024)
+            {
+                byte[] bodyBytes = new byte[contentLen];
+                int copied = Math.Min(already, contentLen);
+                if (copied > 0) Buffer.BlockCopy(all, bodyStart, bodyBytes, 0, copied);
+                int offset = copied;
+                while (offset < contentLen)
+                {
+                    int n = ns.Read(bodyBytes, offset, contentLen - offset);
+                    if (n <= 0) break;
+                    offset += n;
+                }
+                req.Body = Encoding.UTF8.GetString(bodyBytes, 0, offset);
+            }
+            return req;
+        }
+
+        private static int FindHeaderEnd(byte[] data)
+        {
+            for (int i = 0; i <= data.Length - 4; i++)
+                if (data[i] == 13 && data[i + 1] == 10 && data[i + 2] == 13 && data[i + 3] == 10) return i;
+            return -1;
+        }
+
+        private static Dictionary<string, string> ParseQueryString(string query)
+        {
+            var dict = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            if (string.IsNullOrEmpty(query)) return dict;
+            foreach (string pair in query.Split('&'))
+            {
+                int eq = pair.IndexOf('=');
+                if (eq > 0)
+                    dict[Uri.UnescapeDataString(pair.Substring(0, eq).Replace('+', ' '))] =
+                        Uri.UnescapeDataString(pair.Substring(eq + 1).Replace('+', ' '));
+            }
+            return dict;
+        }
+
+        private static void WriteJson(NetworkStream ns, int code, object obj)
+        {
+            WriteResponse(ns, code, "application/json; charset=utf-8", Encoding.UTF8.GetBytes(Json.Serialize(obj)));
+        }
+
+        private static void WriteResponse(NetworkStream ns, int code, string contentType, byte[] body)
+        {
+            string status = code == 200 ? "OK" : (code == 403 ? "Forbidden" : (code == 404 ? "Not Found" : "Error"));
+            string hdr = string.Format(
+                "HTTP/1.1 {0} {1}\r\nContent-Type: {2}\r\nContent-Length: {3}\r\nCache-Control: no-store\r\nConnection: close\r\n\r\n",
+                code, status, contentType, body.Length);
+            byte[] hdrBytes = Encoding.ASCII.GetBytes(hdr);
+            ns.Write(hdrBytes, 0, hdrBytes.Length);
+            ns.Write(body, 0, body.Length);
+            ns.Flush();
+        }
+
+        private static string LoadEmbeddedHtml()
+        {
+            var asm = Assembly.GetExecutingAssembly();
+            using (Stream s = asm.GetManifestResourceStream("Diagnostik.index.html"))
+            {
+                if (s != null) using (var sr = new StreamReader(s, Encoding.UTF8)) return sr.ReadToEnd();
+            }
+            return "<h1>Diagnostik embedded UI missing</h1>";
+        }
+
+        private static string RunCmd(string file, string args, int timeoutMs, out int exitCode)
+        {
+            var psi = new ProcessStartInfo
+            {
+                FileName = file,
+                Arguments = args,
+                UseShellExecute = false,
+                RedirectStandardOutput = true,
+                RedirectStandardError = true,
+                CreateNoWindow = true
+            };
+            using (var p = Process.Start(psi))
+            {
+                var outSb = new StringBuilder();
+                var errSb = new StringBuilder();
+                p.OutputDataReceived += delegate(object s, DataReceivedEventArgs e) { if (e.Data != null) outSb.AppendLine(e.Data); };
+                p.ErrorDataReceived += delegate(object s, DataReceivedEventArgs e) { if (e.Data != null) errSb.AppendLine(e.Data); };
+                p.BeginOutputReadLine();
+                p.BeginErrorReadLine();
+                if (!p.WaitForExit(timeoutMs))
+                {
+                    try { p.Kill(); } catch { }
+                    exitCode = -1;
+                    return "Timeout";
+                }
+                p.WaitForExit();
+                exitCode = p.ExitCode;
+                string o = outSb.ToString().Trim();
+                return string.IsNullOrEmpty(o) ? errSb.ToString().Trim() : o;
+            }
+        }
+
+        // Ultra-fast <15ms telemetry pulse using pure Win32 APIs (no PowerShell!)
+        private static Dictionary<string, object> GetFastPulse()
+        {
+            var mem = new MEMORYSTATUSEX();
+            GlobalMemoryStatusEx(mem);
+            double totalRam = Math.Round(mem.ullTotalPhys / 1073741824.0, 2);
+            double availRam = Math.Round(mem.ullAvailPhys / 1073741824.0, 2);
+            double usedPct = totalRam > 0 ? Math.Round((1.0 - (availRam / totalRam)) * 100.0, 1) : 0;
+            double commitLimit = Math.Round(mem.ullTotalPageFile / 1073741824.0, 2);
+            double commitUsed = Math.Round((mem.ullTotalPageFile - mem.ullAvailPageFile) / 1073741824.0, 2);
+
+            double cpuPct = 0;
+            try { if (CpuCounter != null) cpuPct = Math.Round(CpuCounter.NextValue(), 1); } catch { }
+
+            return new Dictionary<string, object>
+            {
+                { "cpuPct", cpuPct },
+                { "ramTotalGB", totalRam },
+                { "ramFreeGB", availRam },
+                { "ramUsedPct", usedPct },
+                { "commitUsedGB", commitUsed },
+                { "commitLimitGB", commitLimit },
+                { "timestamp", DateTime.Now.ToString("HH:mm:ss") }
+            };
+        }
+
+        // Native C# full scan (zero PowerShell cold start — runs in parallel!)
+        private static Dictionary<string, object> ScanSystemNative()
+        {
+            var sw = Stopwatch.StartNew();
+            string sysDrive = Environment.GetEnvironmentVariable("SystemDrive") ?? "C:";
+            string sysRoot = sysDrive + "\\";
+
+            // Parallel task buckets
+            Dictionary<string, object> hwInfo = null;
+            List<Dictionary<string, object>> powerPlans = null;
+            string activePowerGuid = "";
+            string activePowerName = "Unknown";
+            List<Dictionary<string, object>> processes = null;
+            List<string> bloatRunning = new List<string>();
+            List<Dictionary<string, object>> services = null;
+            List<Dictionary<string, object>> dbToggles = null;
+            HashSet<string> runningDbNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            List<Dictionary<string, object>> caches = null;
+            List<Dictionary<string, object>> startup = null;
+            List<Dictionary<string, object>> installedApps = null;
+            List<Dictionary<string, object>> tasks = null;
+
+            Parallel.Invoke(
+                () => { hwInfo = QueryHardwareWmi(); },
+                () => { powerPlans = QueryPowerPlans(out activePowerGuid, out activePowerName); },
+                () => { processes = QueryProcessesNative(out bloatRunning); },
+                () => { services = QueryServicesNative(out dbToggles, out runningDbNames); },
+                () => { startup = QueryStartupNative(); },
+                () => { installedApps = QueryInstalledAppsNative(); },
+                () => { tasks = QueryScheduledTasksFast(); }
+            );
+            caches = new List<Dictionary<string, object>>();
+
+            // Fast Win32 memory & Recycle Bin
+            var pulse = GetFastPulse();
+            var rbInfo = new SHQUERYRBINFO { cbSize = Marshal.SizeOf(typeof(SHQUERYRBINFO)) };
+            long rbBytes = 0; long rbCount = 0;
+            try
+            {
+                if (SHQueryRecycleBin(null, ref rbInfo) == 0)
+                {
+                    rbBytes = rbInfo.i64Size;
+                    rbCount = rbInfo.i64NumItems;
+                }
+            }
+            catch { }
+
+            // Pagefile & hiberfil sizes via directory listing (reads metadata without locking)
+            double pagefileGB = 0, hiberfilGB = 0;
+            try
+            {
+                foreach (var f in new DirectoryInfo(sysRoot).GetFiles("*.sys"))
+                {
+                    if (f.Name.Equals("pagefile.sys", StringComparison.OrdinalIgnoreCase))
+                        pagefileGB = Math.Round(f.Length / 1073741824.0, 2);
+                    else if (f.Name.Equals("hiberfil.sys", StringComparison.OrdinalIgnoreCase))
+                        hiberfilGB = Math.Round(f.Length / 1073741824.0, 2);
+                }
+            }
+            catch { }
+
+            // Logical volumes via DriveInfo
+            var volumes = new List<Dictionary<string, object>>();
+            double sysFreePct = 100, sysFreeGB = 0;
+            foreach (var d in DriveInfo.GetDrives())
+            {
+                try
+                {
+                    if (!d.IsReady || d.TotalSize < 1073741824L) continue;
+                    if (d.DriveType != DriveType.Fixed && d.DriveType != DriveType.Removable) continue;
+                    string drv = d.Name.TrimEnd('\\');
+                    double tot = Math.Round(d.TotalSize / 1073741824.0, 1);
+                    double free = Math.Round(d.AvailableFreeSpace / 1073741824.0, 1);
+                    double used = Math.Round((d.TotalSize - d.AvailableFreeSpace) / 1073741824.0, 1);
+                    double fp = Math.Round((d.AvailableFreeSpace / (double)d.TotalSize) * 100.0, 1);
+                    if (drv.Equals(sysDrive, StringComparison.OrdinalIgnoreCase))
+                    {
+                        sysFreePct = fp; sysFreeGB = free;
+                    }
+                    volumes.Add(new Dictionary<string, object> {
+                        { "drive", drv },
+                        { "label", d.VolumeLabel },
+                        { "driveType", d.DriveType.ToString() },
+                        { "totalGB", tot },
+                        { "usedGB", used },
+                        { "freeGB", free },
+                        { "freePct", fp }
+                    });
+                }
+                catch { }
+            }
+
+            // Build 4 Concrete Bottleneck Pillars + Findings (strict, verifiable, zero snake oil)
+            double ramPct = Convert.ToDouble(pulse["ramUsedPct"]);
+            double ramTotal = Convert.ToDouble(pulse["ramTotalGB"]);
+            double commitUsed = Convert.ToDouble(pulse["commitUsedGB"]);
+            bool isPowerSaver = activePowerName.ToLowerInvariant().Contains("power saver");
+
+            var disksList = hwInfo.ContainsKey("disks") ? hwInfo["disks"] as List<Dictionary<string, object>> : new List<Dictionary<string, object>>();
+            bool sysIsHdd = disksList.Any(dk => Convert.ToString(dk["media"]).Equals("HDD", StringComparison.OrdinalIgnoreCase) && !Convert.ToString(dk["bus"]).Equals("USB", StringComparison.OrdinalIgnoreCase));
+
+            int enabledStartup = startup.Count(s => Convert.ToBoolean(s["enabled"]));
+            int bloatAppsCount = installedApps.Count(a => Convert.ToBoolean(a["isBloat"]));
+
+            var pillars = new List<Dictionary<string, object>>
+            {
+                new Dictionary<string, object> {
+                    { "name", "Power & CPU" },
+                    { "status", isPowerSaver ? "CRITICAL" : "PASS" },
+                    { "summary", isPowerSaver ? "Power saver caps CPU boost" : activePowerName + " (" + pulse["cpuPct"] + "% CPU)" }
+                },
+                new Dictionary<string, object> {
+                    { "name", "Memory & Swap" },
+                    { "status", (ramPct >= 82 || ramTotal <= 8.5) ? "CRITICAL" : (ramPct >= 70 ? "WARN" : "PASS") },
+                    { "summary", string.Format("{0}% RAM · {1} GB commit · {2} GB pagefile", ramPct, commitUsed, pagefileGB) }
+                },
+                new Dictionary<string, object> {
+                    { "name", "Storage & Disk" },
+                    { "status", (sysFreePct < 12 || sysIsHdd) ? "CRITICAL" : (sysFreePct < 18 ? "WARN" : "PASS") },
+                    { "summary", string.Format("{0} {1} GB free ({2}%){3}", sysDrive, sysFreeGB, sysFreePct, sysIsHdd ? " · HDD detected" : "") }
+                },
+                new Dictionary<string, object> {
+                    { "name", "Startup & Bloat" },
+                    { "status", (bloatRunning.Count > 0 || enabledStartup > 6) ? "WARN" : "PASS" },
+                    { "summary", string.Format("{0} enabled startup · {1} bloat proc · {2} bloat apps", enabledStartup, bloatRunning.Count, bloatAppsCount) }
+                }
+            };
+
+            var findings = new List<Dictionary<string, object>>();
+            if (isPowerSaver)
+                findings.Add(MakeFinding("HIGH", "Power Plan throttled on Power saver", "CPU boost clocks are capped. Switch to Balanced in the Power Plan card."));
+            if (sysIsHdd)
+                findings.Add(MakeFinding("HIGH", "Internal mechanical HDD detected", "Running Windows on an HDD is a severe physical bottleneck. Migrating OS to an SSD is the #1 upgrade."));
+            if (sysFreePct < 15.0)
+                findings.Add(MakeFinding("HIGH", string.Format("System drive {0} is low ({1} GB / {2}% free)", sysDrive, sysFreeGB, sysFreePct), "SSDs slow down under 15% free space. Clean safe caches or archive large folders to another drive."));
+            if (ramPct >= 75.0)
+                findings.Add(MakeFinding("HIGH", string.Format("High RAM pressure ({0}% used, {1} GB committed)", ramPct, commitUsed), "Stop unused heavy apps or switch database/VM services to Manual."));
+            if (runningDbNames.Count > 0)
+                findings.Add(MakeFinding("MED", "Background database services running: " + string.Join(", ", runningDbNames), "Use the Quick DB Toggle buttons below the telemetry strip when not developing."));
+            if (bloatRunning.Count > 0)
+                findings.Add(MakeFinding("MED", "Bloat processes active: " + string.Join(", ", bloatRunning.Distinct()), "Stop them in Live Processes and uninstall via Tab 6 (Apps & Uninstaller)."));
+            if (findings.Count == 0)
+                findings.Add(MakeFinding("OK", "No critical bottlenecks detected", "Power plan, RAM pressure, and system drive headroom all look healthy."));
+
+            sw.Stop();
+            var result = new Dictionary<string, object>
+            {
+                { "version", APP_VERSION },
+                { "scanMs", sw.ElapsedMilliseconds },
+                { "userHome", UserHome },
+                { "localAppData", LocalAppData },
+                { "roamingAppData", RoamingAppData },
+                { "sysDrive", sysDrive },
+                { "model", hwInfo["model"] },
+                { "os", hwInfo["os"] },
+                { "cpuName", hwInfo["cpuName"] },
+                { "cpuCores", hwInfo["cpuCores"] },
+                { "cpuThreads", hwInfo["cpuThreads"] },
+                { "cpuPct", pulse["cpuPct"] },
+                { "gpus", hwInfo["gpus"] },
+                { "disks", disksList },
+                { "uptimeHours", hwInfo["uptimeHours"] },
+                { "batteryPct", hwInfo["batteryPct"] },
+                { "onAC", hwInfo["onAC"] },
+                { "activePowerGuid", activePowerGuid },
+                { "activePowerName", activePowerName },
+                { "powerPlans", powerPlans },
+                { "ramTotalGB", pulse["ramTotalGB"] },
+                { "ramFreeGB", pulse["ramFreeGB"] },
+                { "ramUsedPct", pulse["ramUsedPct"] },
+                { "commitUsedGB", pulse["commitUsedGB"] },
+                { "commitLimitGB", pulse["commitLimitGB"] },
+                { "pagefileGB", pagefileGB },
+                { "hiberfilGB", hiberfilGB },
+                { "recycleCount", rbCount },
+                { "recycleGB", Math.Round(rbBytes / 1073741824.0, 2) },
+                { "volumes", volumes },
+                { "pillars", pillars },
+                { "findings", findings },
+                { "dbToggles", dbToggles },
+                { "protectedServiceDirs", DynamicServicePaths.ToList() },
+                { "caches", caches },
+                { "processes", processes },
+                { "services", services },
+                { "startup", startup },
+                { "installedApps", installedApps },
+                { "tasks", tasks },
+                { "timestamp", DateTime.Now.ToString("HH:mm:ss") }
+            };
+            return result;
+        }
+
+        private static Dictionary<string, object> MakeFinding(string sev, string title, string detail)
+        {
+            return new Dictionary<string, object> { { "severity", sev }, { "title", title }, { "detail", detail } };
+        }
+
+        private static Dictionary<string, object> QueryHardwareWmi()
+        {
+            string model = "Windows PC", osStr = Environment.OSVersion.ToString(), cpuName = "CPU";
+            int cores = Environment.ProcessorCount, threads = Environment.ProcessorCount;
+            double uptimeHours = Math.Round(Environment.TickCount / 3600000.0, 1);
+            var gpus = new List<string>();
+            var disks = new List<Dictionary<string, object>>();
+            object batPct = null;
+            bool onAC = true;
+
+            try
+            {
+                using (var s = new ManagementObjectSearcher("SELECT Manufacturer, Model FROM Win32_ComputerSystem"))
+                    foreach (ManagementObject o in s.Get()) { model = (Convert.ToString(o["Manufacturer"]) + " " + Convert.ToString(o["Model"])).Trim(); break; }
+            }
+            catch { }
+
+            try
+            {
+                using (var s = new ManagementObjectSearcher("SELECT Caption, BuildNumber, LastBootUpTime FROM Win32_OperatingSystem"))
+                    foreach (ManagementObject o in s.Get())
+                    {
+                        osStr = Convert.ToString(o["Caption"]).Trim() + " (Build " + Convert.ToString(o["BuildNumber"]) + ")";
+                        string bootRaw = Convert.ToString(o["LastBootUpTime"]);
+                        if (!string.IsNullOrEmpty(bootRaw))
+                            uptimeHours = Math.Round((DateTime.Now - ManagementDateTimeConverter.ToDateTime(bootRaw)).TotalHours, 1);
+                        break;
+                    }
+            }
+            catch { }
+
+            try
+            {
+                using (var s = new ManagementObjectSearcher("SELECT Name, NumberOfCores, NumberOfLogicalProcessors FROM Win32_Processor"))
+                    foreach (ManagementObject o in s.Get())
+                    {
+                        cpuName = Convert.ToString(o["Name"]).Trim();
+                        cores = Convert.ToInt32(o["NumberOfCores"]);
+                        threads = Convert.ToInt32(o["NumberOfLogicalProcessors"]);
+                        break;
+                    }
+            }
+            catch { }
+
+            try
+            {
+                using (var s = new ManagementObjectSearcher("SELECT Name FROM Win32_VideoController"))
+                    foreach (ManagementObject o in s.Get())
+                    {
+                        string gn = Convert.ToString(o["Name"]).Trim();
+                        if (!string.IsNullOrEmpty(gn)) gpus.Add(gn);
+                    }
+            }
+            catch { }
+
+            try
+            {
+                using (var s = new ManagementObjectSearcher(@"root\Microsoft\Windows\Storage", "SELECT FriendlyName, MediaType, BusType, HealthStatus, Size FROM MSFT_PhysicalDisk"))
+                    foreach (ManagementObject o in s.Get())
+                    {
+                        int mt = o["MediaType"] != null ? Convert.ToInt32(o["MediaType"]) : 0;
+                        string media = mt == 4 ? "SSD" : (mt == 3 ? "HDD" : "Disk");
+                        int bt = o["BusType"] != null ? Convert.ToInt32(o["BusType"]) : 0;
+                        string bus = bt == 17 ? "NVMe" : (bt == 11 ? "SATA" : (bt == 7 ? "USB" : "Bus" + bt));
+                        int hs = o["HealthStatus"] != null ? Convert.ToInt32(o["HealthStatus"]) : 0;
+                        string health = hs == 0 ? "Healthy" : (hs == 1 ? "Warning" : "Unhealthy");
+                        long sz = o["Size"] != null ? Convert.ToInt64(o["Size"]) : 0;
+                        disks.Add(new Dictionary<string, object> {
+                            { "name", Convert.ToString(o["FriendlyName"]).Trim() },
+                            { "media", media }, { "bus", bus }, { "health", health },
+                            { "sizeGB", Math.Round(sz / 1073741824.0, 0) }
+                        });
+                    }
+            }
+            catch { }
+
+            try
+            {
+                var ps = SystemInformation.PowerStatus;
+                if (ps.BatteryChargeStatus != BatteryChargeStatus.NoSystemBattery)
+                {
+                    batPct = (int)Math.Round(ps.BatteryLifePercent * 100);
+                    onAC = ps.PowerLineStatus == PowerLineStatus.Online;
+                }
+            }
+            catch { }
+
+            return new Dictionary<string, object> {
+                { "model", model }, { "os", osStr }, { "cpuName", cpuName },
+                { "cpuCores", cores }, { "cpuThreads", threads }, { "uptimeHours", uptimeHours },
+                { "gpus", gpus }, { "disks", disks }, { "batteryPct", batPct }, { "onAC", onAC }
+            };
+        }
+
+        private static List<Dictionary<string, object>> QueryPowerPlans(out string activeGuid, out string activeName)
+        {
+            activeGuid = "";
+            activeName = "Unknown";
+            var plans = new List<Dictionary<string, object>>();
+            int rc;
+            string txt = RunCmd("powercfg.exe", "/list", 5000, out rc);
+            foreach (string line in txt.Split(new[] { "\r\n", "\n" }, StringSplitOptions.RemoveEmptyEntries))
+            {
+                var m = Regex.Match(line, @"GUID:\s+([0-9a-fA-F-]+)\s+\((.+?)\)(\s*\*)?$");
+                if (m.Success)
+                {
+                    string g = m.Groups[1].Value;
+                    string n = m.Groups[2].Value.Trim();
+                    bool act = !string.IsNullOrEmpty(m.Groups[3].Value);
+                    if (act) { activeGuid = g; activeName = n; }
+                    plans.Add(new Dictionary<string, object> { { "guid", g }, { "name", n }, { "active", act } });
+                }
+            }
+            return plans;
+        }
+
+        private static List<Dictionary<string, object>> QueryProcessesNative(out List<string> bloatRunning)
+        {
+            bloatRunning = new List<string>();
+            var grouped = new Dictionary<string, double[]>(StringComparer.OrdinalIgnoreCase); // [count, wsBytes, privBytes, cpuSec]
+            foreach (var p in Process.GetProcesses())
+            {
+                try
+                {
+                    string name = p.ProcessName;
+                    double ws = p.WorkingSet64;
+                    double priv = p.PrivateMemorySize64;
+                    double cpu = 0;
+                    try { cpu = p.TotalProcessorTime.TotalSeconds; } catch { }
+                    double[] arr;
+                    if (!grouped.TryGetValue(name, out arr))
+                    {
+                        arr = new double[4];
+                        grouped[name] = arr;
+                    }
+                    arr[0] += 1; arr[1] += ws; arr[2] += priv; arr[3] += cpu;
+                }
+                catch { }
+                finally { try { p.Dispose(); } catch { } }
+            }
+
+            var list = new List<Dictionary<string, object>>();
+            foreach (var kv in grouped.OrderByDescending(x => x.Value[2]).Take(30))
+            {
+                string name = kv.Key;
+                string low = name.ToLowerInvariant();
+                string cat; bool killable;
+                if (ProtectedProcesses.Contains(low)) { cat = "ESSENTIAL"; killable = false; }
+                else if (BloatProcessHints.Any(h => low.Contains(h))) { cat = "BLOAT"; killable = true; bloatRunning.Add(name); }
+                else if (DevProcessHints.Any(h => low.Contains(h))) { cat = "DEV / DB"; killable = low != "oracle" && low != "mongod" && low != "postgres" && low != "mysqld" && low != "sqlservr"; }
+                else { cat = "USER APP"; killable = true; }
+
+                list.Add(new Dictionary<string, object> {
+                    { "name", name },
+                    { "count", (int)kv.Value[0] },
+                    { "ramMB", Math.Round(kv.Value[1] / 1048576.0, 1) },
+                    { "privateMB", Math.Round(kv.Value[2] / 1048576.0, 1) },
+                    { "cpuSec", Math.Round(kv.Value[3], 1) },
+                    { "category", cat },
+                    { "killable", killable }
+                });
+            }
+            return list;
+        }
+
+        private static List<Dictionary<string, object>> QueryServicesNative(out List<Dictionary<string, object>> dbToggles, out HashSet<string> runningDbNames)
+        {
+            var list = new List<Dictionary<string, object>>();
+            var dbGroups = new Dictionary<string, List<string>>(StringComparer.OrdinalIgnoreCase);
+            runningDbNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+            try
+            {
+                using (var s = new ManagementObjectSearcher("SELECT Name, DisplayName, State, StartMode, PathName FROM Win32_Service"))
+                {
+                    foreach (ManagementObject o in s.Get())
+                    {
+                        string pathName = Convert.ToString(o["PathName"] ?? "");
+                        if (string.IsNullOrEmpty(pathName)) continue;
+                        if (Regex.IsMatch(pathName, @"Windows\\(system32|SysWOW64)\\", RegexOptions.IgnoreCase) ||
+                            pathName.IndexOf("Windows Defender", StringComparison.OrdinalIgnoreCase) >= 0)
+                            continue;
+
+                        string name = Convert.ToString(o["Name"] ?? "");
+                        string disp = Convert.ToString(o["DisplayName"] ?? "");
+                        string state = Convert.ToString(o["State"] ?? "");
+                        string startMode = Convert.ToString(o["StartMode"] ?? "");
+
+                        bool interesting = state == "Running" || startMode == "Auto" ||
+                            Regex.IsMatch(name, @"Oracle|MongoDB|Postgres|MySQL|MariaDB|MSSQL|VMAuthd|VMUSBArb|SQLWriter|ACCSvc|PCManager|Bonjour|Apple Mobile", RegexOptions.IgnoreCase);
+                        if (!interesting) continue;
+
+                        // Auto-protect active service folders inside UserProfile
+                        string exePath = ExtractExePath(pathName);
+                        if (!string.IsNullOrEmpty(exePath))
+                        {
+                            try
+                            {
+                                string dir = Path.GetDirectoryName(exePath);
+                                if (!string.IsNullOrEmpty(dir))
+                                {
+                                    string parentDir = Path.GetFileName(dir).Equals("bin", StringComparison.OrdinalIgnoreCase) ? Path.GetDirectoryName(dir) : dir;
+                                    if (!string.IsNullOrEmpty(parentDir) && parentDir.StartsWith(UserHome, StringComparison.OrdinalIgnoreCase))
+                                        DynamicServicePaths.Add(NormalizePath(parentDir));
+                                }
+                            }
+                            catch { }
+                        }
+
+                        string combo = (name + " " + disp).ToLowerInvariant();
+                        string cat;
+                        if (combo.Contains("oracle")) { cat = "DEV / DB"; AddToGroup(dbGroups, "Oracle", name); if (state == "Running") runningDbNames.Add("Oracle"); }
+                        else if (combo.Contains("mongo")) { cat = "DEV / DB"; AddToGroup(dbGroups, "MongoDB", name); if (state == "Running") runningDbNames.Add("MongoDB"); }
+                        else if (combo.Contains("postgres")) { cat = "DEV / DB"; AddToGroup(dbGroups, "PostgreSQL", name); if (state == "Running") runningDbNames.Add("PostgreSQL"); }
+                        else if (combo.Contains("mysql") || combo.Contains("mariadb")) { cat = "DEV / DB"; AddToGroup(dbGroups, "MySQL", name); if (state == "Running") runningDbNames.Add("MySQL"); }
+                        else if (combo.Contains("sqlwriter") || combo.Contains("mssql") || combo.Contains("vmware") || combo.Contains("wsl") || combo.Contains("docker")) cat = "DEV / DB";
+                        else if (combo.Contains("pcmanager") || combo.Contains("accsvc") || combo.Contains("acer care") || combo.Contains("iobit") || combo.Contains("driver") || combo.Contains("bonjour") || combo.Contains("apple mobile") || combo.Contains("overwolf") || combo.Contains("bluestacks") || combo.Contains("mcafee") || combo.Contains("hp ")) cat = "BLOAT / OEM";
+                        else if (combo.Contains("nvidia") || combo.Contains("amd") || combo.Contains("intel") || combo.Contains("realtek") || combo.Contains("nitro") || combo.Contains("predator")) cat = "HARDWARE";
+                        else cat = "3RD PARTY";
+
+                        list.Add(new Dictionary<string, object> {
+                            { "Name", name }, { "DisplayName", disp }, { "State", state },
+                            { "StartMode", startMode }, { "PathName", pathName }, { "category", cat }
+                        });
+                    }
+                }
+            }
+            catch { }
+
+            list = list.OrderByDescending(x => Convert.ToString(x["State"]) == "Running").ThenBy(x => Convert.ToString(x["DisplayName"])).ToList();
+            dbToggles = new List<Dictionary<string, object>>();
+            foreach (var kv in dbGroups)
+            {
+                dbToggles.Add(new Dictionary<string, object> {
+                    { "label", kv.Key }, { "services", kv.Value }, { "running", runningDbNames.Contains(kv.Key) }
+                });
+            }
+            return list;
+        }
+
+        private static List<Dictionary<string, object>> MeasureCachesParallel()
+        {
+            var bag = new ConcurrentBag<Dictionary<string, object>>();
+            Parallel.ForEach(CacheCatalog, new ParallelOptions { MaxDegreeOfParallelism = 8 }, cfg =>
+            {
+                bool installersOnly = cfg.Mode == "delete_installers_only";
+                long bytes = 0; bool exists = false;
+                var existingPaths = new List<string>();
+                foreach (string p in cfg.Paths)
+                {
+                    if (Directory.Exists(p) || File.Exists(p))
+                    {
+                        exists = true;
+                        existingPaths.Add(p);
+                        bytes += DirSizeBytes(p, installersOnly);
+                    }
+                }
+                double mb = Math.Round(bytes / 1048576.0, 1);
+                double gb = Math.Round(bytes / 1073741824.0, 2);
+                if (exists && (mb >= 1.0 || cfg.Id == "win_upgrade_leftovers"))
+                {
+                    bag.Add(new Dictionary<string, object> {
+                        { "id", cfg.Id }, { "label", cfg.Label }, { "paths", existingPaths },
+                        { "sizeBytes", bytes }, { "sizeMB", mb }, { "sizeGB", gb },
+                        { "mode", cfg.Mode }, { "safety", cfg.Safety }, { "admin", cfg.Admin }, { "note", cfg.Note }
+                    });
+                }
+            });
+            return bag.OrderByDescending(c => Convert.ToInt64(c["sizeBytes"])).ToList();
+        }
+
+        private static List<Dictionary<string, object>> QueryStartupNative()
+        {
+            var list = new List<Dictionary<string, object>>();
+            ReadRunKey(Registry.CurrentUser, @"Software\Microsoft\Windows\CurrentVersion\Run", @"Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run", "HKCU", true, list);
+            ReadRunKey(Registry.LocalMachine, @"Software\Microsoft\Windows\CurrentVersion\Run", @"Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run", "HKLM", false, list);
+            ReadRunKey(Registry.LocalMachine, @"Software\WOW6432Node\Microsoft\Windows\CurrentVersion\Run", @"Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run32", "HKLM32", false, list);
+            return list;
+        }
+
+        private static void ReadRunKey(RegistryKey hive, string runSub, string apprSub, string scope, bool canToggleNoAdmin, List<Dictionary<string, object>> outList)
+        {
+            try
+            {
+                using (var rk = hive.OpenSubKey(runSub, false))
+                {
+                    if (rk == null) return;
+                    using (var ak = hive.OpenSubKey(apprSub, false))
+                    {
+                        foreach (string name in rk.GetValueNames())
+                        {
+                            if (string.IsNullOrEmpty(name)) continue;
+                            string cmd = Convert.ToString(rk.GetValue(name) ?? "");
+                            bool enabled = true;
+                            if (ak != null)
+                            {
+                                var raw = ak.GetValue(name) as byte[];
+                                if (raw != null && raw.Length > 0 && raw[0] != 2 && raw[0] != 6) enabled = false;
+                            }
+                            outList.Add(new Dictionary<string, object> {
+                                { "name", name }, { "command", cmd }, { "scope", scope },
+                                { "enabled", enabled }, { "toggleable", canToggleNoAdmin }
+                            });
+                        }
+                    }
+                }
+            }
+            catch { }
+        }
+
+        private static List<Dictionary<string, object>> QueryInstalledAppsNative()
+        {
+            var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            var list = new List<Dictionary<string, object>>();
+            ReadUninstallHive(Registry.LocalMachine, @"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall", seen, list);
+            ReadUninstallHive(Registry.LocalMachine, @"SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall", seen, list);
+            ReadUninstallHive(Registry.CurrentUser, @"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall", seen, list);
+
+            // Also include common Microsoft Store / AppX apps (like Microsoft PC Manager, Clipchamp, Copilot, etc.)
+            ReadAppxStoreApps(list);
+
+            var nameCounts = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+            foreach (var app in list)
+            {
+                string dn = Convert.ToString(app["name"]).Trim();
+                int c; nameCounts.TryGetValue(dn, out c); nameCounts[dn] = c + 1;
+            }
+            foreach (var app in list)
+            {
+                string dn = Convert.ToString(app["name"]).Trim();
+                app["isDuplicate"] = nameCounts[dn] > 1;
+            }
+
+            return list.OrderByDescending(a => Convert.ToBoolean(a["isBloat"]))
+                       .ThenByDescending(a => Convert.ToDouble(a["sizeMB"]))
+                       .Take(110).ToList();
+        }
+
+        private static void ReadAppxStoreApps(List<Dictionary<string, object>> list)
+        {
+            try
+            {
+                string ps = "Get-AppxPackage | Where-Object { -not $_.IsFramework -and -not $_.NonRemovable -and $_.SignatureKind -eq 'Store' } | Select-Object Name, PackageFullName, Version, Publisher | ConvertTo-Json -Compress";
+                int rc;
+                string raw = RunCmd("powershell.exe", "-NoProfile -ExecutionPolicy Bypass -EncodedCommand " + Convert.ToBase64String(Encoding.Unicode.GetBytes(ps)), 6000, out rc);
+                if (rc != 0 || string.IsNullOrWhiteSpace(raw)) return;
+                object parsed = Json.DeserializeObject(raw);
+                var arr = parsed as object[];
+                if (arr == null && parsed is Dictionary<string, object>) arr = new[] { parsed };
+                if (arr == null) return;
+
+                string[] storeBloatHints = new[] {
+                    "pcmanager", "clipchamp", "bingnews", "bingweather", "solitaire",
+                    "zunevideo", "zunemusic", "xbox", "copilot", "todos", "tiktok",
+                    "instagram", "facebook", "spotify", "disney", "netflix", "candy",
+                    "linkedin", "teams", "yourphone", "people", "feedbackhub", "gethelp"
+                };
+
+                foreach (object item in arr)
+                {
+                    var d = item as Dictionary<string, object>;
+                    if (d == null) continue;
+                    string pkgName = Convert.ToString(d.ContainsKey("Name") ? d["Name"] : "");
+                    string fullName = Convert.ToString(d.ContainsKey("PackageFullName") ? d["PackageFullName"] : "");
+                    string ver = Convert.ToString(d.ContainsKey("Version") ? d["Version"] : "");
+                    if (string.IsNullOrEmpty(pkgName) || string.IsNullOrEmpty(fullName)) continue;
+
+                    string friendly = pkgName;
+                    int dot = friendly.LastIndexOf('.');
+                    if (dot > 0 && dot < friendly.Length - 1) friendly = friendly.Substring(dot + 1);
+                    string low = pkgName.ToLowerInvariant();
+                    bool isBloat = storeBloatHints.Any(h => low.Contains(h));
+                    // Skip obscure internal system extensions unless recognizable
+                    if (low.Contains("vclibs") || low.Contains("net.native") || low.Contains("ui.xaml") || low.Contains("services.store") || low.Contains("extension"))
+                        continue;
+
+                    list.Add(new Dictionary<string, object> {
+                        { "name", friendly + " (Store App)" },
+                        { "publisher", pkgName },
+                        { "version", ver },
+                        { "sizeMB", 0.0 },
+                        { "uninstall", fullName },
+                        { "appType", "STORE" },
+                        { "isBloat", isBloat }
+                    });
+                }
+            }
+            catch { }
+        }
+
+        private static void ReadUninstallHive(RegistryKey hive, string subPath, HashSet<string> seen, List<Dictionary<string, object>> list)
+        {
+            try
+            {
+                using (var root = hive.OpenSubKey(subPath, false))
+                {
+                    if (root == null) return;
+                    foreach (string skName in root.GetSubKeyNames())
+                    {
+                        try
+                        {
+                            using (var sk = root.OpenSubKey(skName, false))
+                            {
+                                if (sk == null) continue;
+                                if (Convert.ToInt32(sk.GetValue("SystemComponent") ?? 0) == 1) continue;
+                                string name = Convert.ToString(sk.GetValue("DisplayName") ?? "").Trim();
+                                if (string.IsNullOrEmpty(name)) continue;
+                                string uninst = Convert.ToString(sk.GetValue("UninstallString") ?? "").Trim();
+                                if (string.IsNullOrEmpty(uninst)) continue;
+
+                                string pub = Convert.ToString(sk.GetValue("Publisher") ?? "").Trim();
+                                string ver = Convert.ToString(sk.GetValue("DisplayVersion") ?? "").Trim();
+                                long kb = 0;
+                                try { kb = Convert.ToInt64(sk.GetValue("EstimatedSize") ?? 0); } catch { }
+                                string dedupKey = name + "|" + ver + "|" + uninst;
+                                if (!seen.Add(dedupKey)) continue;
+
+                                string low = (name + " " + pub).ToLowerInvariant();
+                                bool isBloat = BloatAppHints.Any(h => low.Contains(h));
+
+                                list.Add(new Dictionary<string, object> {
+                                    { "name", name }, { "publisher", pub }, { "version", ver },
+                                    { "sizeMB", Math.Round(kb / 1024.0, 1) },
+                                    { "uninstall", uninst }, { "appType", "WIN32" }, { "isBloat", isBloat }
+                                });
+                            }
+                        }
+                        catch { }
+                    }
+                }
+            }
+            catch { }
+        }
+
+        private static List<Dictionary<string, object>> QueryScheduledTasksFast()
+        {
+            var list = new List<Dictionary<string, object>>();
+            int rc;
+            string csv = RunCmd("schtasks.exe", "/query /fo CSV /nh", 4000, out rc);
+            if (rc != 0 || string.IsNullOrWhiteSpace(csv)) return list;
+            var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            foreach (string line in csv.Split(new[] { "\r\n", "\n" }, StringSplitOptions.RemoveEmptyEntries))
+            {
+                var cols = ParseCsvLine(line);
+                if (cols.Count < 3) continue;
+                string fullName = cols[0];
+                if (fullName.StartsWith("\\Microsoft\\Windows\\", StringComparison.OrdinalIgnoreCase) ||
+                    fullName.StartsWith("\\SoftLanding\\", StringComparison.OrdinalIgnoreCase) ||
+                    fullName.Equals("TaskName", StringComparison.OrdinalIgnoreCase))
+                    continue;
+                if (!seen.Add(fullName)) continue;
+                string shortName = fullName.TrimStart('\\');
+                int lastSlash = shortName.LastIndexOf('\\');
+                if (lastSlash >= 0) shortName = shortName.Substring(lastSlash + 1);
+                string status = cols[2];
+                list.Add(new Dictionary<string, object> {
+                    { "name", shortName }, { "path", fullName }, { "state", status }, { "action", fullName }
+                });
+            }
+            return list.OrderBy(t => Convert.ToString(t["state"]) == "Disabled").ThenBy(t => Convert.ToString(t["name"])).Take(40).ToList();
+        }
+
+        private static List<string> ParseCsvLine(string line)
+        {
+            var res = new List<string>();
+            var sb = new StringBuilder();
+            bool inQ = false;
+            for (int i = 0; i < line.Length; i++)
+            {
+                char c = line[i];
+                if (c == '"')
+                {
+                    if (inQ && i + 1 < line.Length && line[i + 1] == '"') { sb.Append('"'); i++; }
+                    else inQ = !inQ;
+                }
+                else if (c == ',' && !inQ) { res.Add(sb.ToString()); sb.Clear(); }
+                else sb.Append(c);
+            }
+            res.Add(sb.ToString());
+            return res;
+        }
+
+        private static void AddToGroup(Dictionary<string, List<string>> map, string key, string val)
+        {
+            List<string> list;
+            if (!map.TryGetValue(key, out list)) { list = new List<string>(); map[key] = list; }
+            if (!list.Contains(val)) list.Add(val);
+        }
+
+        private static string ExtractExePath(string rawPath)
+        {
+            if (string.IsNullOrWhiteSpace(rawPath)) return "";
+            rawPath = rawPath.Trim();
+            if (rawPath.StartsWith("\""))
+            {
+                int end = rawPath.IndexOf('"', 1);
+                if (end > 1) return rawPath.Substring(1, end - 1);
+            }
+            int exeIdx = rawPath.IndexOf(".exe", StringComparison.OrdinalIgnoreCase);
+            if (exeIdx > 0) return rawPath.Substring(0, exeIdx + 4);
+            string[] toks = rawPath.Split(' ');
+            return toks.Length > 0 ? toks[0] : "";
+        }
+
+        private static long DirSizeBytes(string path, bool installersOnly)
+        {
+            if (string.IsNullOrEmpty(path)) return 0;
+            if (File.Exists(path)) { try { return new FileInfo(path).Length; } catch { return 0; } }
+            if (!Directory.Exists(path)) return 0;
+            if (installersOnly)
+            {
+                long sum = 0;
+                foreach (var f in SafeFiles(new DirectoryInfo(path)))
+                {
+                    string ext = f.Extension.ToLowerInvariant();
+                    if (ext == ".exe" || ext == ".msi" || ext == ".msix" || ext == ".msp")
+                        try { sum += f.Length; } catch { }
+                }
+                return sum;
+            }
+            long total = 0; int seen = 0;
+            var stack = new Stack<string>();
+            stack.Push(path);
+            while (stack.Count > 0)
+            {
+                string cur = stack.Pop();
+                try
+                {
+                    var di = new DirectoryInfo(cur);
+                    if ((di.Attributes & FileAttributes.ReparsePoint) != 0) continue;
+                    foreach (var f in di.EnumerateFiles())
+                    {
+                        try { total += f.Length; } catch { }
+                        seen++;
+                        if (seen >= 400000) return total;
+                    }
+                    foreach (var sub in di.EnumerateDirectories())
+                    {
+                        try { if ((sub.Attributes & FileAttributes.ReparsePoint) == 0) stack.Push(sub.FullName); } catch { }
+                    }
+                }
+                catch { }
+            }
+            return total;
+        }
+
+        private static Dictionary<string, object> ScanFolderBreakdown(string targetPath, int topN)
+        {
+            if (string.IsNullOrWhiteSpace(targetPath) || !Directory.Exists(targetPath))
+                return new Dictionary<string, object> { { "error", "Folder does not exist: " + targetPath } };
+
+            var di = new DirectoryInfo(targetPath);
+            bool isSysRoot = NormalizePath(targetPath).Equals(NormalizePath(Path.GetPathRoot(Environment.SystemDirectory)), StringComparison.OrdinalIgnoreCase);
+            var skipSysRoot = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "Windows", "System Volume Information", "$Recycle.Bin", "WindowsApps" };
+
+            var dirs = new List<DirectoryInfo>();
+            var files = new List<Dictionary<string, object>>();
+            try
+            {
+                foreach (var sub in di.EnumerateDirectories())
+                {
+                    try
+                    {
+                        if ((sub.Attributes & FileAttributes.ReparsePoint) != 0) continue;
+                        if (isSysRoot && skipSysRoot.Contains(sub.Name)) continue;
+                        dirs.Add(sub);
+                    }
+                    catch { }
+                }
+                foreach (var f in di.EnumerateFiles())
+                {
+                    try
+                    {
+                        if (f.Length >= 15 * 1024 * 1024)
+                        {
+                            files.Add(new Dictionary<string, object> {
+                                { "name", f.Name }, { "path", f.FullName }, { "type", "FILE" },
+                                { "sizeBytes", f.Length }, { "sizeGB", Math.Round(f.Length / 1073741824.0, 2) },
+                                { "sizeMB", Math.Round(f.Length / 1048576.0, 1) },
+                                { "protected", IsProtectedPath(f.FullName) }
+                            });
+                        }
+                    }
+                    catch { }
+                }
+            }
+            catch (Exception ex) { return new Dictionary<string, object> { { "error", ex.Message } }; }
+
+            var bag = new ConcurrentBag<Dictionary<string, object>>();
+            Parallel.ForEach(dirs, new ParallelOptions { MaxDegreeOfParallelism = 10 }, sub =>
+            {
+                long sz = DirSizeBytes(sub.FullName, false);
+                bag.Add(new Dictionary<string, object> {
+                    { "name", sub.Name }, { "path", sub.FullName }, { "type", "DIR" },
+                    { "sizeBytes", sz }, { "sizeGB", Math.Round(sz / 1073741824.0, 2) },
+                    { "sizeMB", Math.Round(sz / 1048576.0, 1) },
+                    { "protected", IsProtectedPath(sub.FullName) }
+                });
+            });
+
+            var combined = bag.Concat(files).OrderByDescending(x => Convert.ToInt64(x["sizeBytes"])).ToList();
+            long totalBytes = combined.Sum(x => Convert.ToInt64(x["sizeBytes"]));
+
+            return new Dictionary<string, object> {
+                { "mode", "folders" },
+                { "root", di.FullName },
+                { "parent", di.Parent != null ? di.Parent.FullName : "" },
+                { "totalGB", Math.Round(totalBytes / 1073741824.0, 2) },
+                { "items", combined.Take(topN).ToList() },
+                { "timestamp", DateTime.Now.ToString("HH:mm:ss") }
+            };
+        }
+
+        // WizTree-inspired Largest Files Hunter + File-Type Breakdown
+        private static Dictionary<string, object> FindLargestFiles(string targetPath, long minBytes, int topN)
+        {
+            if (string.IsNullOrWhiteSpace(targetPath) || !Directory.Exists(targetPath))
+                return new Dictionary<string, object> { { "error", "Folder does not exist: " + targetPath } };
+
+            var di = new DirectoryInfo(targetPath);
+            bool isSysRoot = NormalizePath(targetPath).Equals(NormalizePath(Path.GetPathRoot(Environment.SystemDirectory)), StringComparison.OrdinalIgnoreCase);
+            var skipSysRoot = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "Windows", "System Volume Information", "$Recycle.Bin", "WindowsApps" };
+
+            var bigBag = new ConcurrentBag<Dictionary<string, object>>();
+            var typeTotals = new ConcurrentDictionary<string, long>(StringComparer.OrdinalIgnoreCase);
+
+            var seeds = new List<string>();
+            foreach (var sub in SafeDirs(di))
+            {
+                if ((sub.Attributes & FileAttributes.ReparsePoint) != 0) continue;
+                if (isSysRoot && skipSysRoot.Contains(sub.Name)) continue;
+                seeds.Add(sub.FullName);
+            }
+            // Root files too
+            foreach (var f in SafeFiles(di))
+            {
+                try
+                {
+                    long len = f.Length;
+                    string cat = ClassifyExt(f.Extension);
+                    typeTotals.AddOrUpdate(cat, len, (k, v) => v + len);
+                    if (len >= minBytes) AddBigFile(bigBag, f, len);
+                }
+                catch { }
+            }
+
+            Parallel.ForEach(seeds, new ParallelOptions { MaxDegreeOfParallelism = 10 }, seed =>
+            {
+                var stack = new Stack<string>();
+                stack.Push(seed);
+                int seen = 0;
+                while (stack.Count > 0 && seen < 350000)
+                {
+                    string cur = stack.Pop();
+                    try
+                    {
+                        var cdi = new DirectoryInfo(cur);
+                        if ((cdi.Attributes & FileAttributes.ReparsePoint) != 0) continue;
+                        foreach (var f in cdi.EnumerateFiles())
+                        {
+                            try
+                            {
+                                long len = f.Length;
+                                string cat = ClassifyExt(f.Extension);
+                                typeTotals.AddOrUpdate(cat, len, (k, v) => v + len);
+                                if (len >= minBytes) AddBigFile(bigBag, f, len);
+                            }
+                            catch { }
+                            seen++;
+                        }
+                        foreach (var sub in cdi.EnumerateDirectories())
+                        {
+                            try { if ((sub.Attributes & FileAttributes.ReparsePoint) == 0) stack.Push(sub.FullName); } catch { }
+                        }
+                    }
+                    catch { }
+                }
+            });
+
+            var topFiles = bigBag.OrderByDescending(x => Convert.ToInt64(x["sizeBytes"])).Take(topN).ToList();
+            long sumAll = typeTotals.Values.Sum();
+            var breakdown = typeTotals.OrderByDescending(kv => kv.Value).Select(kv => new Dictionary<string, object> {
+                { "category", kv.Key },
+                { "sizeGB", Math.Round(kv.Value / 1073741824.0, 2) },
+                { "pct", sumAll > 0 ? Math.Round((kv.Value / (double)sumAll) * 100.0, 1) : 0 }
+            }).ToList();
+
+            return new Dictionary<string, object> {
+                { "mode", "bigfiles" },
+                { "root", di.FullName },
+                { "parent", di.Parent != null ? di.Parent.FullName : "" },
+                { "totalGB", Math.Round(sumAll / 1073741824.0, 2) },
+                { "items", topFiles },
+                { "typeBreakdown", breakdown },
+                { "timestamp", DateTime.Now.ToString("HH:mm:ss") }
+            };
+        }
+
+        private static void AddBigFile(ConcurrentBag<Dictionary<string, object>> bag, FileInfo f, long len)
+        {
+            bag.Add(new Dictionary<string, object> {
+                { "name", f.Name }, { "path", f.FullName }, { "type", "FILE" },
+                { "sizeBytes", len }, { "sizeGB", Math.Round(len / 1073741824.0, 2) },
+                { "sizeMB", Math.Round(len / 1048576.0, 1) },
+                { "protected", IsProtectedPath(f.FullName) }
+            });
+        }
+
+        private static string ClassifyExt(string ext)
+        {
+            string e = (ext ?? "").ToLowerInvariant();
+            if (e == ".mp4" || e == ".mkv" || e == ".mov" || e == ".avi" || e == ".webm" || e == ".wmv") return "Videos";
+            if (e == ".zip" || e == ".rar" || e == ".7z" || e == ".tar" || e == ".gz" || e == ".xz") return "Archives";
+            if (e == ".iso" || e == ".vhdx" || e == ".vhd" || e == ".vmdk" || e == ".img" || e == ".ova") return "VM / Disk Images";
+            if (e == ".exe" || e == ".msi" || e == ".msix" || e == ".msp") return "Installers / Binaries";
+            if (e == ".pak" || e == ".bdt" || e == ".vpk" || e == ".unity3d" || e == ".wad") return "Game Assets";
+            if (e == ".png" || e == ".jpg" || e == ".jpeg" || e == ".psd" || e == ".blend" || e == ".webp") return "Images / Creative";
+            if (e == ".log" || e == ".tmp" || e == ".dmp" || e == ".cache") return "Logs / Temp";
+            return "Other";
+        }
+
+        private static long EmptyDir(string path, out int deleted, out int skipped)
+        {
+            deleted = 0; skipped = 0;
+            if (!Directory.Exists(path)) return 0;
+            long freed = 0;
+            var di = new DirectoryInfo(path);
+            foreach (var f in SafeFiles(di))
+            {
+                try { long len = f.Length; f.IsReadOnly = false; f.Delete(); freed += len; deleted++; }
+                catch { skipped++; }
+            }
+            foreach (var sub in SafeDirs(di))
+            {
+                try
+                {
+                    if ((sub.Attributes & FileAttributes.ReparsePoint) != 0) { sub.Delete(false); deleted++; continue; }
+                    int sd, ss;
+                    freed += EmptyDir(sub.FullName, out sd, out ss);
+                    deleted += sd; skipped += ss;
+                    try { sub.Delete(false); } catch { skipped++; }
+                }
+                catch { skipped++; }
+            }
+            return freed;
+        }
+
+        private static IEnumerable<FileInfo> SafeFiles(DirectoryInfo di) { try { return di.GetFiles(); } catch { return new FileInfo[0]; } }
+        private static IEnumerable<DirectoryInfo> SafeDirs(DirectoryInfo di) { try { return di.GetDirectories(); } catch { return new DirectoryInfo[0]; } }
+
+        private static Dictionary<string, object> ExecuteAction(Dictionary<string, object> act)
+        {
+            string ts = DateTime.Now.ToString("HH:mm:ss");
+            string kind = Convert.ToString(act.ContainsKey("type") ? act["type"] : "");
+
+            if (kind == "set_power")
+            {
+                string guid = Convert.ToString(act.ContainsKey("guid") ? act["guid"] : "");
+                if (!Regex.IsMatch(guid, "^[0-9a-fA-F-]+$")) return ActionRes(false, ts, 0, "Invalid power plan GUID.");
+                int rc;
+                string outp = RunCmd("powercfg.exe", "/setactive " + guid, 8000, out rc);
+                return ActionRes(rc == 0, ts, 0, rc == 0 ? "Power plan switched cleanly." : outp);
+            }
+
+            if (kind == "kill_process")
+            {
+                string name = Convert.ToString(act.ContainsKey("name") ? act["name"] : "");
+                if (string.IsNullOrWhiteSpace(name) || ProtectedProcesses.Contains(name.ToLowerInvariant()) || !Regex.IsMatch(name, "^[A-Za-z0-9._\\- ]+$"))
+                    return ActionRes(false, ts, 0, "BLOCKED: Protected or invalid process: " + name);
+                int stopped = 0;
+                foreach (var p in Process.GetProcessesByName(name)) { try { p.Kill(); stopped++; } catch { } }
+                return ActionRes(true, ts, 0, string.Format("Stopped {0} instance(s) of {1}.", stopped, name));
+            }
+
+            if (kind == "empty_recycle_bin")
+            {
+                // SHERB_NOCONFIRMATION (1) | SHERB_NOPROGRESSUI (2) | SHERB_NOSOUND (4) = 7
+                uint hr = SHEmptyRecycleBin(IntPtr.Zero, null, 7);
+                return ActionRes(hr == 0 || hr == 0x8000FFFF, ts, 0, "Recycle Bin emptied.");
+            }
+
+            if (kind == "flush_dns")
+            {
+                int rc;
+                string outp = RunCmd("ipconfig.exe", "/flushdns", 8000, out rc);
+                return ActionRes(rc == 0, ts, 0, outp);
+            }
+
+            if (kind == "battery_report")
+            {
+                string outHtml = Path.Combine(LogDir, "battery-report.html");
+                int rc;
+                string outp = RunCmd("powercfg.exe", "/batteryreport /output \"" + outHtml + "\"", 15000, out rc);
+                if (rc == 0 && File.Exists(outHtml))
+                {
+                    Process.Start(outHtml);
+                    return ActionRes(true, ts, 0, "Battery health report generated and opened: " + outHtml);
+                }
+                return ActionRes(false, ts, 0, "Battery report unavailable (desktop PC or no battery): " + outp);
+            }
+
+            if (kind == "toggle_startup_hkcu")
+            {
+                string name = Convert.ToString(act.ContainsKey("name") ? act["name"] : "");
+                bool enable = act.ContainsKey("enable") && Convert.ToBoolean(act["enable"]);
+                if (string.IsNullOrWhiteSpace(name)) return ActionRes(false, ts, 0, "Missing startup entry name.");
+                try
+                {
+                    using (var key = Registry.CurrentUser.CreateSubKey(@"Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run"))
+                    {
+                        // Standard Windows Task Manager 12-byte StartupApproved format: 02=enabled, 03=disabled
+                        byte[] val = new byte[12];
+                        val[0] = (byte)(enable ? 2 : 3);
+                        key.SetValue(name, val, RegistryValueKind.Binary);
+                    }
+                    return ActionRes(true, ts, 0, string.Format("Startup entry '{0}' set to {1} (reversible via Task Manager).", name, enable ? "ENABLED" : "DISABLED"));
+                }
+                catch (Exception ex) { return ActionRes(false, ts, 0, "Failed to update StartupApproved: " + ex.Message); }
+            }
+
+            if (kind == "launch_uninstaller")
+            {
+                string appName = Convert.ToString(act.ContainsKey("name") ? act["name"] : "");
+                string appType = Convert.ToString(act.ContainsKey("appType") ? act["appType"] : "WIN32");
+                string pkgFull = Convert.ToString(act.ContainsKey("uninstall") ? act["uninstall"] : "");
+
+                if (appType == "STORE")
+                {
+                    if (string.IsNullOrWhiteSpace(pkgFull) || !Regex.IsMatch(pkgFull, "^[A-Za-z0-9._\\-~]+$"))
+                        return ActionRes(false, ts, 0, "Invalid Store package name.");
+                    string esc = pkgFull.Replace("'", "''");
+                    int rc;
+                    string outp = RunCmd("powershell.exe", "-NoProfile -ExecutionPolicy Bypass -Command \"Remove-AppxPackage -Package '" + esc + "' -ErrorAction Stop; 'Removed Store app: " + esc + "'\"", 45000, out rc);
+                    return ActionRes(rc == 0, ts, 0, rc == 0 ? ("Uninstalled Store app: " + appName) : ("Uninstall failed: " + outp));
+                }
+
+                var apps = QueryInstalledAppsNative();
+                var match = apps.FirstOrDefault(a => string.Equals(Convert.ToString(a["name"]), appName, StringComparison.OrdinalIgnoreCase));
+                if (match == null) return ActionRes(false, ts, 0, "Installed app not found: " + appName);
+                string cmd = Convert.ToString(match["uninstall"] ?? "").Trim();
+                if (string.IsNullOrEmpty(cmd)) return ActionRes(false, ts, 0, "No official uninstaller registered for " + appName);
+                try
+                {
+                    Process.Start(new ProcessStartInfo { FileName = "cmd.exe", Arguments = "/c " + cmd, UseShellExecute = true, WindowStyle = ProcessWindowStyle.Hidden });
+                    return ActionRes(true, ts, 0, "Launched official uninstaller for: " + appName);
+                }
+                catch (Exception ex) { return ActionRes(false, ts, 0, "Could not launch uninstaller: " + ex.Message); }
+            }
+
+            if (kind == "open_tool")
+            {
+                string tool = Convert.ToString(act.ContainsKey("tool") ? act["tool"] : "");
+                try
+                {
+                    if (tool == "disk_cleanup") { Process.Start("cleanmgr.exe", "/d " + (Environment.GetEnvironmentVariable("SystemDrive") ?? "C:")); return ActionRes(true, ts, 0, "Launched Windows Disk Cleanup."); }
+                    if (tool == "installed_apps") { Process.Start("ms-settings:appsfeatures"); return ActionRes(true, ts, 0, "Opened Installed Apps."); }
+                    if (tool == "startup_apps") { Process.Start("ms-settings:startupapps"); return ActionRes(true, ts, 0, "Opened Startup Apps."); }
+                    if (tool == "task_manager") { Process.Start("taskmgr.exe"); return ActionRes(true, ts, 0, "Opened Task Manager."); }
+                    if (tool == "resmon") { Process.Start("resmon.exe"); return ActionRes(true, ts, 0, "Opened Windows Resource Monitor."); }
+                    if (tool == "open_folder")
+                    {
+                        string path = Convert.ToString(act.ContainsKey("path") ? act["path"] : "");
+                        if (!string.IsNullOrEmpty(path) && (Directory.Exists(path) || File.Exists(path)))
+                        {
+                            string arg = File.Exists(path) ? "/select,\"" + path + "\"" : "\"" + path + "\"";
+                            Process.Start("explorer.exe", arg);
+                            return ActionRes(true, ts, 0, "Opened Explorer at " + path);
+                        }
+                        return ActionRes(false, ts, 0, "Path not found: " + path);
+                    }
+                }
+                catch (Exception ex) { return ActionRes(false, ts, 0, ex.Message); }
+            }
+
+            if (kind == "clean_cache")
+            {
+                string cid = Convert.ToString(act.ContainsKey("id") ? act["id"] : "");
+                var cfg = CacheCatalog.FirstOrDefault(c => c.Id == cid);
+                if (cfg == null) return ActionRes(false, ts, 0, "Unknown cache id: " + cid);
+                if (cfg.Mode == "empty_dir_kill_spotify")
+                {
+                    foreach (var sp in Process.GetProcessesByName("Spotify")) { try { sp.Kill(); } catch { } }
+                    Thread.Sleep(600);
+                }
+                if (cfg.Mode == "delete_installers_only")
+                {
+                    long freed = 0; int del = 0; int skip = 0;
+                    foreach (string folder in cfg.Paths)
+                    {
+                        if (!Directory.Exists(folder)) continue;
+                        foreach (var f in SafeFiles(new DirectoryInfo(folder)))
+                        {
+                            string ext = f.Extension.ToLowerInvariant();
+                            if (ext == ".exe" || ext == ".msi" || ext == ".msix" || ext == ".msp")
+                                try { long len = f.Length; f.Delete(); freed += len; del++; } catch { skip++; }
+                        }
+                    }
+                    double gb = Math.Round(freed / 1073741824.0, 2);
+                    return ActionRes(true, ts, gb, string.Format("{0}: removed {1} installers, freed {2} GB ({3} skipped).", cfg.Label, del, gb, skip));
+                }
+                long totalFreed = 0; int td = 0; int tsk = 0;
+                foreach (string p in cfg.Paths)
+                {
+                    int d, s;
+                    totalFreed += EmptyDir(p, out d, out s);
+                    td += d; tsk += s;
+                }
+                double fgb = Math.Round(totalFreed / 1073741824.0, 2);
+                return ActionRes(true, ts, fgb, string.Format("{0}: freed {1} GB ({2} removed, {3} locked/skipped).", cfg.Label, fgb, td, tsk));
+            }
+
+            if (kind == "recycle_path")
+            {
+                string target = Convert.ToString(act.ContainsKey("path") ? act["path"] : "");
+                if (IsProtectedPath(target))
+                    return ActionRes(false, ts, 0, "BLOCKED: Protected system or active service path: " + target);
+                try
+                {
+                    long bytes = DirSizeBytes(target, false);
+                    if (Directory.Exists(target)) FileSystem.DeleteDirectory(target, UIOption.OnlyErrorDialogs, RecycleOption.SendToRecycleBin);
+                    else if (File.Exists(target)) FileSystem.DeleteFile(target, UIOption.OnlyErrorDialogs, RecycleOption.SendToRecycleBin);
+                    else return ActionRes(false, ts, 0, "Path not found: " + target);
+                    double gb = Math.Round(bytes / 1073741824.0, 2);
+                    return ActionRes(true, ts, gb, string.Format("Sent to Recycle Bin: {0} (~{1} GB).", target, gb));
+                }
+                catch (Exception ex) { return ActionRes(false, ts, 0, "Recycle failed: " + ex.Message); }
+            }
+
+            if (kind == "move_to_drive")
+            {
+                string src = Convert.ToString(act.ContainsKey("path") ? act["path"] : "");
+                string destDrive = Convert.ToString(act.ContainsKey("drive") ? act["drive"] : "");
+                if (IsProtectedPath(src)) return ActionRes(false, ts, 0, "BLOCKED: Cannot move protected path: " + src);
+                if (!Directory.Exists(src)) return ActionRes(false, ts, 0, "Source folder not found: " + src);
+                if (!Regex.IsMatch(destDrive, "^[A-Za-z]:\\\\?$")) return ActionRes(false, ts, 0, "Invalid target drive.");
+                string root = destDrive.EndsWith("\\") ? destDrive : destDrive + "\\";
+                if (!Directory.Exists(root)) return ActionRes(false, ts, 0, "Target drive not connected: " + root);
+                long srcBytes = DirSizeBytes(src, false);
+                var diDrive = new DriveInfo(root);
+                if (diDrive.AvailableFreeSpace < srcBytes + (2L * 1024 * 1024 * 1024))
+                    return ActionRes(false, ts, 0, "Not enough free space on " + root + " (requires 2 GB safety margin).");
+                string dst = Path.Combine(root, "Diagnostik_Archive", new DirectoryInfo(src).Name);
+                Directory.CreateDirectory(dst);
+                int rc;
+                RunCmd("robocopy.exe", string.Format("\"{0}\" \"{1}\" /E /MOVE /R:1 /W:1 /NFL /NDL /NJH", src, dst), 300000, out rc);
+                bool ok = rc < 8;
+                double gb = ok ? Math.Round(srcBytes / 1073741824.0, 2) : 0;
+                return ActionRes(ok, ts, gb, string.Format("Moved {0} -> {1} (robocopy exit {2}, ~{3} GB).", src, dst, rc, gb));
+            }
+
+            return ActionRes(false, ts, 0, "Unsupported action: " + kind);
+        }
+
+        private static Dictionary<string, object> ActionRes(bool ok, string ts, double freedGB, string msg)
+        {
+            return new Dictionary<string, object> { { "ok", ok }, { "time", ts }, { "freedGB", freedGB }, { "message", msg } };
+        }
+
+        private static Dictionary<string, object> RunAdminBatch(List<Dictionary<string, object>> ops)
+        {
+            string stamp = DateTime.Now.ToString("yyyyMMdd_HHmmss");
+            string scriptPath = Path.Combine(LogDir, "admin_" + stamp + ".ps1");
+            string logPath = Path.Combine(LogDir, "admin_" + stamp + ".log");
+
+            var lines = new List<string>
+            {
+                "$ErrorActionPreference = 'Continue'",
+                "Start-Transcript -Path '" + logPath.Replace("'", "''") + "' -Force | Out-Null",
+                "Write-Output '=== DIAGNOSTIK ADMIN BATCH START ==='"
+            };
+            int valid = 0;
+
+            var protectedSvcs = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+            { "windefend", "mdcoresvc", "wdnissvc", "rpcss", "dcomlaunch", "lsm", "samss", "eventlog" };
+
+            foreach (var op in ops)
+            {
+                string t = Convert.ToString(op.ContainsKey("type") ? op["type"] : "");
+                if (t == "service_set")
+                {
+                    string svc = Convert.ToString(op.ContainsKey("name") ? op["name"] : "");
+                    string mode = Convert.ToString(op.ContainsKey("startMode") ? op["startMode"] : "");
+                    string stateOp = Convert.ToString(op.ContainsKey("stateOp") ? op["stateOp"] : "");
+                    if (string.IsNullOrWhiteSpace(svc) || protectedSvcs.Contains(svc) || !Regex.IsMatch(svc, "^[A-Za-z0-9 ._()-]+$")) continue;
+                    string esc = svc.Replace("'", "''");
+                    if (mode == "Manual" || mode == "Automatic" || mode == "Disabled")
+                    {
+                        lines.Add("Set-Service -Name '" + esc + "' -StartupType " + mode + " -ErrorAction SilentlyContinue; Write-Output '[OK] " + esc + " -> " + mode + "'");
+                        valid++;
+                    }
+                    if (stateOp == "stop") { lines.Add("Stop-Service -Name '" + esc + "' -Force -ErrorAction SilentlyContinue; Write-Output '[OK] Stopped " + esc + "'"); valid++; }
+                    else if (stateOp == "start") { lines.Add("Start-Service -Name '" + esc + "' -ErrorAction SilentlyContinue; Write-Output '[OK] Started " + esc + "'"); valid++; }
+                }
+                else if (t == "task_toggle")
+                {
+                    string tn = Convert.ToString(op.ContainsKey("name") ? op["name"] : "");
+                    bool en = op.ContainsKey("enable") && Convert.ToBoolean(op["enable"]);
+                    if (string.IsNullOrWhiteSpace(tn) || !Regex.IsMatch(tn, "^[A-Za-z0-9 ._(){}-]+$")) continue;
+                    string esc = tn.Replace("'", "''");
+                    string cmd = en ? "Enable-ScheduledTask" : "Disable-ScheduledTask";
+                    lines.Add(cmd + " -TaskName '" + esc + "' -ErrorAction SilentlyContinue | Out-Null; Write-Output '[OK] " + cmd + ": " + esc + "'");
+                    valid++;
+                }
+                else if (t == "hiberfil")
+                {
+                    bool en = op.ContainsKey("enable") && Convert.ToBoolean(op["enable"]);
+                    lines.Add("powercfg /h " + (en ? "on" : "off") + "; Write-Output '[OK] powercfg /h " + (en ? "on" : "off") + "'");
+                    valid++;
+                }
+                else if (t == "admin_cache")
+                {
+                    string cid = Convert.ToString(op.ContainsKey("id") ? op["id"] : "");
+                    if (cid == "iobit_data") { lines.Add("if (Test-Path \"$env:ProgramData\\IObit\") { Remove-Item \"$env:ProgramData\\IObit\" -Recurse -Force -ErrorAction SilentlyContinue; Write-Output '[OK] Removed ProgramData\\IObit' }"); valid++; }
+                    else if (cid == "win_update_cache")
+                    {
+                        lines.Add("Stop-Service wuauserv -Force -ErrorAction SilentlyContinue");
+                        lines.Add("Stop-Service bits -Force -ErrorAction SilentlyContinue");
+                        lines.Add("Remove-Item \"$env:SystemRoot\\SoftwareDistribution\\Download\\*\" -Recurse -Force -ErrorAction SilentlyContinue");
+                        lines.Add("Start-Service wuauserv -ErrorAction SilentlyContinue");
+                        lines.Add("Write-Output '[OK] Cleaned Windows Update Download cache'");
+                        valid++;
+                    }
+                    else if (cid == "win_temp") { lines.Add("Remove-Item \"$env:SystemRoot\\Temp\\*\" -Recurse -Force -ErrorAction SilentlyContinue; Write-Output '[OK] Cleaned Windows\\Temp'"); valid++; }
+                }
+                else if (t == "sys_repair")
+                {
+                    string which = Convert.ToString(op.ContainsKey("which") ? op["which"] : "");
+                    if (which == "dism_check") { lines.Add("Write-Output '--> Running DISM CheckHealth...'; dism /Online /Cleanup-Image /CheckHealth"); valid++; }
+                    else if (which == "sfc_scan") { lines.Add("Write-Output '--> Running System File Checker (sfc /scannow)...'; sfc /scannow"); valid++; }
+                }
+            }
+
+            if (valid == 0) return new Dictionary<string, object> { { "ok", false }, { "message", "No valid admin ops requested." }, { "log", "" } };
+
+            lines.Add("Write-Output '=== DIAGNOSTIK ADMIN BATCH DONE ==='");
+            lines.Add("Stop-Transcript | Out-Null");
+            File.WriteAllLines(scriptPath, lines.ToArray(), Encoding.UTF8);
+
+            try
+            {
+                var psi = new ProcessStartInfo
+                {
+                    FileName = "powershell.exe",
+                    Arguments = "-NoProfile -ExecutionPolicy Bypass -File \"" + scriptPath + "\"",
+                    Verb = "runas",
+                    UseShellExecute = true,
+                    WindowStyle = ProcessWindowStyle.Hidden
+                };
+                using (var p = Process.Start(psi))
+                {
+                    p.WaitForExit(300000);
+                    string logText = File.Exists(logPath) ? File.ReadAllText(logPath, Encoding.UTF8) : "";
+                    return new Dictionary<string, object> {
+                        { "ok", p.ExitCode == 0 },
+                        { "message", string.Format("Executed {0} admin operation(s) via UAC.", valid) },
+                        { "log", logText }
+                    };
+                }
+            }
+            catch (Exception ex)
+            {
+                return new Dictionary<string, object> { { "ok", false }, { "message", "UAC canceled or failed: " + ex.Message }, { "log", "" } };
+            }
+        }
+    }
+}
