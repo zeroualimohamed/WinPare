@@ -1,15 +1,19 @@
-Big visual and usability cleanup in v2.2.0.
+**SysLens v2.2.0** (formerly Diagnostik).
 
-### What changed
-- **Real native Windows & Store app icons:** Added a cached local `/api/icon` endpoint that extracts real `.exe`/`.ico` icons for Win32 apps, running processes, services, and startup entries, plus native PNG logos for Microsoft Store (`AppX`) packages.
-- **Uncluttered 3-card overview:** Cut redundant summary rows and moved the Activity Log into a quiet collapsed bar (auto-expands when you run an action). Free disk space, live RAM/CPU, and actionable issues are now front and center.
-- **Always-on 3s Live Pulse:** Live CPU/RAM monitoring and the rolling sparkline now run automatically on startup via `<15 ms` Win32 calls (clickable in the sidebar if you ever want to pause it).
-- **Direct action shortcuts:** Issues in "Needs Attention" now link straight to fixing the power plan, stopping bloat processes, opening the cache cleaner, or filtering flagged bloat apps.
+Single-file portable Windows 10/11 diagnostic tool, storage explorer, and bloat uninstaller (~165 KB, zero dependencies).
+
+### What's included
+- **Rebranded to SysLens** with a new native Fluent optical-lens icon (`syslens.ico` + sidebar mark).
+- **Real native Windows & Store app icons:** Cached local `/api/icon` endpoint extracts `.exe`/`.ico` icons for Win32 apps, running processes, services, and startup items, plus native PNG logos for Microsoft Store (`AppX`) packages.
+- **Uncluttered 3-card overview:** Big storage donut, always-on 3s live CPU/RAM sparkline (`<15 ms` Win32 calls), direct quick actions in "Needs Attention", and a quiet collapsed Activity Log bar.
+- **Win32 + Store uninstaller & 26+ cache detectors** plus multi-threaded Storage Explorer (`>= 200 MB` big-file hunter + file-type breakdown).
 
 ### Checksum
-- File: `Diagnostik.exe` (`167,424 bytes`, ~163.5 KB)
-- SHA-256: `E46C7CC2C9790910B81DCAACF84489F67977DF59383FA4A861DB2B08A4B9BA43`
+- File: `SysLens.exe` (`168,960 bytes`, ~165 KB)
+- SHA-256: `DB20172E4C8D0CDF1438C62D78C9DAE3AB356961B976C73F40908CE1B662362A`
 
 ```powershell
-(Get-FileHash .\Diagnostik.exe -Algorithm SHA256).Hash
+(Get-FileHash .\SysLens.exe -Algorithm SHA256).Hash
 ```
+
+*Note: the binary is unsigned, so Windows SmartScreen may ask for confirmation on first run (More info -> Run anyway). Full source and `build.bat` are included if you prefer compiling it locally.*

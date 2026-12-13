@@ -1,6 +1,6 @@
-# Diagnostik
+# SysLens
 
-A single-file Windows 10/11 diagnostic tool, storage explorer, and bloat uninstaller packed into one ~164 KB `.exe`.
+A single-file Windows 10/11 diagnostic tool, storage explorer, and bloat uninstaller packed into one ~165 KB `.exe`.
 
 No installer, no Electron, no Python runtime. Double-click it, it sits quietly in your system tray, opens a local page on `127.0.0.1`, and closes completely when you hit Quit.
 
@@ -12,21 +12,21 @@ Normally fixing that means grabbing four or five different tools (a disk analyze
 
 ## Screenshots
 
-Dark mode overview (big storage donut, always-on 3s live CPU/RAM sparkline, actionable issues, and top memory apps with real Windows icons):
+Dark mode overview (storage donut, always-on 3s live CPU/RAM sparkline, actionable issues, and top memory apps with real Windows icons):
 
-![Diagnostik dark mode overview](./docs/screenshots/overview-dark.png)
+![SysLens dark mode overview](./docs/screenshots/overview-dark.png)
 
 Light mode:
 
-![Diagnostik light mode overview](./docs/screenshots/overview-light.png)
+![SysLens light mode overview](./docs/screenshots/overview-light.png)
 
 Win32 and Microsoft Store (`AppX`) uninstaller with real app icons, bloat flags, and duplicate version detection:
 
-![Diagnostik apps and uninstaller](./docs/screenshots/apps-uninstaller.png)
+![SysLens apps and uninstaller](./docs/screenshots/apps-uninstaller.png)
 
 Storage explorer and large-file finder (`>= 200 MB` with file-type breakdown):
 
-![Diagnostik storage explorer](./docs/screenshots/storage-explorer.png)
+![SysLens storage explorer](./docs/screenshots/storage-explorer.png)
 
 ## What it does
 
@@ -49,11 +49,11 @@ A few other guardrails baked into the backend:
 - Binds strictly to `127.0.0.1` with a random per-session token on POST requests. No network calls, no telemetry.
 - Hard-blocks deleting `C:\Windows`, `Program Files`, drive roots, user profile roots, and the install folder of any active third-party Windows service (discovered automatically).
 - Any custom delete from the Storage Explorer goes to the Recycle Bin, not permanent deletion.
-- Admin operations generate a readable PowerShell script in `%TEMP%\DiagnostikLogs\`, ask once via normal Windows UAC, and print the transcript into the collapsible Activity Log at the bottom.
+- Admin operations generate a readable PowerShell script in `%TEMP%\SysLensLogs\`, ask once via normal Windows UAC, and print the transcript into the collapsible Activity Log at the bottom.
 
 ## Running it
 
-Grab `Diagnostik.exe` from the [Releases](https://github.com/zeroualimohamed/diagnostik/releases) page and double-click it.
+Grab `SysLens.exe` from the [Releases](https://github.com/zeroualimohamed/SysLens/releases) page and double-click it.
 
 Windows SmartScreen will probably show "Windows protected your PC" the first time because the binary isn't signed with a paid code-signing certificate. Hit **More info -> Run anyway**, or just compile it yourself in one second below.
 
@@ -62,12 +62,12 @@ Windows SmartScreen will probably show "Windows protected your PC" the first tim
 You don't need Visual Studio or the .NET SDK. It compiles with the `.NET Framework 4.8` compiler (`csc.exe`) that already ships with Windows 10 and 11:
 
 ```bat
-git clone https://github.com/zeroualimohamed/diagnostik.git
-cd diagnostik
+git clone https://github.com/zeroualimohamed/SysLens.git
+cd SysLens
 build.bat
 ```
 
-`build.bat` embeds `index.html` and `diagnostik.ico` straight into `Diagnostik.exe` on your Desktop.
+`build.bat` embeds `index.html` and `syslens.ico` straight into `SysLens.exe` on your Desktop.
 
 ## License
 
