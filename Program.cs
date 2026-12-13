@@ -39,7 +39,7 @@ namespace SysLensApp
 
     static class Program
     {
-        public const string APP_VERSION = "2.2.0";
+        public const string APP_VERSION = "2.2.1";
         private static readonly ConcurrentDictionary<string, string> IconIdToPath = new ConcurrentDictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         private static readonly ConcurrentDictionary<string, byte[]> IconPngCache = new ConcurrentDictionary<string, byte[]>(StringComparer.OrdinalIgnoreCase);
         private static string SessionToken;

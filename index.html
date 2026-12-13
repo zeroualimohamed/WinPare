@@ -560,12 +560,42 @@
       <div id="subCaches">
         <div class="toolbar">
           <div class="btn-row">
-            <button id="btnSelSafe" class="btn sm">Select Safe</button>
-            <button id="btnRunSafeClean" class="btn primary">Clean Selected</button>
-            <button id="btnRunAdminClean" class="btn danger">Admin Caches (UAC)</button>
-            <button id="btnDiskCleanup" class="btn sm">Disk Cleanup</button>
+            <select id="selCacheCat" class="ctrl" style="font-size:12px;padding:5px 9px">
+              <option value="ALL">All Categories</option>
+              <option value="SAFE CACHE">Safe Only</option>
+              <option value="DEV CACHE">Dev Caches (pip/npm/gradle/nuget)</option>
+              <option value="VERIFY FIRST">Verify First</option>
+              <option value="ADMIN">Admin &amp; System</option>
+            </select>
+            <select id="selCacheTier" class="ctrl" style="font-size:12px;padding:5px 9px">
+              <option value="ALL">All Sizes</option>
+              <option value="LARGE">Large (&ge; 1 GB)</option>
+              <option value="MEDIUM">Medium (100 MB - 1 GB)</option>
+              <option value="SMALL">Small (&lt; 100 MB)</option>
+            </select>
+            <select id="selCacheSort" class="ctrl" style="font-size:12px;padding:5px 9px">
+              <option value="SIZE_DESC">Sort: Largest First</option>
+              <option value="SIZE_ASC">Sort: Smallest First</option>
+              <option value="SAFETY">Sort: Safety Tier</option>
+              <option value="NAME">Sort: Name (A-Z)</option>
+            </select>
           </div>
           <div class="reclaim" id="cacheTotalReadout">Measuring...</div>
+        </div>
+        <div class="toolbar" style="padding:9px 14px">
+          <div class="btn-row">
+            <span style="font-size:12px;color:var(--muted);font-weight:600">Quick Select:</span>
+            <button id="btnSelSafe" class="btn sm">Safe</button>
+            <button id="btnSelDev" class="btn sm">Dev</button>
+            <button id="btnSelVerify" class="btn sm">Verify</button>
+            <button id="btnSelBigCaches" class="btn sm">&ge; 1 GB</button>
+            <button id="btnClearCaches" class="btn sm">Clear</button>
+          </div>
+          <div class="btn-row">
+            <button id="btnRunSafeClean" class="btn primary sm">Clean Selected</button>
+            <button id="btnRunAdminClean" class="btn danger sm">Admin Caches (UAC)</button>
+            <button id="btnDiskCleanup" class="btn sm">Disk Cleanup</button>
+          </div>
         </div>
         <div class="table-wrap">
           <table>
@@ -573,7 +603,7 @@
               <tr>
                 <th style="width:36px">Sel</th>
                 <th>Cache Location</th>
-                <th>Safety</th>
+                <th>Category &amp; Tier</th>
                 <th style="text-align:right">Size</th>
                 <th style="width:165px">Actions</th>
               </tr>
@@ -593,7 +623,23 @@
             <button id="btnExploreUp" class="btn sm" disabled>.. Up</button>
           </div>
         </div>
-        <div id="exploreSummary" class="note-text" style="margin-bottom:10px;font-family:var(--mono)">Pick a drive or folder shortcut above to inspect disk usage.</div>
+        <div class="toolbar" style="padding:8px 14px">
+          <div id="exploreSummary" class="note-text" style="margin:0;font-family:var(--mono)">Pick a drive or folder shortcut above to inspect disk usage.</div>
+          <div class="btn-row">
+            <select id="selExpTier" class="ctrl" style="font-size:12px;padding:4px 8px">
+              <option value="ALL">All Sizes</option>
+              <option value="LARGE">&ge; 1 GB</option>
+              <option value="MEDIUM">200 MB - 1 GB</option>
+              <option value="SMALL">&lt; 200 MB</option>
+            </select>
+            <select id="selExpSort" class="ctrl" style="font-size:12px;padding:4px 8px">
+              <option value="SIZE_DESC">Sort: Largest First</option>
+              <option value="SIZE_ASC">Sort: Smallest First</option>
+              <option value="NAME">Sort: Name (A-Z)</option>
+              <option value="DIRS">Sort: Folders First</option>
+            </select>
+          </div>
+        </div>
 
         <div id="typeDiagramCard" class="type-diagram-card" style="display:none">
           <div class="section-title" style="margin-bottom:8px">
@@ -624,13 +670,35 @@
     <section id="viewApps" class="view">
       <div class="toolbar">
         <div class="btn-row">
-          <input id="inpAppFilter" class="ctrl" type="text" placeholder="Search apps..." style="min-width:210px" />
-          <select id="selAppFilter" class="ctrl">
+          <input id="inpAppFilter" class="ctrl" type="text" placeholder="Search apps..." style="min-width:190px" />
+          <select id="selAppFilter" class="ctrl" style="font-size:12px;padding:6px 9px">
             <option value="ALL">All Apps (Win32 + Store)</option>
             <option value="BLOAT">Bloat / PUP only</option>
             <option value="STORE">Microsoft Store only</option>
+            <option value="WIN32">Win32 Desktop only</option>
             <option value="DUPLICATE">Duplicate Versions only</option>
           </select>
+          <select id="selAppTier" class="ctrl" style="font-size:12px;padding:6px 9px">
+            <option value="ALL">All Sizes</option>
+            <option value="HUGE">Huge (&ge; 1 GB)</option>
+            <option value="MED">Medium (100 MB - 1 GB)</option>
+            <option value="SMALL">Small / Unknown (&lt; 100 MB)</option>
+          </select>
+          <select id="selAppSort" class="ctrl" style="font-size:12px;padding:6px 9px">
+            <option value="BLOAT_SIZE">Sort: Bloat + Size</option>
+            <option value="SIZE_DESC">Sort: Largest First</option>
+            <option value="SIZE_ASC">Sort: Smallest First</option>
+            <option value="NAME">Sort: Name (A-Z)</option>
+          </select>
+        </div>
+      </div>
+      <div class="toolbar" style="padding:9px 14px">
+        <div class="btn-row">
+          <span style="font-size:12px;color:var(--muted);font-weight:600">Quick Select:</span>
+          <button id="btnSelAppBloat" class="btn sm">Bloat</button>
+          <button id="btnSelAppStoreBloat" class="btn sm">Store Bloat</button>
+          <button id="btnSelAppDup" class="btn sm">Duplicates</button>
+          <button id="btnClearApps" class="btn sm">Clear</button>
         </div>
         <div class="btn-row">
           <button id="btnUninstallSelected" class="btn danger sm">Uninstall Selected</button>
@@ -665,6 +733,12 @@
             <option value="USER APP">User Apps</option>
             <option value="ESSENTIAL">System</option>
           </select>
+          <select id="selProcSort" class="ctrl">
+            <option value="PRIV_DESC">Sort: Committed RAM</option>
+            <option value="RAM_DESC">Sort: Working Set RAM</option>
+            <option value="CPU_DESC">Sort: CPU Time</option>
+            <option value="NAME">Sort: Name (A-Z)</option>
+          </select>
         </div>
         <button id="btnKillAllBloat" class="btn danger sm">Stop All Bloat</button>
       </div>
@@ -690,8 +764,15 @@
       <div class="toolbar">
         <div class="btn-row">
           <input id="inpSvcFilter" class="ctrl" type="text" placeholder="Filter services..." />
+          <select id="selSvcSort" class="ctrl" style="font-size:12px;padding:6px 9px">
+            <option value="RUNNING">Sort: Running First</option>
+            <option value="AUTO">Sort: Auto-Start First</option>
+            <option value="CAT">Sort: Category</option>
+            <option value="NAME">Sort: Name (A-Z)</option>
+          </select>
           <button id="btnPresetSvcDev" class="btn sm">Select DB / Dev</button>
           <button id="btnPresetSvcBloat" class="btn sm">Select Bloat</button>
+          <button id="btnPresetSvcAuto" class="btn sm">Select Auto</button>
           <button id="btnClearSvc" class="btn sm">Clear</button>
         </div>
         <div class="btn-row">
@@ -790,6 +871,8 @@
 <script>
 const TOKEN = "__SYSLENS_TOKEN__";
 let scanData = null;
+let lastExploreData = null;
+let lastExploreMode = "folders";
 let currentExploreParent = "";
 let pulseTimer = null;
 let pulseActive = true;
@@ -1125,6 +1208,12 @@ function renderScan(d) {
   bindDynamicHandlers();
 }
 
+function sizeTierTag(mb) {
+  if (mb >= 1024) return `<span class="badge danger">LARGE</span>`;
+  if (mb >= 100) return `<span class="badge warn">MED</span>`;
+  return `<span class="badge muted">SMALL</span>`;
+}
+
 function renderCaches(list, loading = false) {
   if (loading && !list.length) {
     $("cacheRows").innerHTML = `<tr><td colspan="5">Measuring 26+ cache locations in parallel...</td></tr>`;
@@ -1133,7 +1222,8 @@ function renderCaches(list, loading = false) {
     $("btnJumpClean").textContent = "Measuring caches...";
     return;
   }
-  const totalReclaim = list.reduce((acc, c) => acc + (c.sizeGB || 0), 0);
+  const fullList = list || (scanData && scanData.caches) || [];
+  const totalReclaim = fullList.reduce((acc, c) => acc + (c.sizeGB || 0), 0);
   $("badgeCaches").textContent = `${totalReclaim.toFixed(1)}G`;
   $("btnJumpClean").textContent = `Clean ${totalReclaim.toFixed(1)} GB caches \u2192`;
   if (scanData) {
@@ -1142,26 +1232,50 @@ function renderCaches(list, loading = false) {
     drawStorageDonut(volSys, (scanData.pagefileGB || 0) + (scanData.hiberfilGB || 0), totalReclaim);
   }
 
-  $("cacheRows").innerHTML = list.map((c) => {
+  const cat = $("selCacheCat").value;
+  const tier = $("selCacheTier").value;
+  const sort = $("selCacheSort").value;
+  const safetyOrder = { "SAFE CACHE": 1, "DEV CACHE": 2, "VERIFY FIRST": 3, "ADMIN / UAC": 4, "DISK CLEANUP": 5 };
+
+  let rows = fullList.filter((c) => {
+    if (cat === "ADMIN") { if (!c.admin && c.mode !== "disk_cleanup_only") return false; }
+    else if (cat !== "ALL" && c.safety !== cat) return false;
+    const mb = c.sizeMB || (c.sizeGB || 0) * 1024;
+    if (tier === "LARGE" && mb < 1024) return false;
+    if (tier === "MEDIUM" && (mb < 100 || mb >= 1024)) return false;
+    if (tier === "SMALL" && mb >= 100) return false;
+    return true;
+  });
+
+  rows = rows.slice().sort((a, b) => {
+    if (sort === "SIZE_ASC") return (a.sizeBytes || 0) - (b.sizeBytes || 0);
+    if (sort === "SAFETY") return (safetyOrder[a.safety] || 9) - (safetyOrder[b.safety] || 9) || (b.sizeBytes || 0) - (a.sizeBytes || 0);
+    if (sort === "NAME") return (a.label || "").localeCompare(b.label || "");
+    return (b.sizeBytes || 0) - (a.sizeBytes || 0);
+  });
+
+  $("cacheRows").innerHTML = rows.map((c) => {
     const isSafe = c.safety === "SAFE CACHE";
+    const isDev = c.safety === "DEV CACHE";
     const isDisk = c.mode === "disk_cleanup_only";
-    const cls = isSafe ? "ok" : (c.admin ? "danger" : "warn");
+    const cls = isSafe ? "ok" : (isDev ? "accent" : (c.admin ? "danger" : "warn"));
     const checked = isSafe && c.sizeGB >= 0.05 ? "checked" : "";
     const cbDis = isDisk ? "disabled" : "";
     const firstPath = escHtml((c.paths && c.paths[0]) || "");
+    const mb = c.sizeMB || (c.sizeGB || 0) * 1024;
     let actBtn = isDisk
       ? `<button class="btn sm" data-tool="disk_cleanup">Disk Cleanup</button>`
       : (c.admin
         ? `<button class="btn sm danger" data-admin-cache="${escHtml(c.id)}">Clean (UAC)</button>`
         : `<button class="btn sm ${isSafe ? "primary" : ""}" data-clean-cache="${escHtml(c.id)}" data-safety="${escHtml(c.safety)}">Clean</button>`);
     return `<tr>
-      <td><input type="checkbox" class="cache-cb" value="${escHtml(c.id)}" data-gb="${c.sizeGB}" data-admin="${c.admin ? "1" : "0"}" data-safety="${escHtml(c.safety)}" ${checked} ${cbDis} /></td>
+      <td><input type="checkbox" class="cache-cb" value="${escHtml(c.id)}" data-gb="${c.sizeGB}" data-mb="${mb}" data-admin="${c.admin ? "1" : "0"}" data-safety="${escHtml(c.safety)}" ${checked} ${cbDis} /></td>
       <td><div class="app-cell">${renderCategorySvg(cacheIconKind(c.id))}<div><strong>${escHtml(c.label)}</strong><span class="path-code">${escHtml((c.paths || []).join(" ; "))}</span></div></div></td>
-      <td><span class="badge ${cls}">${escHtml(c.safety)}</span></td>
+      <td><div class="btn-row"><span class="badge ${cls}">${escHtml(c.safety)}</span>${sizeTierTag(mb)}</div></td>
       <td class="num-col">${c.sizeGB >= 0.05 ? c.sizeGB.toFixed(2) + " GB" : c.sizeMB.toFixed(0) + " MB"}</td>
       <td><div class="btn-row">${actBtn}<button class="btn sm" data-open-path="${firstPath}">Open</button></div></td>
     </tr>`;
-  }).join("") || `<tr><td colspan="5">No cleanable caches > 1 MB found.</td></tr>`;
+  }).join("") || `<tr><td colspan="5">No caches match this category / size filter.</td></tr>`;
 
   document.querySelectorAll(".cache-cb").forEach((cb) => cb.addEventListener("change", updateCacheReadout));
   updateCacheReadout();
@@ -1172,10 +1286,17 @@ function renderProcesses() {
   if (!scanData) return;
   const q = $("inpProcFilter").value.trim().toLowerCase();
   const cat = $("selProcCat").value;
-  const rows = (scanData.processes || []).filter((p) => {
+  const sort = $("selProcSort").value;
+  let rows = (scanData.processes || []).filter((p) => {
     if (cat !== "ALL" && p.category !== cat) return false;
     if (q && !(p.name || "").toLowerCase().includes(q)) return false;
     return true;
+  });
+  rows = rows.slice().sort((a, b) => {
+    if (sort === "RAM_DESC") return (b.ramMB || 0) - (a.ramMB || 0);
+    if (sort === "CPU_DESC") return (b.cpuSec || 0) - (a.cpuSec || 0);
+    if (sort === "NAME") return (a.name || "").localeCompare(b.name || "");
+    return (b.privateMB || 0) - (a.privateMB || 0);
   });
   $("procRows").innerHTML = rows.map((p) => {
     const cls = p.category === "BLOAT" ? "danger" : (p.category === "ESSENTIAL" ? "muted" : (p.category === "DEV / DB" ? "accent" : "ok"));
@@ -1195,13 +1316,20 @@ function renderProcesses() {
 function renderServices() {
   if (!scanData) return;
   const q = $("inpSvcFilter").value.trim().toLowerCase();
-  const rows = (scanData.services || []).filter((s) => !q || ((s.Name || "") + " " + (s.DisplayName || "") + " " + (s.category || "")).toLowerCase().includes(q));
+  const sort = $("selSvcSort").value;
+  let rows = (scanData.services || []).filter((s) => !q || ((s.Name || "") + " " + (s.DisplayName || "") + " " + (s.category || "")).toLowerCase().includes(q));
+  rows = rows.slice().sort((a, b) => {
+    if (sort === "AUTO") return (b.StartMode === "Auto" ? 1 : 0) - (a.StartMode === "Auto" ? 1 : 0) || (a.DisplayName || "").localeCompare(b.DisplayName || "");
+    if (sort === "CAT") return (a.category || "").localeCompare(b.category || "") || (a.DisplayName || "").localeCompare(b.DisplayName || "");
+    if (sort === "NAME") return (a.DisplayName || "").localeCompare(b.DisplayName || "");
+    return (b.State === "Running" ? 1 : 0) - (a.State === "Running" ? 1 : 0) || (a.DisplayName || "").localeCompare(b.DisplayName || "");
+  });
   $("svcRows").innerHTML = rows.map((s) => {
     const stCls = s.State === "Running" ? (s.category === "BLOAT / OEM" || s.category === "DEV / DB" ? "warn" : "ok") : "muted";
     const mCls = s.StartMode === "Auto" ? "warn" : "ok";
     const gCls = s.category === "BLOAT / OEM" ? "danger" : (s.category === "DEV / DB" ? "accent" : "muted");
     return `<tr>
-      <td><input type="checkbox" class="svc-cb" value="${escHtml(s.Name)}" data-cat="${escHtml(s.category)}" /></td>
+      <td><input type="checkbox" class="svc-cb" value="${escHtml(s.Name)}" data-cat="${escHtml(s.category)}" data-auto="${s.StartMode === "Auto" ? "1" : "0"}" /></td>
       <td><div class="app-cell">${renderIcon(s.iconId, s.DisplayName, "cat-muted")}<div><strong>${escHtml(s.DisplayName)}</strong><span class="path-code">${escHtml(s.Name)}</span></div></div></td>
       <td><span class="badge ${gCls}">${escHtml(s.category)}</span></td>
       <td><span class="badge ${stCls}">${escHtml(s.State)}</span></td>
@@ -1214,29 +1342,43 @@ function renderApps() {
   if (!scanData) return;
   const q = $("inpAppFilter").value.trim().toLowerCase();
   const mode = $("selAppFilter").value;
-  const rows = (scanData.installedApps || []).filter((a) => {
+  const tier = $("selAppTier").value;
+  const sort = $("selAppSort").value;
+  let rows = (scanData.installedApps || []).filter((a) => {
     if (mode === "BLOAT" && !a.isBloat) return false;
     if (mode === "STORE" && a.appType !== "STORE") return false;
+    if (mode === "WIN32" && a.appType === "STORE") return false;
     if (mode === "DUPLICATE" && !a.isDuplicate) return false;
+    const mb = a.sizeMB || 0;
+    if (tier === "HUGE" && mb < 1024) return false;
+    if (tier === "MED" && (mb < 100 || mb >= 1024)) return false;
+    if (tier === "SMALL" && mb >= 100) return false;
     if (q && !((a.name || "") + " " + (a.publisher || "")).toLowerCase().includes(q)) return false;
     return true;
+  });
+  rows = rows.slice().sort((a, b) => {
+    if (sort === "SIZE_DESC") return (b.sizeMB || 0) - (a.sizeMB || 0);
+    if (sort === "SIZE_ASC") return (a.sizeMB || 0) - (b.sizeMB || 0);
+    if (sort === "NAME") return (a.name || "").localeCompare(b.name || "");
+    return (b.isBloat ? 1 : 0) - (a.isBloat ? 1 : 0) || (b.sizeMB || 0) - (a.sizeMB || 0);
   });
   $("appRows").innerHTML = rows.map((a) => {
     const flags = [];
     flags.push(`<span class="badge ${a.appType === "STORE" ? "accent" : "muted"}">${escHtml(a.appType || "WIN32")}</span>`);
     if (a.isBloat) flags.push(`<span class="badge danger">BLOAT</span>`);
     if (a.isDuplicate) flags.push(`<span class="badge warn">DUPLICATE</span>`);
+    if ((a.sizeMB || 0) >= 1024) flags.push(`<span class="badge warn">1GB+</span>`);
     const sz = a.sizeMB >= 1024 ? `${(a.sizeMB / 1024).toFixed(2)} GB` : (a.sizeMB > 0 ? `${a.sizeMB.toFixed(0)} MB` : "--");
     const uninstData = escHtml(a.uninstall || "");
     const fbCls = a.isBloat ? "cat-danger" : (a.appType === "STORE" ? "" : "cat-muted");
     return `<tr>
-      <td><input type="checkbox" class="app-cb" data-name="${escHtml(a.name)}" data-type="${escHtml(a.appType || "WIN32")}" data-uninst="${uninstData}" /></td>
+      <td><input type="checkbox" class="app-cb" data-name="${escHtml(a.name)}" data-type="${escHtml(a.appType || "WIN32")}" data-uninst="${uninstData}" data-bloat="${a.isBloat ? "1" : "0"}" data-dup="${a.isDuplicate ? "1" : "0"}" /></td>
       <td><div class="app-cell">${renderIcon(a.iconId, a.name, fbCls)}<div><strong>${escHtml(a.name)}</strong><span class="path-code">${escHtml(a.publisher || "Unknown")} ${a.version ? "· v" + escHtml(a.version) : ""}</span></div></div></td>
       <td><div class="btn-row">${flags.join("")}</div></td>
       <td class="num-col">${sz}</td>
       <td><button class="btn sm ${a.isBloat ? "danger" : "soft-danger"}" data-uninst-btn="${escHtml(a.name)}" data-uninst-type="${escHtml(a.appType || "WIN32")}" data-uninst-cmd="${uninstData}">Uninstall</button></td>
     </tr>`;
-  }).join("") || `<tr><td colspan="5">No matching apps.</td></tr>`;
+  }).join("") || `<tr><td colspan="5">No matching apps for this filter.</td></tr>`;
 
   document.querySelectorAll("[data-uninst-btn]").forEach((b) => {
     b.onclick = () => {
@@ -1339,6 +1481,74 @@ async function runAdminOps(ops) {
   } catch (e) { banner("Admin batch error: " + e, true); log("ERROR: " + e, true); }
 }
 
+function renderExploreItems() {
+  const d = lastExploreData;
+  if (!d) return;
+  const mode = lastExploreMode;
+  const tier = $("selExpTier").value;
+  const sort = $("selExpSort").value;
+  let items = (d.items || []).filter((it) => {
+    const mb = it.sizeMB || (it.sizeGB || 0) * 1024;
+    if (tier === "LARGE" && mb < 1024) return false;
+    if (tier === "MEDIUM" && (mb < 200 || mb >= 1024)) return false;
+    if (tier === "SMALL" && mb >= 200) return false;
+    return true;
+  });
+  items = items.slice().sort((a, b) => {
+    if (sort === "SIZE_ASC") return (a.sizeBytes || 0) - (b.sizeBytes || 0);
+    if (sort === "NAME") return (a.name || "").localeCompare(b.name || "");
+    if (sort === "DIRS") return (b.type === "DIR" ? 1 : 0) - (a.type === "DIR" ? 1 : 0) || (b.sizeBytes || 0) - (a.sizeBytes || 0);
+    return (b.sizeBytes || 0) - (a.sizeBytes || 0);
+  });
+
+  const maxBytes = Math.max(1, ...items.map((x) => x.sizeBytes || 0));
+  const altDrives = getSecondaryDrives();
+  const moveTarget = altDrives.length ? altDrives[0].drive : null;
+
+  $("exploreRows").innerHTML = items.map((it) => {
+    const pct = Math.max(2, Math.round(((it.sizeBytes || 0) / maxBytes) * 100));
+    const escP = escHtml(it.path);
+    const ico = renderCategorySvg(it.type === "DIR" ? "folder" : "file");
+    const nameHtml = it.type === "DIR"
+      ? `<button class="drill-link" data-drill="${escP}">${escHtml(it.name)}\\</button>`
+      : `<strong>${escHtml(it.name)}</strong>`;
+    const sizeStr = it.sizeGB >= 0.05 ? `${it.sizeGB.toFixed(2)} GB` : `${it.sizeMB.toFixed(1)} MB`;
+    const canMove = moveTarget && it.type === "DIR" && !it.path.toUpperCase().startsWith(moveTarget.toUpperCase());
+    const actionsHtml = it.protected
+      ? `<span class="badge danger">PROTECTED</span> <button class="btn sm" data-open-exp="${escP}">Open</button>`
+      : `<div class="btn-row">
+          <button class="btn sm" data-open-exp="${escP}">Open</button>
+          ${canMove ? `<button class="btn sm primary" data-move-exp="${escP}" data-move-drv="${escHtml(moveTarget)}">Move ${escHtml(moveTarget)}</button>` : ""}
+          <button class="btn sm soft-danger" data-recycle-exp="${escP}">Recycle</button>
+        </div>`;
+    return `<tr>
+      <td><div class="app-cell">${ico}<div>${nameHtml}<span class="path-code">${escP}</span></div></div></td>
+      <td><div class="bar-track" style="margin:0"><div class="bar-fill ${it.sizeGB >= 5 ? "warn" : ""}" style="width:${pct}%"></div></div></td>
+      <td class="num-col">${sizeStr}</td>
+      <td>${actionsHtml}</td>
+    </tr>`;
+  }).join("") || `<tr><td colspan="4">No items match this size filter.</td></tr>`;
+
+  document.querySelectorAll("[data-drill]").forEach((b) => (b.onclick = () => explorePath(b.dataset.drill, "folders")));
+  document.querySelectorAll("[data-open-exp]").forEach((b) => (b.onclick = () => runActions([{ type: "open_tool", tool: "open_folder", path: b.dataset.openExp }])));
+  document.querySelectorAll("[data-move-exp]").forEach((b) => {
+    b.onclick = async () => {
+      const p = b.dataset.moveExp, drv = b.dataset.moveDrv;
+      if (!confirm(`Move "${p}" to ${drv}\\SysLens_Archive?`)) return;
+      await runActions([{ type: "move_to_drive", path: p, drive: drv }]);
+      await explorePath($("inpExplorePath").value, mode);
+    };
+  });
+  document.querySelectorAll("[data-recycle-exp]").forEach((b) => {
+    b.onclick = async () => {
+      const p = b.dataset.recycleExp;
+      if (!confirm(`Send "${p}" to Recycle Bin?`)) return;
+      await runActions([{ type: "recycle_path", path: p }]);
+      await explorePath($("inpExplorePath").value, mode);
+    };
+  });
+}
+
 async function explorePath(target, mode = "folders") {
   if (!target) target = (scanData && scanData.userHome) || "C:\\";
   $("inpExplorePath").value = target;
@@ -1349,6 +1559,8 @@ async function explorePath(target, mode = "folders") {
   try {
     const d = await apiGet(`/api/explore?path=${encodeURIComponent(target)}&mode=${mode}`);
     if (d.error) { $("exploreSummary").textContent = "Error: " + d.error; $("exploreRows").innerHTML = `<tr><td colspan="4">${escHtml(d.error)}</td></tr>`; return; }
+    lastExploreData = d;
+    lastExploreMode = mode;
     currentExploreParent = d.parent || "";
     $("btnExploreUp").disabled = !currentExploreParent;
 
@@ -1361,52 +1573,7 @@ async function explorePath(target, mode = "folders") {
       ? `${d.root} · ${d.totalGB} GB scanned · ${(d.items || []).length} files >= 200 MB`
       : `${d.root} · Top items: ${d.totalGB} GB`;
 
-    const maxBytes = (d.items && d.items[0] && d.items[0].sizeBytes) || 1;
-    const altDrives = getSecondaryDrives();
-    const moveTarget = altDrives.length ? altDrives[0].drive : null;
-
-    $("exploreRows").innerHTML = (d.items || []).map((it) => {
-      const pct = Math.max(2, Math.round((it.sizeBytes / maxBytes) * 100));
-      const escP = escHtml(it.path);
-      const ico = renderCategorySvg(it.type === "DIR" ? "folder" : "file");
-      const nameHtml = it.type === "DIR"
-        ? `<button class="drill-link" data-drill="${escP}">${escHtml(it.name)}\\</button>`
-        : `<strong>${escHtml(it.name)}</strong>`;
-      const sizeStr = it.sizeGB >= 0.05 ? `${it.sizeGB.toFixed(2)} GB` : `${it.sizeMB.toFixed(1)} MB`;
-      const canMove = moveTarget && it.type === "DIR" && !it.path.toUpperCase().startsWith(moveTarget.toUpperCase());
-      const actionsHtml = it.protected
-        ? `<span class="badge danger">PROTECTED</span> <button class="btn sm" data-open-exp="${escP}">Open</button>`
-        : `<div class="btn-row">
-            <button class="btn sm" data-open-exp="${escP}">Open</button>
-            ${canMove ? `<button class="btn sm primary" data-move-exp="${escP}" data-move-drv="${escHtml(moveTarget)}">Move ${escHtml(moveTarget)}</button>` : ""}
-            <button class="btn sm soft-danger" data-recycle-exp="${escP}">Recycle</button>
-          </div>`;
-      return `<tr>
-        <td><div class="app-cell">${ico}<div>${nameHtml}<span class="path-code">${escP}</span></div></div></td>
-        <td><div class="bar-track" style="margin:0"><div class="bar-fill ${it.sizeGB >= 5 ? "warn" : ""}" style="width:${pct}%"></div></div></td>
-        <td class="num-col">${sizeStr}</td>
-        <td>${actionsHtml}</td>
-      </tr>`;
-    }).join("") || `<tr><td colspan="4">No matching items found.</td></tr>`;
-
-    document.querySelectorAll("[data-drill]").forEach((b) => (b.onclick = () => explorePath(b.dataset.drill, "folders")));
-    document.querySelectorAll("[data-open-exp]").forEach((b) => (b.onclick = () => runActions([{ type: "open_tool", tool: "open_folder", path: b.dataset.openExp }])));
-    document.querySelectorAll("[data-move-exp]").forEach((b) => {
-      b.onclick = async () => {
-        const p = b.dataset.moveExp, drv = b.dataset.moveDrv;
-        if (!confirm(`Move "${p}" to ${drv}\\SysLens_Archive?`)) return;
-        await runActions([{ type: "move_to_drive", path: p, drive: drv }]);
-        await explorePath($("inpExplorePath").value, mode);
-      };
-    });
-    document.querySelectorAll("[data-recycle-exp]").forEach((b) => {
-      b.onclick = async () => {
-        const p = b.dataset.recycleExp;
-        if (!confirm(`Send "${p}" to Recycle Bin?`)) return;
-        await runActions([{ type: "recycle_path", path: p }]);
-        await explorePath($("inpExplorePath").value, mode);
-      };
-    });
+    renderExploreItems();
   } catch (e) { $("exploreSummary").textContent = "Scan error: " + e; }
 }
 
@@ -1481,7 +1648,14 @@ $("btnApplyPower").onclick = () => runActions([{ type: "set_power", guid: $("sel
 $("btnEmptyBin").onclick = () => { if (confirm("Empty Windows Recycle Bin?")) runActions([{ type: "empty_recycle_bin" }]); };
 $("btnHiberToggle").onclick = () => runAdminOps([{ type: "hiberfil", enable: !((scanData?.hiberfilGB || 0) > 0) }]);
 
+$("selCacheCat").onchange = () => renderCaches(scanData ? scanData.caches : [], false);
+$("selCacheTier").onchange = () => renderCaches(scanData ? scanData.caches : [], false);
+$("selCacheSort").onchange = () => renderCaches(scanData ? scanData.caches : [], false);
 $("btnSelSafe").onclick = () => { document.querySelectorAll(".cache-cb").forEach((cb) => { if (!cb.disabled) cb.checked = cb.dataset.safety === "SAFE CACHE"; }); updateCacheReadout(); };
+$("btnSelDev").onclick = () => { document.querySelectorAll(".cache-cb").forEach((cb) => { if (!cb.disabled) cb.checked = cb.dataset.safety === "DEV CACHE"; }); updateCacheReadout(); };
+$("btnSelVerify").onclick = () => { document.querySelectorAll(".cache-cb").forEach((cb) => { if (!cb.disabled) cb.checked = cb.dataset.safety === "VERIFY FIRST"; }); updateCacheReadout(); };
+$("btnSelBigCaches").onclick = () => { document.querySelectorAll(".cache-cb").forEach((cb) => { if (!cb.disabled) cb.checked = parseFloat(cb.dataset.mb || "0") >= 1024; }); updateCacheReadout(); };
+$("btnClearCaches").onclick = () => { document.querySelectorAll(".cache-cb").forEach((cb) => { cb.checked = false; }); updateCacheReadout(); };
 $("btnRunSafeClean").onclick = () => {
   const acts = [], verify = [];
   document.querySelectorAll(".cache-cb:checked").forEach((cb) => {
@@ -1501,6 +1675,8 @@ $("btnRunAdminClean").onclick = () => {
 };
 $("btnDiskCleanup").onclick = () => runActions([{ type: "open_tool", tool: "disk_cleanup" }]);
 
+$("selExpTier").onchange = renderExploreItems;
+$("selExpSort").onchange = renderExploreItems;
 $("btnExploreFolders").onclick = () => explorePath($("inpExplorePath").value.trim(), "folders");
 $("btnExploreBig").onclick = () => explorePath($("inpExplorePath").value.trim(), "bigfiles");
 $("btnExploreUp").onclick = () => { if (currentExploreParent) explorePath(currentExploreParent, "folders"); };
@@ -1508,6 +1684,7 @@ $("inpExplorePath").addEventListener("keydown", (e) => { if (e.key === "Enter") 
 
 $("inpProcFilter").oninput = renderProcesses;
 $("selProcCat").onchange = renderProcesses;
+$("selProcSort").onchange = renderProcesses;
 $("btnKillAllBloat").onclick = () => {
   const bloat = (scanData?.processes || []).filter((p) => p.category === "BLOAT" && p.killable).map((p) => ({ type: "kill_process", name: p.name }));
   if (!bloat.length) { banner("No bloat processes running."); return; }
@@ -1515,8 +1692,10 @@ $("btnKillAllBloat").onclick = () => {
 };
 
 $("inpSvcFilter").oninput = renderServices;
+$("selSvcSort").onchange = renderServices;
 $("btnPresetSvcDev").onclick = () => document.querySelectorAll(".svc-cb").forEach((cb) => { if (cb.dataset.cat === "DEV / DB") cb.checked = true; });
 $("btnPresetSvcBloat").onclick = () => document.querySelectorAll(".svc-cb").forEach((cb) => { if (cb.dataset.cat === "BLOAT / OEM") cb.checked = true; });
+$("btnPresetSvcAuto").onclick = () => document.querySelectorAll(".svc-cb").forEach((cb) => { if (cb.dataset.auto === "1") cb.checked = true; });
 $("btnClearSvc").onclick = () => document.querySelectorAll(".svc-cb").forEach((cb) => (cb.checked = false));
 $("btnSvcManualStop").onclick = () => runAdminOps(Array.from(document.querySelectorAll(".svc-cb:checked")).map((cb) => ({ type: "service_set", name: cb.value, startMode: "Manual", stateOp: "stop" })));
 $("btnSvcStart").onclick = () => runAdminOps(Array.from(document.querySelectorAll(".svc-cb:checked")).map((cb) => ({ type: "service_set", name: cb.value, stateOp: "start" })));
@@ -1525,6 +1704,12 @@ $("btnEnableTasks").onclick = () => runAdminOps(Array.from(document.querySelecto
 
 $("inpAppFilter").oninput = renderApps;
 $("selAppFilter").onchange = renderApps;
+$("selAppTier").onchange = renderApps;
+$("selAppSort").onchange = renderApps;
+$("btnSelAppBloat").onclick = () => document.querySelectorAll(".app-cb").forEach((cb) => { cb.checked = cb.dataset.bloat === "1"; });
+$("btnSelAppStoreBloat").onclick = () => document.querySelectorAll(".app-cb").forEach((cb) => { cb.checked = cb.dataset.bloat === "1" && cb.dataset.type === "STORE"; });
+$("btnSelAppDup").onclick = () => document.querySelectorAll(".app-cb").forEach((cb) => { cb.checked = cb.dataset.dup === "1"; });
+$("btnClearApps").onclick = () => document.querySelectorAll(".app-cb").forEach((cb) => { cb.checked = false; });
 $("btnUninstallSelected").onclick = () => {
   const checked = Array.from(document.querySelectorAll(".app-cb:checked"));
   if (!checked.length) { banner("Select one or more apps first.", true); return; }
