@@ -350,6 +350,50 @@
   td { padding: 11px 14px; border-bottom: 1px solid var(--border); vertical-align: middle; }
   tr:last-child td { border-bottom: none; }
   tbody tr:hover { background: var(--surface-subtle); }
+  tbody tr.clickable { cursor: pointer; }
+  th.sortable { cursor: pointer; user-select: none; transition: color 0.12s ease, background 0.12s ease; }
+  th.sortable:hover { color: var(--ink); background: var(--accent-soft); }
+  th.sortable .sort-ind { display: inline-block; margin-left: 5px; font-size: 10px; color: var(--accent); opacity: 0.9; }
+  .mem-row.clickable { cursor: pointer; padding: 6px 8px; margin: 0 -8px; border-radius: var(--radius-md); transition: background 0.12s ease; }
+  .mem-row.clickable:hover { background: var(--surface-subtle); }
+  .hw-footer.clickable { cursor: pointer; transition: border-color 0.14s ease, background 0.14s ease; }
+  .hw-footer.clickable:hover { border-color: var(--accent); background: var(--surface-subtle); }
+
+  /* Windows 11 Slide-Over Detail Inspector */
+  .drawer-backdrop {
+    position: fixed; inset: 0; background: rgba(10, 14, 22, 0.42);
+    backdrop-filter: blur(3px); z-index: 900;
+    opacity: 0; pointer-events: none; transition: opacity 0.18s ease;
+  }
+  .drawer-backdrop.open { opacity: 1; pointer-events: auto; }
+  .detail-drawer {
+    position: fixed; top: 0; right: 0; bottom: 0; width: 440px; max-width: 94vw;
+    background: var(--surface); border-left: 1px solid var(--border-strong);
+    box-shadow: -8px 0 32px rgba(0, 0, 0, 0.22); z-index: 910;
+    transform: translateX(100%); transition: transform 0.22s cubic-bezier(0.2, 0, 0, 1);
+    display: flex; flex-direction: column;
+  }
+  .detail-drawer.open { transform: translateX(0); }
+  .drawer-head {
+    padding: 18px 20px; border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    background: var(--surface-subtle);
+  }
+  .drawer-title-wrap { display: flex; align-items: center; gap: 11px; min-width: 0; }
+  .drawer-title { font-size: 16px; font-weight: 700; word-break: break-word; }
+  .drawer-sub { font-size: 12px; color: var(--muted); }
+  .drawer-body { padding: 18px 20px; overflow-y: auto; flex: 1; display: flex; flex-direction: column; gap: 12px; }
+  .kv-card {
+    background: var(--surface-subtle); border: 1px solid var(--border);
+    border-radius: var(--radius-md); padding: 10px 13px;
+  }
+  .kv-label { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); }
+  .kv-val { font-size: 13px; margin-top: 3px; word-break: break-word; }
+  .kv-val.mono { font-family: var(--mono); font-size: 12px; }
+  .drawer-foot {
+    padding: 14px 20px; border-top: 1px solid var(--border);
+    background: var(--surface-subtle); display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end;
+  }
   .path-code { font-family: var(--mono); font-size: 11.5px; color: var(--muted); word-break: break-all; display: block; margin-top: 2px; }
   .note-text { font-size: 12px; color: var(--muted); margin-top: 2px; }
   .num-col { font-family: var(--mono); font-weight: 600; text-align: right; white-space: nowrap; }
@@ -543,8 +587,8 @@
         </div>
       </div>
 
-      <!-- QUIET DEVICE LINE -->
-      <div class="hw-footer">
+      <!-- QUIET DEVICE LINE (CLICKABLE FOR FULL SYSTEM DETAILS) -->
+      <div class="hw-footer clickable" id="hwFooterCard" title="Click for full hardware, disks, and memory breakdown">
         <span id="sysMeta">Loading hardware profile...</span>
         <span id="sysFilesMeta">...</span>
       </div>
@@ -602,9 +646,9 @@
             <thead>
               <tr>
                 <th style="width:36px">Sel</th>
-                <th>Cache Location</th>
-                <th>Category &amp; Tier</th>
-                <th style="text-align:right">Size</th>
+                <th class="sortable" data-sort-sel="selCacheSort" data-sort-a="NAME" data-sort-b="NAME">Cache Location<span class="sort-ind"></span></th>
+                <th class="sortable" data-sort-sel="selCacheSort" data-sort-a="SAFETY" data-sort-b="SAFETY">Category &amp; Tier<span class="sort-ind"></span></th>
+                <th class="sortable" style="text-align:right" data-sort-sel="selCacheSort" data-sort-a="SIZE_DESC" data-sort-b="SIZE_ASC">Size<span class="sort-ind"></span></th>
                 <th style="width:165px">Actions</th>
               </tr>
             </thead>
@@ -654,9 +698,9 @@
           <table>
             <thead>
               <tr>
-                <th>Item</th>
+                <th class="sortable" data-sort-sel="selExpSort" data-sort-a="NAME" data-sort-b="DIRS">Item<span class="sort-ind"></span></th>
                 <th style="width:150px">Share</th>
-                <th style="text-align:right">Size</th>
+                <th class="sortable" style="text-align:right" data-sort-sel="selExpSort" data-sort-a="SIZE_DESC" data-sort-b="SIZE_ASC">Size<span class="sort-ind"></span></th>
                 <th style="width:230px">Actions</th>
               </tr>
             </thead>
@@ -710,9 +754,9 @@
           <thead>
             <tr>
               <th style="width:36px">Sel</th>
-              <th>Application</th>
-              <th>Flags</th>
-              <th style="text-align:right">Size</th>
+              <th class="sortable" data-sort-sel="selAppSort" data-sort-a="NAME" data-sort-b="NAME">Application<span class="sort-ind"></span></th>
+              <th class="sortable" data-sort-sel="selAppSort" data-sort-a="BLOAT_SIZE" data-sort-b="BLOAT_SIZE">Flags<span class="sort-ind"></span></th>
+              <th class="sortable" style="text-align:right" data-sort-sel="selAppSort" data-sort-a="SIZE_DESC" data-sort-b="SIZE_ASC">Size<span class="sort-ind"></span></th>
               <th style="width:110px">Action</th>
             </tr>
           </thead>
@@ -746,11 +790,11 @@
         <table>
           <thead>
             <tr>
-              <th>Process</th>
+              <th class="sortable" data-sort-sel="selProcSort" data-sort-a="NAME" data-sort-b="NAME">Process<span class="sort-ind"></span></th>
               <th>Category</th>
-              <th style="text-align:right">RAM</th>
-              <th style="text-align:right">Committed</th>
-              <th style="text-align:right">CPU</th>
+              <th class="sortable" style="text-align:right" data-sort-sel="selProcSort" data-sort-a="RAM_DESC" data-sort-b="RAM_DESC">RAM<span class="sort-ind"></span></th>
+              <th class="sortable" style="text-align:right" data-sort-sel="selProcSort" data-sort-a="PRIV_DESC" data-sort-b="PRIV_DESC">Committed<span class="sort-ind"></span></th>
+              <th class="sortable" style="text-align:right" data-sort-sel="selProcSort" data-sort-a="CPU_DESC" data-sort-b="CPU_DESC">CPU<span class="sort-ind"></span></th>
               <th style="width:90px">Action</th>
             </tr>
           </thead>
@@ -785,10 +829,10 @@
           <thead>
             <tr>
               <th style="width:36px">Sel</th>
-              <th>Service</th>
-              <th>Group</th>
-              <th>State</th>
-              <th>Startup</th>
+              <th class="sortable" data-sort-sel="selSvcSort" data-sort-a="NAME" data-sort-b="NAME">Service<span class="sort-ind"></span></th>
+              <th class="sortable" data-sort-sel="selSvcSort" data-sort-a="CAT" data-sort-b="CAT">Group<span class="sort-ind"></span></th>
+              <th class="sortable" data-sort-sel="selSvcSort" data-sort-a="RUNNING" data-sort-b="RUNNING">State<span class="sort-ind"></span></th>
+              <th class="sortable" data-sort-sel="selSvcSort" data-sort-a="AUTO" data-sort-b="AUTO">Startup<span class="sort-ind"></span></th>
             </tr>
           </thead>
           <tbody id="svcRows"><tr><td colspan="5">Scanning services...</td></tr></tbody>
@@ -867,6 +911,23 @@
     </div>
   </main>
 </div>
+
+<!-- SLIDE-OVER DETAIL INSPECTOR DRAWER -->
+<div id="detailBackdrop" class="drawer-backdrop"></div>
+<aside id="detailDrawer" class="detail-drawer" aria-hidden="true">
+  <div class="drawer-head">
+    <div class="drawer-title-wrap">
+      <div id="drawerIcon"></div>
+      <div>
+        <div class="drawer-title" id="drawerTitle">Details</div>
+        <div class="drawer-sub" id="drawerSub"></div>
+      </div>
+    </div>
+    <button id="btnCloseDrawer" class="btn sm">Close</button>
+  </div>
+  <div class="drawer-body" id="drawerBody"></div>
+  <div class="drawer-foot" id="drawerFoot"></div>
+</aside>
 
 <script>
 const TOKEN = "__SYSLENS_TOKEN__";
@@ -1133,7 +1194,7 @@ function renderScan(d) {
     };
   });
 
-  // PANEL 2: Top Memory Apps with REAL NATIVE WINDOWS ICONS
+  // PANEL 2: Top Memory Apps with REAL NATIVE WINDOWS ICONS (clickable -> opens Process Inspector)
   const topProcs = (d.processes || []).slice(0, 6);
   const maxPriv = Math.max(100, ...topProcs.map((p) => p.privateMB || p.ramMB || 0));
   $("topMemList").innerHTML = topProcs.map((p) => {
@@ -1141,15 +1202,21 @@ function renderScan(d) {
     const valStr = p.privateMB >= 1024 ? (p.privateMB / 1024).toFixed(1) + " GB" : Math.round(p.privateMB) + " MB";
     const fillCls = p.category === "BLOAT" ? "warn" : (p.category === "DEV / DB" ? "dev" : "");
     const fbCls = p.category === "BLOAT" ? "cat-danger" : (p.category === "DEV / DB" ? "" : "cat-muted");
-    return `<div class="mem-row">
+    return `<div class="mem-row clickable" data-inspect-proc="${escHtml(p.name)}" title="Click for process details">
       <div class="app-cell">
         ${renderIcon(p.iconId, p.name, fbCls)}
-        <span class="mem-name" title="${escHtml(p.name)}">${escHtml(p.name)}</span>
+        <span class="mem-name">${escHtml(p.name)}</span>
       </div>
       <div class="bar-track"><div class="bar-fill ${fillCls}" style="width:${pct}%"></div></div>
       <div class="mem-val">${valStr}</div>
     </div>`;
   }).join("");
+  $("topMemList").querySelectorAll("[data-inspect-proc]").forEach((el) => {
+    el.onclick = () => {
+      const p = (scanData?.processes || []).find((x) => x.name === el.dataset.inspectProc);
+      if (p) inspectProcess(p);
+    };
+  });
 
   // Quiet Hardware Footer
   const gpuStr = (d.gpus || []).slice(0, 2).join(" + ");
@@ -1191,12 +1258,12 @@ function renderScan(d) {
     </tr>`;
   }).join("") || `<tr><td colspan="3">No third-party tasks found.</td></tr>`;
 
-  // Startup with REAL icons
-  $("startupRows").innerHTML = (d.startup || []).map((st) => {
+  // Startup with REAL icons (clickable -> Startup Inspector)
+  $("startupRows").innerHTML = (d.startup || []).map((st, idx) => {
     const toggleBtn = st.toggleable
       ? `<button class="btn sm ${st.enabled ? "soft-danger" : "primary"}" data-toggle-st="${escHtml(st.name)}" data-st-en="${st.enabled ? "0" : "1"}">${st.enabled ? "Disable" : "Enable"}</button>`
       : `<button class="btn sm" data-tool="startup_apps">Win UI</button>`;
-    return `<tr>
+    return `<tr class="clickable" data-st-idx="${idx}">
       <td><div class="app-cell">${renderIcon(st.iconId, st.name, "cat-muted")}<strong>${escHtml(st.name)}</strong></div></td>
       <td><span class="badge muted">${escHtml(st.scope)}</span></td>
       <td><span class="badge ${st.enabled ? "warn" : "ok"}">${st.enabled ? "ENABLED" : "DISABLED"}</span></td>
@@ -1205,6 +1272,15 @@ function renderScan(d) {
     </tr>`;
   }).join("") || `<tr><td colspan="5">No startup entries found.</td></tr>`;
 
+  $("startupRows").querySelectorAll("tr[data-st-idx]").forEach((tr) => {
+    tr.onclick = (e) => {
+      if (e.target.closest("button,input,select")) return;
+      const st = (scanData?.startup || [])[Number(tr.dataset.stIdx)];
+      if (st) inspectStartup(st);
+    };
+  });
+
+  syncSortArrows();
   bindDynamicHandlers();
 }
 
@@ -1268,7 +1344,7 @@ function renderCaches(list, loading = false) {
       : (c.admin
         ? `<button class="btn sm danger" data-admin-cache="${escHtml(c.id)}">Clean (UAC)</button>`
         : `<button class="btn sm ${isSafe ? "primary" : ""}" data-clean-cache="${escHtml(c.id)}" data-safety="${escHtml(c.safety)}">Clean</button>`);
-    return `<tr>
+    return `<tr class="clickable" data-cache-id="${escHtml(c.id)}">
       <td><input type="checkbox" class="cache-cb" value="${escHtml(c.id)}" data-gb="${c.sizeGB}" data-mb="${mb}" data-admin="${c.admin ? "1" : "0"}" data-safety="${escHtml(c.safety)}" ${checked} ${cbDis} /></td>
       <td><div class="app-cell">${renderCategorySvg(cacheIconKind(c.id))}<div><strong>${escHtml(c.label)}</strong><span class="path-code">${escHtml((c.paths || []).join(" ; "))}</span></div></div></td>
       <td><div class="btn-row"><span class="badge ${cls}">${escHtml(c.safety)}</span>${sizeTierTag(mb)}</div></td>
@@ -1277,8 +1353,16 @@ function renderCaches(list, loading = false) {
     </tr>`;
   }).join("") || `<tr><td colspan="5">No caches match this category / size filter.</td></tr>`;
 
+  $("cacheRows").querySelectorAll("tr[data-cache-id]").forEach((tr) => {
+    tr.onclick = (e) => {
+      if (e.target.closest("button,input,select")) return;
+      const c = fullList.find((x) => x.id === tr.dataset.cacheId);
+      if (c) inspectCache(c);
+    };
+  });
   document.querySelectorAll(".cache-cb").forEach((cb) => cb.addEventListener("change", updateCacheReadout));
   updateCacheReadout();
+  syncSortArrows();
   bindDynamicHandlers();
 }
 
@@ -1301,7 +1385,7 @@ function renderProcesses() {
   $("procRows").innerHTML = rows.map((p) => {
     const cls = p.category === "BLOAT" ? "danger" : (p.category === "ESSENTIAL" ? "muted" : (p.category === "DEV / DB" ? "accent" : "ok"));
     const fbCls = p.category === "BLOAT" ? "cat-danger" : "cat-muted";
-    return `<tr>
+    return `<tr class="clickable" data-proc-name="${escHtml(p.name)}">
       <td><div class="app-cell">${renderIcon(p.iconId, p.name, fbCls)}<div><strong>${escHtml(p.name)}</strong> <span class="note-text">(${p.count})</span></div></div></td>
       <td><span class="badge ${cls}">${escHtml(p.category)}</span></td>
       <td class="num-col">${p.ramMB} MB</td>
@@ -1310,7 +1394,15 @@ function renderProcesses() {
       <td>${p.killable ? `<button class="btn sm ${p.category === "BLOAT" ? "danger" : ""}" data-kill="${escHtml(p.name)}">Stop</button>` : `<span class="badge muted">System</span>`}</td>
     </tr>`;
   }).join("") || `<tr><td colspan="6">No matching processes.</td></tr>`;
+  $("procRows").querySelectorAll("tr[data-proc-name]").forEach((tr) => {
+    tr.onclick = (e) => {
+      if (e.target.closest("button,input,select")) return;
+      const p = rows.find((x) => x.name === tr.dataset.procName);
+      if (p) inspectProcess(p);
+    };
+  });
   document.querySelectorAll("[data-kill]").forEach((btn) => { btn.onclick = () => runActions([{ type: "kill_process", name: btn.dataset.kill }]); });
+  syncSortArrows();
 }
 
 function renderServices() {
@@ -1328,7 +1420,7 @@ function renderServices() {
     const stCls = s.State === "Running" ? (s.category === "BLOAT / OEM" || s.category === "DEV / DB" ? "warn" : "ok") : "muted";
     const mCls = s.StartMode === "Auto" ? "warn" : "ok";
     const gCls = s.category === "BLOAT / OEM" ? "danger" : (s.category === "DEV / DB" ? "accent" : "muted");
-    return `<tr>
+    return `<tr class="clickable" data-svc-name="${escHtml(s.Name)}">
       <td><input type="checkbox" class="svc-cb" value="${escHtml(s.Name)}" data-cat="${escHtml(s.category)}" data-auto="${s.StartMode === "Auto" ? "1" : "0"}" /></td>
       <td><div class="app-cell">${renderIcon(s.iconId, s.DisplayName, "cat-muted")}<div><strong>${escHtml(s.DisplayName)}</strong><span class="path-code">${escHtml(s.Name)}</span></div></div></td>
       <td><span class="badge ${gCls}">${escHtml(s.category)}</span></td>
@@ -1336,6 +1428,14 @@ function renderServices() {
       <td><span class="badge ${mCls}">${escHtml(s.StartMode)}</span></td>
     </tr>`;
   }).join("") || `<tr><td colspan="5">No matching services.</td></tr>`;
+  $("svcRows").querySelectorAll("tr[data-svc-name]").forEach((tr) => {
+    tr.onclick = (e) => {
+      if (e.target.closest("button,input,select")) return;
+      const s = rows.find((x) => x.Name === tr.dataset.svcName);
+      if (s) inspectService(s);
+    };
+  });
+  syncSortArrows();
 }
 
 function renderApps() {
@@ -1371,7 +1471,7 @@ function renderApps() {
     const sz = a.sizeMB >= 1024 ? `${(a.sizeMB / 1024).toFixed(2)} GB` : (a.sizeMB > 0 ? `${a.sizeMB.toFixed(0)} MB` : "--");
     const uninstData = escHtml(a.uninstall || "");
     const fbCls = a.isBloat ? "cat-danger" : (a.appType === "STORE" ? "" : "cat-muted");
-    return `<tr>
+    return `<tr class="clickable" data-app-idx="${rows.indexOf(a)}">
       <td><input type="checkbox" class="app-cb" data-name="${escHtml(a.name)}" data-type="${escHtml(a.appType || "WIN32")}" data-uninst="${uninstData}" data-bloat="${a.isBloat ? "1" : "0"}" data-dup="${a.isDuplicate ? "1" : "0"}" /></td>
       <td><div class="app-cell">${renderIcon(a.iconId, a.name, fbCls)}<div><strong>${escHtml(a.name)}</strong><span class="path-code">${escHtml(a.publisher || "Unknown")} ${a.version ? "· v" + escHtml(a.version) : ""}</span></div></div></td>
       <td><div class="btn-row">${flags.join("")}</div></td>
@@ -1380,6 +1480,13 @@ function renderApps() {
     </tr>`;
   }).join("") || `<tr><td colspan="5">No matching apps for this filter.</td></tr>`;
 
+  $("appRows").querySelectorAll("tr[data-app-idx]").forEach((tr) => {
+    tr.onclick = (e) => {
+      if (e.target.closest("button,input,select")) return;
+      const a = rows[Number(tr.dataset.appIdx)];
+      if (a) inspectApp(a);
+    };
+  });
   document.querySelectorAll("[data-uninst-btn]").forEach((b) => {
     b.onclick = () => {
       const n = b.dataset.uninstBtn, t = b.dataset.uninstType, u = b.dataset.uninstCmd;
@@ -1387,6 +1494,7 @@ function renderApps() {
       runActions([{ type: "launch_uninstaller", name: n, appType: t, uninstall: u }]);
     };
   });
+  syncSortArrows();
 }
 
 function bindDynamicHandlers() {
@@ -1547,6 +1655,7 @@ function renderExploreItems() {
       await explorePath($("inpExplorePath").value, mode);
     };
   });
+  syncSortArrows();
 }
 
 async function explorePath(target, mode = "folders") {
@@ -1715,6 +1824,155 @@ $("btnUninstallSelected").onclick = () => {
   if (!checked.length) { banner("Select one or more apps first.", true); return; }
   if (!confirm(`Uninstall ${checked.length} selected application(s)?`)) return;
   runActions(checked.map((cb) => ({ type: "launch_uninstaller", name: cb.dataset.name, appType: cb.dataset.type, uninstall: cb.dataset.uninst })));
+};
+
+// === EXPLORER-STYLE CLICKABLE COLUMN SORTING ===
+function syncSortArrows() {
+  document.querySelectorAll("th.sortable").forEach((th) => {
+    const sel = $(th.dataset.sortSel);
+    const ind = th.querySelector(".sort-ind");
+    if (!sel || !ind) return;
+    const val = sel.value;
+    if (val === th.dataset.sortA) ind.textContent = val.endsWith("_ASC") ? "\u25B2" : "\u25BC";
+    else if (val === th.dataset.sortB && th.dataset.sortB !== th.dataset.sortA) ind.textContent = val.endsWith("_ASC") ? "\u25B2" : "\u25BC";
+    else ind.textContent = "";
+  });
+}
+
+document.querySelectorAll("th.sortable").forEach((th) => {
+  th.addEventListener("click", () => {
+    const sel = $(th.dataset.sortSel);
+    if (!sel) return;
+    const a = th.dataset.sortA, b = th.dataset.sortB;
+    sel.value = (sel.value === a && b && b !== a) ? b : a;
+    sel.dispatchEvent(new Event("change"));
+    syncSortArrows();
+  });
+});
+
+// === SLIDE-OVER DETAIL INSPECTOR DRAWER ===
+function openInspector(title, sub, iconHtml, fields, footerHtml) {
+  $("drawerTitle").textContent = title || "Details";
+  $("drawerSub").textContent = sub || "";
+  $("drawerIcon").innerHTML = iconHtml || "";
+  $("drawerBody").innerHTML = (fields || []).map((f) => `
+    <div class="kv-card">
+      <div class="kv-label">${escHtml(f.label)}</div>
+      <div class="kv-val ${f.mono ? "mono" : ""}">${f.html ? f.html : escHtml(f.value)}</div>
+    </div>`).join("");
+  $("drawerFoot").innerHTML = footerHtml || "";
+  $("detailBackdrop").classList.add("open");
+  $("detailDrawer").classList.add("open");
+  $("detailDrawer").setAttribute("aria-hidden", "false");
+}
+
+function closeInspector() {
+  $("detailBackdrop").classList.remove("open");
+  $("detailDrawer").classList.remove("open");
+  $("detailDrawer").setAttribute("aria-hidden", "true");
+}
+
+$("btnCloseDrawer").onclick = closeInspector;
+$("detailBackdrop").onclick = closeInspector;
+document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeInspector(); });
+
+function inspectCache(c) {
+  const firstPath = escHtml((c.paths && c.paths[0]) || "");
+  const mb = c.sizeMB || (c.sizeGB || 0) * 1024;
+  const foot = (c.mode === "disk_cleanup_only"
+    ? `<button class="btn primary sm" id="drActClean">Open Disk Cleanup</button>`
+    : (c.admin
+      ? `<button class="btn danger sm" id="drActClean">Clean via UAC</button>`
+      : `<button class="btn primary sm" id="drActClean">Clean Now</button>`))
+    + `<button class="btn sm" id="drActOpen">Open in Explorer</button>`;
+  openInspector(c.label, `${c.safety} · ${c.sizeGB >= 0.05 ? c.sizeGB.toFixed(2) + " GB" : mb.toFixed(0) + " MB"}`, renderCategorySvg(cacheIconKind(c.id)), [
+    { label: "What This Is", value: c.note || "Application cache files." },
+    { label: "Safety & Size Tier", html: `<span class="badge ${c.safety === "SAFE CACHE" ? "ok" : "warn"}">${escHtml(c.safety)}</span> ${sizeTierTag(mb)}` },
+    { label: "Exact Paths on Disk", value: (c.paths || []).join("\n"), mono: true },
+    { label: "Measured Size", value: `${c.sizeGB} GB (${mb.toFixed(1)} MB)`, mono: true },
+  ], foot);
+  $("drActOpen").onclick = () => runActions([{ type: "open_tool", tool: "open_folder", path: (c.paths && c.paths[0]) || "" }]);
+  $("drActClean").onclick = () => {
+    closeInspector();
+    if (c.mode === "disk_cleanup_only") runActions([{ type: "open_tool", tool: "disk_cleanup" }]);
+    else if (c.admin) runAdminOps([{ type: "admin_cache", id: c.id }]);
+    else {
+      if (c.safety === "VERIFY FIRST" && !confirm(`Confirm cleaning "${c.label}"?`)) return;
+      runActions([{ type: "clean_cache", id: c.id }]);
+    }
+  };
+}
+
+function inspectApp(a) {
+  const sz = a.sizeMB >= 1024 ? `${(a.sizeMB / 1024).toFixed(2)} GB` : (a.sizeMB > 0 ? `${a.sizeMB.toFixed(0)} MB` : "Not reported by Windows");
+  const statusNotes = [];
+  if (a.isBloat) statusNotes.push("Flagged as common bloatware / PUP.");
+  if (a.isDuplicate) statusNotes.push("Multiple versions of this app name are installed.");
+  if (!statusNotes.length) statusNotes.push("Standard installed application.");
+  openInspector(a.name, `${a.appType || "WIN32"} · ${a.publisher || "Unknown publisher"}`, renderIcon(a.iconId, a.name, a.isBloat ? "cat-danger" : "cat-muted"), [
+    { label: "Publisher & Version", value: `${a.publisher || "Unknown"} ${a.version ? "(v" + a.version + ")" : ""}` },
+    { label: "Estimated Size", value: sz, mono: true },
+    { label: "Diagnostic Notes", value: statusNotes.join(" ") },
+    { label: a.appType === "STORE" ? "Store Package Full Name" : "Registered Uninstall Command", value: a.uninstall || "N/A", mono: true },
+  ], `<button class="btn danger sm" id="drUninst">Uninstall App</button>`);
+  $("drUninst").onclick = () => {
+    if (!confirm(`Uninstall "${a.name}"?`)) return;
+    closeInspector();
+    runActions([{ type: "launch_uninstaller", name: a.name, appType: a.appType || "WIN32", uninstall: a.uninstall || "" }]);
+  };
+}
+
+function inspectProcess(p) {
+  const foot = p.killable ? `<button class="btn danger sm" id="drKill">Stop Process (${p.count})</button>` : `<span class="badge muted">Protected System Process</span>`;
+  openInspector(p.name, `${p.category} · ${p.count} running instance(s)`, renderIcon(p.iconId, p.name, p.category === "BLOAT" ? "cat-danger" : "cat-muted"), [
+    { label: "Working Set RAM (Active)", value: `${p.ramMB} MB`, mono: true },
+    { label: "Committed Private Memory", value: `${p.privateMB} MB`, mono: true },
+    { label: "Cumulative CPU Time", value: `${p.cpuSec} seconds`, mono: true },
+    { label: "Classification", value: p.category === "BLOAT" ? "Flagged background bloat process. Safe to stop when unused." : (p.category === "DEV / DB" ? "Developer tool or database server." : (p.category === "ESSENTIAL" ? "Core Windows or driver process. Protected from termination." : "Regular user application.")) },
+  ], foot);
+  if (p.killable) {
+    $("drKill").onclick = () => { closeInspector(); runActions([{ type: "kill_process", name: p.name }]); };
+  }
+}
+
+function inspectService(s) {
+  openInspector(s.DisplayName, `${s.Name} · ${s.category}`, renderIcon(s.iconId, s.DisplayName, "cat-muted"), [
+    { label: "Current State & Startup", value: `State: ${s.State} | Startup Mode: ${s.StartMode}`, mono: true },
+    { label: "Service Executable Path", value: s.PathName || "N/A", mono: true },
+    { label: "Recommendation", value: s.category === "DEV / DB" ? "Set to Manual & Stop when you are not actively coding with this server to free RAM and shrink pagefile.sys." : (s.category === "BLOAT / OEM" ? "OEM or optional background service. Usually safe to set to Manual." : "Third-party service.") },
+  ], `<button class="btn danger sm" id="drSvcStop">Manual &amp; Stop (UAC)</button><button class="btn primary sm" id="drSvcStart">Start (UAC)</button>`);
+  $("drSvcStop").onclick = () => { closeInspector(); runAdminOps([{ type: "service_set", name: s.Name, startMode: "Manual", stateOp: "stop" }]); };
+  $("drSvcStart").onclick = () => { closeInspector(); runAdminOps([{ type: "service_set", name: s.Name, stateOp: "start" }]); };
+}
+
+function inspectStartup(st) {
+  const foot = st.toggleable
+    ? `<button class="btn ${st.enabled ? "danger" : "primary"} sm" id="drStToggle">${st.enabled ? "Disable at Startup" : "Enable at Startup"}</button>`
+    : `<button class="btn sm" id="drStWin">Open Windows Startup Apps</button>`;
+  openInspector(st.name, `Registry ${st.scope} · ${st.enabled ? "ENABLED" : "DISABLED"}`, renderIcon(st.iconId, st.name, "cat-muted"), [
+    { label: "Launch Command", value: st.command || "N/A", mono: true },
+    { label: "How Toggling Works", value: st.toggleable ? "Uses Windows Task Manager's StartupApproved flag (100% reversible, never deletes the Run entry)." : "Machine-wide HKLM entry. Toggle via Windows Startup Apps or Task Manager." },
+  ], foot);
+  if (st.toggleable) {
+    $("drStToggle").onclick = () => { closeInspector(); runActions([{ type: "toggle_startup_hkcu", name: st.name, enable: !st.enabled }]); };
+  } else {
+    $("drStWin").onclick = () => { closeInspector(); runActions([{ type: "open_tool", tool: "startup_apps" }]); };
+  }
+}
+
+$("hwFooterCard").onclick = () => {
+  if (!scanData) return;
+  const d = scanData;
+  const volRows = (d.volumes || []).map((v) => `${v.drive} (${v.driveType}): ${v.freeGB} GB free / ${v.totalGB} GB (${v.freePct}%)`).join("\n");
+  const diskRows = (d.disks || []).map((dk) => `${dk.name} | ${dk.sizeGB} GB | ${dk.media}/${dk.bus} | ${dk.health}`).join("\n");
+  openInspector(d.model || "System Hardware", d.os || "", renderCategorySvg("win"), [
+    { label: "Processor", value: `${d.cpuName} (${d.cpuCores} Cores / ${d.cpuThreads} Threads)` },
+    { label: "Graphics (GPU)", value: (d.gpus || []).join("\n") || "Unknown", mono: true },
+    { label: "Physical Disks", value: diskRows || "N/A", mono: true },
+    { label: "Logical Volumes", value: volRows || "N/A", mono: true },
+    { label: "Memory & System Files", value: `RAM: ${d.ramFreeGB}/${d.ramTotalGB} GB free (${d.ramUsedPct}% used)\nCommit: ${d.commitUsedGB}/${d.commitLimitGB} GB\npagefile.sys: ${d.pagefileGB} GB | hiberfil.sys: ${d.hiberfilGB} GB\nUptime: ${d.uptimeHours} hours`, mono: true },
+  ], `<button class="btn primary sm" id="drExpMd">Export Markdown Report</button>`);
+  $("drExpMd").onclick = () => { closeInspector(); exportReport(); };
 };
 
 // Initial scan + ALWAYS-ON Live Pulse (every 3s)

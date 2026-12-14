@@ -1,13 +1,12 @@
-**SysLens v2.2.1** adds sorting, size-tier filters, and category quick-selectors across all major views.
+**SysLens v2.3.0** adds Windows Explorer-style clickable column sorting and a slide-over Detail Inspector drawer across the app.
 
 ### What's new
-- **Cache Cleaner sorting, size tiers, and category selectors:** Filter by `Safe Only`, `Dev Caches`, `Verify First`, or `Admin & System`, filter by size tier (`>= 1 GB`, `100 MB - 1 GB`, `< 100 MB`), sort by size/safety/name, and 1-click Quick Select (`Safe`, `Dev`, `Verify`, `>= 1 GB`, `Clear`).
-- **Apps & Uninstaller sorting and tiers:** Sort by `Bloat + Size`, `Largest First`, `Smallest First`, or `Name`, filter by size tier (`Huge >= 1 GB`, `Medium`, `Small`) or type (`Win32`, `Store`, `Bloat`, `Duplicate`), and Quick Select `Bloat`, `Store Bloat`, or `Duplicates`.
-- **Storage Explorer, Processes, and Services sorting:** Instant client-side re-sorting and size-tier filtering in Storage Explorer without rescanning disk, plus sort selectors in Processes (Committed RAM / Working Set / CPU / Name) and Services (Running / Auto-Start / Category / Name + `Select Auto`).
+- **Clickable column sorting (`▼` / `▲`):** Click `Size`, `Application`, `Cache Location`, `RAM`, `Committed`, `CPU`, `Service`, `State`, or `Startup` directly in any table header to sort ascending or descending, synced with the toolbar sort selector.
+- **Slide-over Detail Inspector:** Click any cache row, installed app, running process (including Overview's Top Memory Apps), service, startup entry, or the hardware footer bar to inspect full paths, uninstall commands, memory/CPU metrics, and direct actions in a clean Windows 11 slide-over panel (`Esc` or click outside to close).
 
 ### Checksum
-- File: `SysLens.exe` (`180,224 bytes`, ~176 KB)
-- SHA-256: `6BED57C61D7DF17F2A5EA8C9FDB06EA6BA0CEA1A068C91852143B494CABB604C`
+- File: `SysLens.exe` (`196,608 bytes`, ~192 KB)
+- SHA-256: `A9F41428F38016BDFF0727BC3C09879A2CDB0E8FC06FAC2AD12352A97EE6C74C`
 
 ```powershell
 (Get-FileHash .\SysLens.exe -Algorithm SHA256).Hash
