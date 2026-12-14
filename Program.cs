@@ -24,7 +24,7 @@ using System.Windows.Forms;
 using Microsoft.VisualBasic.FileIO;
 using Microsoft.Win32;
 
-namespace SysLensApp
+namespace WinPareApp
 {
     public class CacheDef
     {
@@ -39,7 +39,7 @@ namespace SysLensApp
 
     static class Program
     {
-        public const string APP_VERSION = "2.3.0";
+        public const string APP_VERSION = "2.4.0";
         private static readonly ConcurrentDictionary<string, string> IconIdToPath = new ConcurrentDictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         private static readonly ConcurrentDictionary<string, byte[]> IconPngCache = new ConcurrentDictionary<string, byte[]>(StringComparer.OrdinalIgnoreCase);
         private static string SessionToken;
@@ -50,8 +50,8 @@ namespace SysLensApp
         private static readonly string UserHome = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
         private static readonly string LocalAppData = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
         private static readonly string RoamingAppData = Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData);
-        private static readonly string LogDir = Path.Combine(Path.GetTempPath(), "SysLensLogs");
-        private static readonly string PortFile = Path.Combine(Path.GetTempPath(), "syslens_active.port");
+        private static readonly string LogDir = Path.Combine(Path.GetTempPath(), "WinPareLogs");
+        private static readonly string PortFile = Path.Combine(Path.GetTempPath(), "winpare_active.port");
         private static readonly JavaScriptSerializer Json = new JavaScriptSerializer { MaxJsonLength = 32 * 1024 * 1024 };
 
         private static readonly HashSet<string> ProtectedPaths = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
@@ -100,7 +100,7 @@ namespace SysLensApp
             "mpdefendercorservice", "memory compression", "registry", "fontdrvhost",
             "sihost", "taskhostw", "ctfmon", "runtimebroker", "searchhost",
             "shellexperiencehost", "startmenuexperiencehost", "securityhealthservice",
-            "nvdisplay.container", "nvcontainer", "amdrsserv", "syslens"
+            "nvdisplay.container", "nvcontainer", "amdrsserv", "winpare"
         };
 
         private static readonly string[] BloatProcessHints = new[]
@@ -131,7 +131,7 @@ namespace SysLensApp
             bool noBrowser = args != null && args.Any(a => string.Equals(a, "--no-browser", StringComparison.OrdinalIgnoreCase));
 
             bool createdNew;
-            using (var mutex = new Mutex(true, "Local\\SysLensStandaloneApp_v2", out createdNew))
+            using (var mutex = new Mutex(true, "Local\\WinPareStandaloneApp_v2", out createdNew))
             {
                 if (!createdNew)
                 {
@@ -148,7 +148,7 @@ namespace SysLensApp
                         }
                     }
                     catch { }
-                    MessageBox.Show("SysLens is already running in your system tray.", "SysLens", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                    MessageBox.Show("WinPare is already running in your system tray.", "WinPare", MessageBoxButtons.OK, MessageBoxIcon.Information);
                     return;
                 }
 
@@ -160,7 +160,7 @@ namespace SysLensApp
 
                 if (!StartHttpServer())
                 {
-                    MessageBox.Show("Could not bind local server on 127.0.0.1.", "SysLens", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                    MessageBox.Show("Could not bind local server on 127.0.0.1.", "WinPare", MessageBoxButtons.OK, MessageBoxIcon.Error);
                     return;
                 }
 
@@ -174,14 +174,14 @@ namespace SysLensApp
                 if (appIcon == null) appIcon = SystemIcons.Application;
 
                 var menu = new ContextMenu();
-                menu.MenuItems.Add("Open SysLens (127.0.0.1:" + ActivePort + ")", delegate { OpenBrowser(); });
+                menu.MenuItems.Add("Open WinPare (127.0.0.1:" + ActivePort + ")", delegate { OpenBrowser(); });
                 menu.MenuItems.Add("-");
-                menu.MenuItems.Add("Quit SysLens", delegate { ShutdownApp(); });
+                menu.MenuItems.Add("Quit WinPare", delegate { ShutdownApp(); });
 
                 TrayIcon = new NotifyIcon
                 {
                     Icon = appIcon,
-                    Text = "SysLens v" + APP_VERSION + " (127.0.0.1:" + ActivePort + ")",
+                    Text = "WinPare v" + APP_VERSION + " by zrwlx (127.0.0.1:" + ActivePort + ")",
                     ContextMenu = menu,
                     Visible = true
                 };
@@ -564,7 +564,7 @@ namespace SysLensApp
                         if (method == "GET" && (pathOnly == "/" || pathOnly == "/index.html"))
                         {
                             string html = LoadEmbeddedHtml()
-                                .Replace("__SYSLENS_TOKEN__", SessionToken)
+                                .Replace("__WINPARE_TOKEN__", SessionToken)
                                 .Replace("__APP_VERSION__", APP_VERSION);
                             WriteResponse(ns, 200, "text/html; charset=utf-8", Encoding.UTF8.GetBytes(html));
                             return;
@@ -621,7 +621,7 @@ namespace SysLensApp
                         if (method == "POST")
                         {
                             string tok;
-                            if (!req.Headers.TryGetValue("x-syslens-token", out tok) || tok != SessionToken)
+                            if (!req.Headers.TryGetValue("x-winpare-token", out tok) || tok != SessionToken)
                             {
                                 WriteJson(ns, 403, new Dictionary<string, object> { { "error", "Invalid session token. Reload page." } });
                                 return;
@@ -629,7 +629,7 @@ namespace SysLensApp
 
                             if (pathOnly == "/api/quit")
                             {
-                                WriteJson(ns, 200, new Dictionary<string, object> { { "ok", true }, { "message", "Shutting down SysLens..." } });
+                                WriteJson(ns, 200, new Dictionary<string, object> { { "ok", true }, { "message", "Shutting down WinPare..." } });
                                 ThreadPool.QueueUserWorkItem(delegate { Thread.Sleep(250); ShutdownApp(); });
                                 return;
                             }
@@ -887,11 +887,11 @@ namespace SysLensApp
         private static string LoadEmbeddedHtml()
         {
             var asm = Assembly.GetExecutingAssembly();
-            using (Stream s = asm.GetManifestResourceStream("SysLens.index.html"))
+            using (Stream s = asm.GetManifestResourceStream("WinPare.index.html"))
             {
                 if (s != null) using (var sr = new StreamReader(s, Encoding.UTF8)) return sr.ReadToEnd();
             }
-            return "<h1>SysLens embedded UI missing</h1>";
+            return "<h1>WinPare embedded UI missing</h1>";
         }
 
         private static string RunCmd(string file, string args, int timeoutMs, out int exitCode)
@@ -2136,7 +2136,7 @@ namespace SysLensApp
                 var diDrive = new DriveInfo(root);
                 if (diDrive.AvailableFreeSpace < srcBytes + (2L * 1024 * 1024 * 1024))
                     return ActionRes(false, ts, 0, "Not enough free space on " + root + " (requires 2 GB safety margin).");
-                string dst = Path.Combine(root, "SysLens_Archive", new DirectoryInfo(src).Name);
+                string dst = Path.Combine(root, "WinPare_Archive", new DirectoryInfo(src).Name);
                 Directory.CreateDirectory(dst);
                 int rc;
                 RunCmd("robocopy.exe", string.Format("\"{0}\" \"{1}\" /E /MOVE /R:1 /W:1 /NFL /NDL /NJH", src, dst), 300000, out rc);
@@ -2163,7 +2163,7 @@ namespace SysLensApp
             {
                 "$ErrorActionPreference = 'Continue'",
                 "Start-Transcript -Path '" + logPath.Replace("'", "''") + "' -Force | Out-Null",
-                "Write-Output '=== SYSLENS ADMIN BATCH START ==='"
+                "Write-Output '=== WINPARE ADMIN BATCH START ==='"
             };
             int valid = 0;
 
@@ -2229,7 +2229,7 @@ namespace SysLensApp
 
             if (valid == 0) return new Dictionary<string, object> { { "ok", false }, { "message", "No valid admin ops requested." }, { "log", "" } };
 
-            lines.Add("Write-Output '=== SYSLENS ADMIN BATCH DONE ==='");
+            lines.Add("Write-Output '=== WINPARE ADMIN BATCH DONE ==='");
             lines.Add("Stop-Transcript | Out-Null");
             File.WriteAllLines(scriptPath, lines.ToArray(), Encoding.UTF8);
 

@@ -1,11 +1,11 @@
 @echo off
 set CSC=C:\Windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe
 set SRC=%~dp0
-set OUT=%USERPROFILE%\Desktop\SysLens.exe
+set OUT=%USERPROFILE%\Desktop\WinPare.exe
 
 "%CSC%" /nologo /target:winexe /optimize+ /platform:anycpu ^
-  /win32icon:"%SRC%syslens.ico" ^
-  /resource:"%SRC%index.html",SysLens.index.html ^
+  /win32icon:"%SRC%winpare.ico" ^
+  /resource:"%SRC%index.html",WinPare.index.html ^
   /reference:System.dll ^
   /reference:System.Core.dll ^
   /reference:System.Drawing.dll ^

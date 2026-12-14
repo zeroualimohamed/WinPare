@@ -1,6 +1,6 @@
-# SysLens
+# WinPare
 
-A single-file Windows 10/11 diagnostic tool, storage explorer, and bloat uninstaller packed into one ~165 KB `.exe`.
+A single-file Windows 10/11 diagnostic tool, storage explorer, and bloat uninstaller packed into one ~191 KB `.exe`.
 
 No installer, no Electron, no Python runtime. Double-click it, it sits quietly in your system tray, opens a local page on `127.0.0.1`, and closes completely when you hit Quit.
 
@@ -14,26 +14,27 @@ Normally fixing that means grabbing four or five different tools (a disk analyze
 
 Dark mode overview (storage donut, always-on 3s live CPU/RAM sparkline, actionable issues, and top memory apps with real Windows icons):
 
-![SysLens dark mode overview](./docs/screenshots/overview-dark.png)
+![WinPare dark mode overview](./docs/screenshots/overview-dark.png)
 
 Light mode:
 
-![SysLens light mode overview](./docs/screenshots/overview-light.png)
+![WinPare light mode overview](./docs/screenshots/overview-light.png)
 
-Win32 and Microsoft Store (`AppX`) uninstaller with real app icons, bloat flags, and duplicate version detection:
+Win32 and Microsoft Store (`AppX`) uninstaller with real app icons, size-tier filters, clickable column sorting, and duplicate version detection:
 
-![SysLens apps and uninstaller](./docs/screenshots/apps-uninstaller.png)
+![WinPare apps and uninstaller](./docs/screenshots/apps-uninstaller.png)
 
 Storage explorer and large-file finder (`>= 200 MB` with file-type breakdown):
 
-![SysLens storage explorer](./docs/screenshots/storage-explorer.png)
+![WinPare storage explorer](./docs/screenshots/storage-explorer.png)
 
 ## What it does
 
 Everything runs locally through native Win32/WMI calls and C# parallel directory scans.
 
 - **Focused overview with live 3s telemetry.** Shows free disk space, live CPU/RAM load with a rolling sparkline (always on by default, pauseable in the sidebar), power plan controls, actionable issues, and top memory apps with their real extracted Windows icons.
-- **Cache cleaner.** Scans 26+ common cache paths (Windows Temp, DirectX/NVIDIA/AMD/Intel shaders, Chrome/Edge/Brave/Opera caches, Spotify, Discord, Steam, Epic, Stremio, pip/uv, npm, Gradle, NuGet, Cargo, Windows Update downloads) and only shows what actually exists on your machine.
+- **Explorer-style sorting and Detail Inspector.** Click any column header (`Size`, `Application`, `RAM`, `State`, etc.) to sort ascending or descending. Click any row, memory bar, or the hardware summary bar to open a slide-over inspector with full paths, uninstall commands, and direct actions.
+- **Cache cleaner with category and size tiers.** Scans 26+ common cache paths (Windows Temp, DirectX/NVIDIA/AMD/Intel shaders, Chrome/Edge/Brave/Opera caches, Spotify, Discord, Steam, Epic, Stremio, pip/uv, npm, Gradle, NuGet, Cargo, Windows Update downloads) and lets you filter or quick-select by safety tier (`Safe`, `Dev`, `Verify`) or size (`>= 1 GB`, `100 MB - 1 GB`, `< 100 MB`).
 - **Storage explorer.** Multi-threaded folder drill-down plus a `>= 200 MB` big-file scanner with a file-type chart. You can open folders in Explorer, move heavy folders safely to a secondary drive (checks free space + 2 GB margin first), or send junk to the Recycle Bin.
 - **Win32 + Store app uninstaller.** Pulls both classic Uninstall registry entries and Microsoft Store (`AppX`) packages with real native app icons, highlights known bloat/PUPs and duplicate versions, and launches the official uninstaller or `Remove-AppxPackage`.
 - **Processes, services, and tasks.** Stops non-system processes, auto-detects installed databases (Oracle, MongoDB, PostgreSQL, MySQL) for quick Start/Stop buttons, and lets you flip heavy third-party services to Manual in a single UAC prompt.
@@ -49,11 +50,11 @@ A few other guardrails baked into the backend:
 - Binds strictly to `127.0.0.1` with a random per-session token on POST requests. No network calls, no telemetry.
 - Hard-blocks deleting `C:\Windows`, `Program Files`, drive roots, user profile roots, and the install folder of any active third-party Windows service (discovered automatically).
 - Any custom delete from the Storage Explorer goes to the Recycle Bin, not permanent deletion.
-- Admin operations generate a readable PowerShell script in `%TEMP%\SysLensLogs\`, ask once via normal Windows UAC, and print the transcript into the collapsible Activity Log at the bottom.
+- Admin operations generate a readable PowerShell script in `%TEMP%\WinPareLogs\`, ask once via normal Windows UAC, and print the transcript into the collapsible Activity Log at the bottom.
 
 ## Running it
 
-Grab `SysLens.exe` from the [Releases](https://github.com/zeroualimohamed/SysLens/releases) page and double-click it.
+Grab `WinPare.exe` from the [Releases](https://github.com/zeroualimohamed/WinPare/releases) page and double-click it.
 
 Windows SmartScreen will probably show "Windows protected your PC" the first time because the binary isn't signed with a paid code-signing certificate. Hit **More info -> Run anyway**, or just compile it yourself in one second below.
 
@@ -62,12 +63,16 @@ Windows SmartScreen will probably show "Windows protected your PC" the first tim
 You don't need Visual Studio or the .NET SDK. It compiles with the `.NET Framework 4.8` compiler (`csc.exe`) that already ships with Windows 10 and 11:
 
 ```bat
-git clone https://github.com/zeroualimohamed/SysLens.git
-cd SysLens
+git clone https://github.com/zeroualimohamed/WinPare.git
+cd WinPare
 build.bat
 ```
 
-`build.bat` embeds `index.html` and `syslens.ico` straight into `SysLens.exe` on your Desktop.
+`build.bat` embeds `index.html` and `winpare.ico` straight into `WinPare.exe` on your Desktop.
+
+## Author
+
+Built by **Mohamed Zerouali (`zrwlx`)**.
 
 ## License
 

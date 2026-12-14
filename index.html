@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>SysLens v__APP_VERSION__</title>
+<title>WinPare v__APP_VERSION__</title>
 <style>
   :root {
     --bg: #f4f6f9;
@@ -441,6 +441,12 @@
     max-height: 220px; overflow-y: auto; border-top: 1px solid var(--border);
   }
   .log-console.collapsed { display: none; }
+  .brand-credit {
+    margin-top: 6px; padding-top: 8px; border-top: 1px solid var(--border);
+    font-size: 11px; color: var(--muted); text-align: center; letter-spacing: 0.02em;
+  }
+  .brand-credit a { color: var(--ink); font-weight: 600; text-decoration: none; }
+  .brand-credit a:hover { color: var(--accent); text-decoration: underline; }
 </style>
 </head>
 <body>
@@ -449,10 +455,10 @@
   <aside class="sidebar">
     <div class="brand">
       <div class="brand-mark">
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.3" fill="currentColor" stroke="none"/></svg>
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"><polygon points="4 4 20 4 20 13 13 20 4 20"/><line x1="15.5" y1="20.5" x2="20.5" y2="15.5" stroke="#60cdff" stroke-width="2.4"/></svg>
       </div>
       <div>
-        <div class="brand-name">SysLens</div>
+        <div class="brand-name">WinPare</div>
         <div class="brand-ver">v__APP_VERSION__ · Local</div>
       </div>
     </div>
@@ -494,6 +500,7 @@
       </button>
       <button id="btnTheme" class="btn sm" style="width:100%;justify-content:center">Dark Mode</button>
       <button id="btnQuit" class="btn sm soft-danger" style="width:100%;justify-content:center">Quit</button>
+      <div class="brand-credit">Built by <a href="https://github.com/zeroualimohamed" target="_blank" rel="noopener">zrwlx</a></div>
     </div>
   </aside>
 
@@ -907,7 +914,7 @@
           <button id="btnClearLog" class="btn sm">Clear</button>
         </div>
       </div>
-      <div class="log-console collapsed" id="proofLog">[READY] SysLens v__APP_VERSION__ native Win32 engine listening on 127.0.0.1.</div>
+      <div class="log-console collapsed" id="proofLog">[READY] WinPare v__APP_VERSION__ native Win32 engine listening on 127.0.0.1.</div>
     </div>
   </main>
 </div>
@@ -930,7 +937,7 @@
 </aside>
 
 <script>
-const TOKEN = "__SYSLENS_TOKEN__";
+const TOKEN = "__WINPARE_TOKEN__";
 let scanData = null;
 let lastExploreData = null;
 let lastExploreMode = "folders";
@@ -950,7 +957,7 @@ const VIEW_META = {
 };
 
 try {
-  if (localStorage.getItem("syslens_theme") === "dark") {
+  if (localStorage.getItem("winpare_theme") === "dark") {
     document.documentElement.setAttribute("data-theme", "dark");
     $("btnTheme").textContent = "Light Mode";
   }
@@ -1010,7 +1017,7 @@ function banner(msg, err = false) {
 function switchView(viewId) {
   document.querySelectorAll(".nav-item").forEach((b) => b.classList.toggle("active", b.dataset.view === viewId));
   document.querySelectorAll(".view").forEach((v) => v.classList.toggle("active", v.id === viewId));
-  const meta = VIEW_META[viewId] || ["SysLens", ""];
+  const meta = VIEW_META[viewId] || ["WinPare", ""];
   $("viewHeading").textContent = meta[0];
   $("viewDesc").textContent = meta[1];
 }
@@ -1019,7 +1026,7 @@ async function apiGet(url) { return await (await fetch(url, { cache: "no-store" 
 async function apiPost(url, body) {
   return await (await fetch(url, {
     method: "POST",
-    headers: { "Content-Type": "application/json", "X-SysLens-Token": TOKEN },
+    headers: { "Content-Type": "application/json", "X-WinPare-Token": TOKEN },
     body: JSON.stringify(body || {}),
   })).json();
 }
@@ -1642,7 +1649,7 @@ function renderExploreItems() {
   document.querySelectorAll("[data-move-exp]").forEach((b) => {
     b.onclick = async () => {
       const p = b.dataset.moveExp, drv = b.dataset.moveDrv;
-      if (!confirm(`Move "${p}" to ${drv}\\SysLens_Archive?`)) return;
+      if (!confirm(`Move "${p}" to ${drv}\\WinPare_Archive?`)) return;
       await runActions([{ type: "move_to_drive", path: p, drive: drv }]);
       await explorePath($("inpExplorePath").value, mode);
     };
@@ -1690,7 +1697,7 @@ function exportReport() {
   if (!scanData) { banner("Run a scan first.", true); return; }
   const d = scanData;
   const lines = [
-    `# SysLens v${d.version} Report (${new Date().toISOString().slice(0, 10)} ${d.timestamp})`,
+    `# WinPare v${d.version} Report by zrwlx (${new Date().toISOString().slice(0, 10)} ${d.timestamp})`,
     "",
     `- **Model:** ${d.model}`,
     `- **OS:** ${d.os}`,
@@ -1709,7 +1716,7 @@ function exportReport() {
   const blob = new Blob([lines.join("\n")], { type: "text/markdown;charset=utf-8" });
   const a = document.createElement("a");
   a.href = URL.createObjectURL(blob);
-  a.download = `syslens-report-${new Date().toISOString().slice(0, 10)}.md`;
+  a.download = `winpare-report-${new Date().toISOString().slice(0, 10)}.md`;
   a.click();
   URL.revokeObjectURL(a.href);
   log("Exported Markdown report.");
@@ -1735,14 +1742,14 @@ $("btnTheme").onclick = () => {
   const dark = document.documentElement.getAttribute("data-theme") === "dark";
   document.documentElement.setAttribute("data-theme", dark ? "light" : "dark");
   $("btnTheme").textContent = dark ? "Dark Mode" : "Light Mode";
-  try { localStorage.setItem("syslens_theme", dark ? "light" : "dark"); } catch {}
+  try { localStorage.setItem("winpare_theme", dark ? "light" : "dark"); } catch {}
 };
 $("btnPulse").onclick = () => { if (pulseActive) stopPulseLoop(); else { runPulseOnce(); startPulseLoop(); } };
 $("btnQuit").onclick = async () => {
-  if (!confirm("Shut down SysLens?")) return;
+  if (!confirm("Shut down WinPare?")) return;
   try { await apiPost("/api/quit", {}); } catch {}
   stopPulseLoop();
-  banner("SysLens stopped cleanly. You can close this tab.");
+  banner("WinPare stopped cleanly. You can close this tab.");
 };
 $("btnToggleLog").onclick = (e) => {
   e.stopPropagation();
