@@ -24,6 +24,15 @@ using System.Windows.Forms;
 using Microsoft.VisualBasic.FileIO;
 using Microsoft.Win32;
 
+[assembly: AssemblyTitle("WinPare")]
+[assembly: AssemblyDescription("Lightweight native Windows 10/11 system diagnostic, storage explorer, cache cleaner, and app uninstaller.")]
+[assembly: AssemblyConfiguration("Release")]
+[assembly: AssemblyCompany("zrwlx (Mohamed Zerouali)")]
+[assembly: AssemblyProduct("WinPare")]
+[assembly: AssemblyCopyright("Copyright (c) 2026 Mohamed Zerouali (zrwlx) - MIT License")]
+[assembly: AssemblyVersion("2.5.0.0")]
+[assembly: AssemblyFileVersion("2.5.0.0")]
+
 namespace WinPareApp
 {
     public class CacheDef
@@ -39,7 +48,7 @@ namespace WinPareApp
 
     static class Program
     {
-        public const string APP_VERSION = "2.4.0";
+        public const string APP_VERSION = "2.5.0";
         private static readonly ConcurrentDictionary<string, string> IconIdToPath = new ConcurrentDictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         private static readonly ConcurrentDictionary<string, byte[]> IconPngCache = new ConcurrentDictionary<string, byte[]>(StringComparer.OrdinalIgnoreCase);
         private static string SessionToken;
@@ -93,27 +102,52 @@ namespace WinPareApp
         [DllImport("shell32.dll", CharSet = CharSet.Unicode)]
         private static extern uint SHEmptyRecycleBin(IntPtr hwnd, string pszRootPath, uint dwFlags);
 
-        private static readonly HashSet<string> ProtectedProcesses = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+        private static readonly HashSet<string> ProtectedShellNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
         {
-            "system", "idle", "smss", "csrss", "wininit", "services", "lsass",
-            "svchost", "dwm", "explorer", "audiodg", "msmpeng", "nissrv",
-            "mpdefendercorservice", "memory compression", "registry", "fontdrvhost",
+            "system", "idle", "registry", "memory compression",
+            "dwm", "explorer", "audiodg", "fontdrvhost",
             "sihost", "taskhostw", "ctfmon", "runtimebroker", "searchhost",
-            "shellexperiencehost", "startmenuexperiencehost", "securityhealthservice",
+            "shellexperiencehost", "startmenuexperiencehost",
             "nvdisplay.container", "nvcontainer", "amdrsserv", "winpare"
         };
+
+        private static readonly string WindowsRootDir = (Environment.GetFolderPath(Environment.SpecialFolder.Windows) ?? @"C:\Windows").TrimEnd('\\') + "\\";
+
+        private static bool IsProtectedProcess(Process p, string procName)
+        {
+            if (string.IsNullOrWhiteSpace(procName)) return true;
+            if (ProtectedShellNames.Contains(procName)) return true;
+            try
+            {
+                // All Session 0 processes are core Windows services or system daemons
+                if (p.SessionId == 0) return true;
+            }
+            catch { return true; }
+            try
+            {
+                string exe = p.MainModule != null ? p.MainModule.FileName : "";
+                if (!string.IsNullOrEmpty(exe) && exe.StartsWith(WindowsRootDir, StringComparison.OrdinalIgnoreCase))
+                    return true;
+            }
+            catch
+            {
+                // Processes whose MainModule cannot be queried are elevated or protected OS processes
+                return true;
+            }
+            return false;
+        }
 
         private static readonly string[] BloatProcessHints = new[]
         {
             "3utools", "mspcmanager", "mspcmanagercore", "mspcmanagerservice",
-            "driverbooster", "accstd", "accsvc", "overwolf", "ccleaner", "mcafee",
-            "avastui", "avgui", "wildtangent", "hpjumpstart", "nortonsecurity"
+            "driverbooster", "accstd", "accsvc", "overwolf", "ccleaner",
+            "wildtangent", "hpjumpstart"
         };
 
         private static readonly string[] BloatAppHints = new[]
         {
-            "driver booster", "pc manager", "mcafee", "avast", "avg ", "ccleaner",
-            "overwolf", "acer care center", "bluestacks", "wildtangent", "norton",
+            "driver booster", "pc manager", "ccleaner",
+            "overwolf", "acer care center", "bluestacks", "wildtangent",
             "wondershare", "opera gx", "iobit", "3utools", "bonjour"
         };
 
@@ -128,6 +162,13 @@ namespace WinPareApp
         [STAThread]
         static void Main(string[] args)
         {
+            if (args != null && args.Length >= 3 && string.Equals(args[0], "--admin-worker", StringComparison.OrdinalIgnoreCase))
+            {
+                int workerCode = RunAdminWorker(args[1], args[2]);
+                Environment.ExitCode = workerCode;
+                return;
+            }
+
             bool noBrowser = args != null && args.Any(a => string.Equals(a, "--no-browser", StringComparison.OrdinalIgnoreCase));
 
             bool createdNew;
@@ -1270,6 +1311,7 @@ namespace WinPareApp
             bloatRunning = new List<string>();
             var grouped = new Dictionary<string, double[]>(StringComparer.OrdinalIgnoreCase); // [count, wsBytes, privBytes, cpuSec]
             var procIcons = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            var protectedNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             foreach (var p in Process.GetProcesses())
             {
                 try
@@ -1279,6 +1321,7 @@ namespace WinPareApp
                     double priv = p.PrivateMemorySize64;
                     double cpu = 0;
                     try { cpu = p.TotalProcessorTime.TotalSeconds; } catch { }
+                    if (IsProtectedProcess(p, name)) protectedNames.Add(name);
                     if (!procIcons.ContainsKey(name))
                     {
                         try
@@ -1307,7 +1350,7 @@ namespace WinPareApp
                 string name = kv.Key;
                 string low = name.ToLowerInvariant();
                 string cat; bool killable;
-                if (ProtectedProcesses.Contains(low)) { cat = "ESSENTIAL"; killable = false; }
+                if (protectedNames.Contains(name)) { cat = "ESSENTIAL"; killable = false; }
                 else if (BloatProcessHints.Any(h => low.Contains(h))) { cat = "BLOAT"; killable = true; bloatRunning.Add(name); }
                 else if (DevProcessHints.Any(h => low.Contains(h))) { cat = "DEV / DB"; killable = low != "oracle" && low != "mongod" && low != "postgres" && low != "mysqld" && low != "sqlservr"; }
                 else { cat = "USER APP"; killable = true; }
@@ -1379,7 +1422,7 @@ namespace WinPareApp
                         else if (combo.Contains("postgres")) { cat = "DEV / DB"; AddToGroup(dbGroups, "PostgreSQL", name); if (state == "Running") runningDbNames.Add("PostgreSQL"); }
                         else if (combo.Contains("mysql") || combo.Contains("mariadb")) { cat = "DEV / DB"; AddToGroup(dbGroups, "MySQL", name); if (state == "Running") runningDbNames.Add("MySQL"); }
                         else if (combo.Contains("sqlwriter") || combo.Contains("mssql") || combo.Contains("vmware") || combo.Contains("wsl") || combo.Contains("docker")) cat = "DEV / DB";
-                        else if (combo.Contains("pcmanager") || combo.Contains("accsvc") || combo.Contains("acer care") || combo.Contains("iobit") || combo.Contains("driver") || combo.Contains("bonjour") || combo.Contains("apple mobile") || combo.Contains("overwolf") || combo.Contains("bluestacks") || combo.Contains("mcafee") || combo.Contains("hp ")) cat = "BLOAT / OEM";
+                        else if (combo.Contains("pcmanager") || combo.Contains("accsvc") || combo.Contains("acer care") || combo.Contains("iobit") || combo.Contains("driver") || combo.Contains("bonjour") || combo.Contains("apple mobile") || combo.Contains("overwolf") || combo.Contains("bluestacks") || combo.Contains("hp ")) cat = "BLOAT / OEM";
                         else if (combo.Contains("nvidia") || combo.Contains("amd") || combo.Contains("intel") || combo.Contains("realtek") || combo.Contains("nitro") || combo.Contains("predator")) cat = "HARDWARE";
                         else cat = "3RD PARTY";
 
@@ -1530,15 +1573,6 @@ namespace WinPareApp
         {
             try
             {
-                string ps = "Get-AppxPackage | Where-Object { -not $_.IsFramework -and -not $_.NonRemovable -and $_.SignatureKind -eq 'Store' } | Select-Object Name, PackageFullName, Version, InstallLocation | ConvertTo-Json -Compress";
-                int rc;
-                string raw = RunCmd("powershell.exe", "-NoProfile -ExecutionPolicy Bypass -EncodedCommand " + Convert.ToBase64String(Encoding.Unicode.GetBytes(ps)), 6000, out rc);
-                if (rc != 0 || string.IsNullOrWhiteSpace(raw)) return;
-                object parsed = Json.DeserializeObject(raw);
-                var arr = parsed as object[];
-                if (arr == null && parsed is Dictionary<string, object>) arr = new[] { parsed };
-                if (arr == null) return;
-
                 string[] storeBloatHints = new[] {
                     "pcmanager", "clipchamp", "bingnews", "bingweather", "solitaire",
                     "zunevideo", "zunemusic", "xbox", "copilot", "todos", "tiktok",
@@ -1546,35 +1580,65 @@ namespace WinPareApp
                     "linkedin", "teams", "yourphone", "people", "feedbackhub", "gethelp"
                 };
 
-                foreach (object item in arr)
+                string[] skipFrameworkHints = new[] {
+                    "vclibs", "net.native", "ui.xaml", "windowsappruntime", "directx",
+                    "services.store", "extension", "languageexperiencepack",
+                    "heifimage", "hevcvideo", "vp9video", "webpimage", "rawimage", "av1video",
+                    "storepurchaseapp", "windowsstore", "desktopappinstaller", "sechealthui",
+                    "winappruntime", "microsoft.winget", "microsoft.webmedia"
+                };
+
+                const string repoPath = @"Software\Classes\Local Settings\Software\Microsoft\Windows\CurrentVersion\AppModel\Repository\Packages";
+                using (var root = Registry.CurrentUser.OpenSubKey(repoPath, false))
                 {
-                    var d = item as Dictionary<string, object>;
-                    if (d == null) continue;
-                    string pkgName = Convert.ToString(d.ContainsKey("Name") ? d["Name"] : "");
-                    string fullName = Convert.ToString(d.ContainsKey("PackageFullName") ? d["PackageFullName"] : "");
-                    string ver = Convert.ToString(d.ContainsKey("Version") ? d["Version"] : "");
-                    string instLoc = Convert.ToString(d.ContainsKey("InstallLocation") ? d["InstallLocation"] : "");
-                    if (string.IsNullOrEmpty(pkgName) || string.IsNullOrEmpty(fullName)) continue;
+                    if (root == null) return;
+                    var seenPkg = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
-                    string friendly = pkgName;
-                    int dot = friendly.LastIndexOf('.');
-                    if (dot > 0 && dot < friendly.Length - 1) friendly = friendly.Substring(dot + 1);
-                    string low = pkgName.ToLowerInvariant();
-                    bool isBloat = storeBloatHints.Any(h => low.Contains(h));
-                    if (low.Contains("vclibs") || low.Contains("net.native") || low.Contains("ui.xaml") || low.Contains("services.store") || low.Contains("extension"))
-                        continue;
+                    foreach (string fullName in root.GetSubKeyNames())
+                    {
+                        try
+                        {
+                            using (var sk = root.OpenSubKey(fullName, false))
+                            {
+                                if (sk == null) continue;
+                                string instLoc = Convert.ToString(sk.GetValue("PackageRootFolder") ?? "").Trim();
+                                if (string.IsNullOrEmpty(instLoc) ||
+                                    instLoc.IndexOf(@"\WindowsApps\", StringComparison.OrdinalIgnoreCase) < 0)
+                                    continue;
 
-                    string logoPath = FindStoreAppLogo(instLoc);
-                    list.Add(new Dictionary<string, object> {
-                        { "name", friendly + " (Store App)" },
-                        { "publisher", pkgName },
-                        { "version", ver },
-                        { "sizeMB", 0.0 },
-                        { "uninstall", fullName },
-                        { "appType", "STORE" },
-                        { "isBloat", isBloat },
-                        { "iconId", RegisterIconPath(logoPath) }
-                    });
+                                string[] parts = fullName.Split('_');
+                                string pkgName = parts.Length > 0 ? parts[0] : fullName;
+                                string ver = parts.Length > 1 ? parts[1] : "";
+                                if (string.IsNullOrEmpty(pkgName) || !seenPkg.Add(pkgName)) continue;
+
+                                string low = pkgName.ToLowerInvariant();
+                                if (skipFrameworkHints.Any(h => low.Contains(h))) continue;
+
+                                string dispName = Convert.ToString(sk.GetValue("DisplayName") ?? "").Trim();
+                                string friendly = dispName;
+                                if (string.IsNullOrEmpty(friendly) || friendly.StartsWith("@{", StringComparison.Ordinal) || friendly.StartsWith("ms-resource:", StringComparison.OrdinalIgnoreCase))
+                                {
+                                    friendly = pkgName;
+                                    int dot = friendly.LastIndexOf('.');
+                                    if (dot > 0 && dot < friendly.Length - 1) friendly = friendly.Substring(dot + 1);
+                                }
+
+                                bool isBloat = storeBloatHints.Any(h => low.Contains(h));
+                                string logoPath = FindStoreAppLogo(instLoc);
+                                list.Add(new Dictionary<string, object> {
+                                    { "name", friendly + " (Store App)" },
+                                    { "publisher", pkgName },
+                                    { "version", ver },
+                                    { "sizeMB", 0.0 },
+                                    { "uninstall", fullName },
+                                    { "appType", "STORE" },
+                                    { "isBloat", isBloat },
+                                    { "iconId", RegisterIconPath(logoPath) }
+                                });
+                            }
+                        }
+                        catch { }
+                    }
                 }
             }
             catch { }
@@ -1962,10 +2026,23 @@ namespace WinPareApp
             if (kind == "kill_process")
             {
                 string name = Convert.ToString(act.ContainsKey("name") ? act["name"] : "");
-                if (string.IsNullOrWhiteSpace(name) || ProtectedProcesses.Contains(name.ToLowerInvariant()) || !Regex.IsMatch(name, "^[A-Za-z0-9._\\- ]+$"))
+                if (string.IsNullOrWhiteSpace(name) || ProtectedShellNames.Contains(name) || !Regex.IsMatch(name, "^[A-Za-z0-9._\\- ]+$"))
                     return ActionRes(false, ts, 0, "BLOCKED: Protected or invalid process: " + name);
                 int stopped = 0;
-                foreach (var p in Process.GetProcessesByName(name)) { try { p.Kill(); stopped++; } catch { } }
+                int blocked = 0;
+                foreach (var p in Process.GetProcessesByName(name))
+                {
+                    try
+                    {
+                        if (IsProtectedProcess(p, name)) { blocked++; continue; }
+                        p.Kill();
+                        stopped++;
+                    }
+                    catch { }
+                    finally { try { p.Dispose(); } catch { } }
+                }
+                if (stopped == 0 && blocked > 0)
+                    return ActionRes(false, ts, 0, "BLOCKED: System or elevated process cannot be terminated: " + name);
                 return ActionRes(true, ts, 0, string.Format("Stopped {0} instance(s) of {1}.", stopped, name));
             }
 
@@ -2027,7 +2104,7 @@ namespace WinPareApp
                         return ActionRes(false, ts, 0, "Invalid Store package name.");
                     string esc = pkgFull.Replace("'", "''");
                     int rc;
-                    string outp = RunCmd("powershell.exe", "-NoProfile -ExecutionPolicy Bypass -Command \"Remove-AppxPackage -Package '" + esc + "' -ErrorAction Stop; 'Removed Store app: " + esc + "'\"", 45000, out rc);
+                    string outp = RunCmd("powershell.exe", "-NoProfile -Command \"Remove-AppxPackage -Package '" + esc + "' -ErrorAction Stop\"", 45000, out rc);
                     return ActionRes(rc == 0, ts, 0, rc == 0 ? ("Uninstalled Store app: " + appName) : ("Uninstall failed: " + outp));
                 }
 
@@ -2038,7 +2115,12 @@ namespace WinPareApp
                 if (string.IsNullOrEmpty(cmd)) return ActionRes(false, ts, 0, "No official uninstaller registered for " + appName);
                 try
                 {
-                    Process.Start(new ProcessStartInfo { FileName = "cmd.exe", Arguments = "/c " + cmd, UseShellExecute = true, WindowStyle = ProcessWindowStyle.Hidden });
+                    string exeFile;
+                    string exeArgs;
+                    SplitUninstallCommand(cmd, out exeFile, out exeArgs);
+                    if (string.IsNullOrWhiteSpace(exeFile))
+                        return ActionRes(false, ts, 0, "Could not parse uninstaller command for: " + appName);
+                    Process.Start(new ProcessStartInfo { FileName = exeFile, Arguments = exeArgs, UseShellExecute = true });
                     return ActionRes(true, ts, 0, "Launched official uninstaller for: " + appName);
                 }
                 catch (Exception ex) { return ActionRes(false, ts, 0, "Could not launch uninstaller: " + ex.Message); }
@@ -2153,95 +2235,87 @@ namespace WinPareApp
             return new Dictionary<string, object> { { "ok", ok }, { "time", ts }, { "freedGB", freedGB }, { "message", msg } };
         }
 
-        private static Dictionary<string, object> RunAdminBatch(List<Dictionary<string, object>> ops)
+        private static void SplitUninstallCommand(string raw, out string file, out string args)
         {
-            string stamp = DateTime.Now.ToString("yyyyMMdd_HHmmss");
-            string scriptPath = Path.Combine(LogDir, "admin_" + stamp + ".ps1");
-            string logPath = Path.Combine(LogDir, "admin_" + stamp + ".log");
-
-            var lines = new List<string>
+            file = "";
+            args = "";
+            if (string.IsNullOrWhiteSpace(raw)) return;
+            string s = raw.Trim();
+            if (s.StartsWith("\""))
             {
-                "$ErrorActionPreference = 'Continue'",
-                "Start-Transcript -Path '" + logPath.Replace("'", "''") + "' -Force | Out-Null",
-                "Write-Output '=== WINPARE ADMIN BATCH START ==='"
-            };
-            int valid = 0;
-
-            var protectedSvcs = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
-            { "windefend", "mdcoresvc", "wdnissvc", "rpcss", "dcomlaunch", "lsm", "samss", "eventlog" };
-
-            foreach (var op in ops)
-            {
-                string t = Convert.ToString(op.ContainsKey("type") ? op["type"] : "");
-                if (t == "service_set")
+                int endQuote = s.IndexOf('"', 1);
+                if (endQuote > 1)
                 {
-                    string svc = Convert.ToString(op.ContainsKey("name") ? op["name"] : "");
-                    string mode = Convert.ToString(op.ContainsKey("startMode") ? op["startMode"] : "");
-                    string stateOp = Convert.ToString(op.ContainsKey("stateOp") ? op["stateOp"] : "");
-                    if (string.IsNullOrWhiteSpace(svc) || protectedSvcs.Contains(svc) || !Regex.IsMatch(svc, "^[A-Za-z0-9 ._()-]+$")) continue;
-                    string esc = svc.Replace("'", "''");
-                    if (mode == "Manual" || mode == "Automatic" || mode == "Disabled")
-                    {
-                        lines.Add("Set-Service -Name '" + esc + "' -StartupType " + mode + " -ErrorAction SilentlyContinue; Write-Output '[OK] " + esc + " -> " + mode + "'");
-                        valid++;
-                    }
-                    if (stateOp == "stop") { lines.Add("Stop-Service -Name '" + esc + "' -Force -ErrorAction SilentlyContinue; Write-Output '[OK] Stopped " + esc + "'"); valid++; }
-                    else if (stateOp == "start") { lines.Add("Start-Service -Name '" + esc + "' -ErrorAction SilentlyContinue; Write-Output '[OK] Started " + esc + "'"); valid++; }
-                }
-                else if (t == "task_toggle")
-                {
-                    string tn = Convert.ToString(op.ContainsKey("name") ? op["name"] : "");
-                    bool en = op.ContainsKey("enable") && Convert.ToBoolean(op["enable"]);
-                    if (string.IsNullOrWhiteSpace(tn) || !Regex.IsMatch(tn, "^[A-Za-z0-9 ._(){}-]+$")) continue;
-                    string esc = tn.Replace("'", "''");
-                    string cmd = en ? "Enable-ScheduledTask" : "Disable-ScheduledTask";
-                    lines.Add(cmd + " -TaskName '" + esc + "' -ErrorAction SilentlyContinue | Out-Null; Write-Output '[OK] " + cmd + ": " + esc + "'");
-                    valid++;
-                }
-                else if (t == "hiberfil")
-                {
-                    bool en = op.ContainsKey("enable") && Convert.ToBoolean(op["enable"]);
-                    lines.Add("powercfg /h " + (en ? "on" : "off") + "; Write-Output '[OK] powercfg /h " + (en ? "on" : "off") + "'");
-                    valid++;
-                }
-                else if (t == "admin_cache")
-                {
-                    string cid = Convert.ToString(op.ContainsKey("id") ? op["id"] : "");
-                    if (cid == "iobit_data") { lines.Add("if (Test-Path \"$env:ProgramData\\IObit\") { Remove-Item \"$env:ProgramData\\IObit\" -Recurse -Force -ErrorAction SilentlyContinue; Write-Output '[OK] Removed ProgramData\\IObit' }"); valid++; }
-                    else if (cid == "win_update_cache")
-                    {
-                        lines.Add("Stop-Service wuauserv -Force -ErrorAction SilentlyContinue");
-                        lines.Add("Stop-Service bits -Force -ErrorAction SilentlyContinue");
-                        lines.Add("Remove-Item \"$env:SystemRoot\\SoftwareDistribution\\Download\\*\" -Recurse -Force -ErrorAction SilentlyContinue");
-                        lines.Add("Start-Service wuauserv -ErrorAction SilentlyContinue");
-                        lines.Add("Write-Output '[OK] Cleaned Windows Update Download cache'");
-                        valid++;
-                    }
-                    else if (cid == "win_temp") { lines.Add("Remove-Item \"$env:SystemRoot\\Temp\\*\" -Recurse -Force -ErrorAction SilentlyContinue; Write-Output '[OK] Cleaned Windows\\Temp'"); valid++; }
-                }
-                else if (t == "sys_repair")
-                {
-                    string which = Convert.ToString(op.ContainsKey("which") ? op["which"] : "");
-                    if (which == "dism_check") { lines.Add("Write-Output '--> Running DISM CheckHealth...'; dism /Online /Cleanup-Image /CheckHealth"); valid++; }
-                    else if (which == "sfc_scan") { lines.Add("Write-Output '--> Running System File Checker (sfc /scannow)...'; sfc /scannow"); valid++; }
+                    file = s.Substring(1, endQuote - 1).Trim();
+                    args = s.Substring(endQuote + 1).Trim();
+                    return;
                 }
             }
+            int exeIdx = s.IndexOf(".exe", StringComparison.OrdinalIgnoreCase);
+            if (exeIdx > 0)
+            {
+                int splitAt = exeIdx + 4;
+                if (splitAt == s.Length || char.IsWhiteSpace(s[splitAt]))
+                {
+                    file = s.Substring(0, splitAt).Trim();
+                    args = splitAt < s.Length ? s.Substring(splitAt).Trim() : "";
+                    return;
+                }
+            }
+            int sp = s.IndexOf(' ');
+            if (sp > 0)
+            {
+                file = s.Substring(0, sp).Trim();
+                args = s.Substring(sp + 1).Trim();
+            }
+            else
+            {
+                file = s;
+                args = "";
+            }
+        }
 
-            if (valid == 0) return new Dictionary<string, object> { { "ok", false }, { "message", "No valid admin ops requested." }, { "log", "" } };
+        private static bool IsSystemProtectedService(string svcName)
+        {
+            if (string.IsNullOrWhiteSpace(svcName)) return true;
+            try
+            {
+                using (var sk = Registry.LocalMachine.OpenSubKey(@"SYSTEM\CurrentControlSet\Services\" + svcName, false))
+                {
+                    if (sk == null) return true;
+                    string img = Convert.ToString(sk.GetValue("ImagePath") ?? "").Trim();
+                    if (string.IsNullOrEmpty(img)) return true;
+                    string low = img.ToLowerInvariant();
+                    if (low.Contains(@"\system32\") || low.Contains(@"\syswow64\") ||
+                        low.Contains("windows defender") || low.Contains("svchost.exe") ||
+                        low.StartsWith("system32\\") || low.StartsWith(@"\systemroot\"))
+                        return true;
+                }
+            }
+            catch { return true; }
+            return false;
+        }
 
-            lines.Add("Write-Output '=== WINPARE ADMIN BATCH DONE ==='");
-            lines.Add("Stop-Transcript | Out-Null");
-            File.WriteAllLines(scriptPath, lines.ToArray(), Encoding.UTF8);
+        private static Dictionary<string, object> RunAdminBatch(List<Dictionary<string, object>> ops)
+        {
+            if (ops == null || ops.Count == 0)
+                return new Dictionary<string, object> { { "ok", false }, { "message", "No valid admin ops requested." }, { "log", "" } };
+
+            Directory.CreateDirectory(LogDir);
+            string stamp = DateTime.Now.ToString("yyyyMMdd_HHmmss");
+            string opsPath = Path.Combine(LogDir, "admin_ops_" + stamp + ".json");
+            string logPath = Path.Combine(LogDir, "admin_" + stamp + ".log");
+
+            File.WriteAllText(opsPath, Json.Serialize(ops), Encoding.UTF8);
 
             try
             {
                 var psi = new ProcessStartInfo
                 {
-                    FileName = "powershell.exe",
-                    Arguments = "-NoProfile -ExecutionPolicy Bypass -File \"" + scriptPath + "\"",
+                    FileName = Application.ExecutablePath,
+                    Arguments = string.Format("--admin-worker \"{0}\" \"{1}\"", opsPath, logPath),
                     Verb = "runas",
-                    UseShellExecute = true,
-                    WindowStyle = ProcessWindowStyle.Hidden
+                    UseShellExecute = true
                 };
                 using (var p = Process.Start(psi))
                 {
@@ -2249,7 +2323,7 @@ namespace WinPareApp
                     string logText = File.Exists(logPath) ? File.ReadAllText(logPath, Encoding.UTF8) : "";
                     return new Dictionary<string, object> {
                         { "ok", p.ExitCode == 0 },
-                        { "message", string.Format("Executed {0} admin operation(s) via UAC.", valid) },
+                        { "message", string.Format("Executed {0} admin operation(s) via UAC.", ops.Count) },
                         { "log", logText }
                     };
                 }
@@ -2258,6 +2332,187 @@ namespace WinPareApp
             {
                 return new Dictionary<string, object> { { "ok", false }, { "message", "UAC canceled or failed: " + ex.Message }, { "log", "" } };
             }
+            finally
+            {
+                try { if (File.Exists(opsPath)) File.Delete(opsPath); } catch { }
+            }
+        }
+
+        private static int RunAdminWorker(string opsPath, string logPath)
+        {
+            var log = new StringBuilder();
+            log.AppendLine("=== WINPARE ADMIN BATCH START ===");
+            int executed = 0;
+
+            try
+            {
+                if (!File.Exists(opsPath))
+                {
+                    log.AppendLine("[ERR] Operations file missing.");
+                    File.WriteAllText(logPath, log.ToString(), Encoding.UTF8);
+                    return 1;
+                }
+
+                string raw = File.ReadAllText(opsPath, Encoding.UTF8);
+                var arr = Json.DeserializeObject(raw) as object[];
+                if (arr == null)
+                {
+                    log.AppendLine("[ERR] Invalid operations payload.");
+                    File.WriteAllText(logPath, log.ToString(), Encoding.UTF8);
+                    return 1;
+                }
+
+                foreach (object item in arr)
+                {
+                    var op = item as Dictionary<string, object>;
+                    if (op == null) continue;
+                    string t = Convert.ToString(op.ContainsKey("type") ? op["type"] : "");
+
+                    if (t == "service_set")
+                    {
+                        string svc = Convert.ToString(op.ContainsKey("name") ? op["name"] : "");
+                        string mode = Convert.ToString(op.ContainsKey("startMode") ? op["startMode"] : "");
+                        string stateOp = Convert.ToString(op.ContainsKey("stateOp") ? op["stateOp"] : "");
+                        if (string.IsNullOrWhiteSpace(svc) || !Regex.IsMatch(svc, "^[A-Za-z0-9 ._()-]+$") || IsSystemProtectedService(svc))
+                        {
+                            log.AppendLine("[SKIP] Protected or invalid service: " + svc);
+                            continue;
+                        }
+
+                        if (mode == "Manual" || mode == "Automatic" || mode == "Disabled")
+                        {
+                            string scMode = mode == "Manual" ? "demand" : (mode == "Automatic" ? "auto" : "disabled");
+                            int rc;
+                            string o = RunCmd("sc.exe", string.Format("config \"{0}\" start= {1}", svc, scMode), 15000, out rc);
+                            log.AppendLine(string.Format("[{0}] {1} -> {2} ({3})", rc == 0 ? "OK" : "ERR", svc, mode, o));
+                            executed++;
+                        }
+
+                        if (stateOp == "stop" || stateOp == "start")
+                        {
+                            try
+                            {
+                                using (var sc = new ServiceController(svc))
+                                {
+                                    if (stateOp == "stop" && sc.Status != ServiceControllerStatus.Stopped && sc.Status != ServiceControllerStatus.StopPending)
+                                    {
+                                        sc.Stop();
+                                        sc.WaitForStatus(ServiceControllerStatus.Stopped, TimeSpan.FromSeconds(25));
+                                        log.AppendLine("[OK] Stopped " + svc);
+                                    }
+                                    else if (stateOp == "start" && sc.Status != ServiceControllerStatus.Running && sc.Status != ServiceControllerStatus.StartPending)
+                                    {
+                                        sc.Start();
+                                        sc.WaitForStatus(ServiceControllerStatus.Running, TimeSpan.FromSeconds(25));
+                                        log.AppendLine("[OK] Started " + svc);
+                                    }
+                                    executed++;
+                                }
+                            }
+                            catch (Exception ex) { log.AppendLine("[ERR] Service state change " + svc + ": " + ex.Message); }
+                        }
+                    }
+                    else if (t == "task_toggle")
+                    {
+                        string tn = Convert.ToString(op.ContainsKey("name") ? op["name"] : "");
+                        bool en = op.ContainsKey("enable") && Convert.ToBoolean(op["enable"]);
+                        if (string.IsNullOrWhiteSpace(tn) || !Regex.IsMatch(tn, "^[A-Za-z0-9 ._(){}\\\\-]+$")) continue;
+                        int rc;
+                        string flag = en ? "/Enable" : "/Disable";
+                        string o = RunCmd("schtasks.exe", string.Format("/Change /TN \"{0}\" {1}", tn, flag), 15000, out rc);
+                        log.AppendLine(string.Format("[{0}] schtasks {1}: {2} ({3})", rc == 0 ? "OK" : "ERR", flag, tn, o));
+                        executed++;
+                    }
+                    else if (t == "hiberfil")
+                    {
+                        bool en = op.ContainsKey("enable") && Convert.ToBoolean(op["enable"]);
+                        int rc;
+                        string arg = en ? "/h on" : "/h off";
+                        string o = RunCmd("powercfg.exe", arg, 15000, out rc);
+                        log.AppendLine(string.Format("[{0}] powercfg {1} {2}", rc == 0 ? "OK" : "ERR", arg, o));
+                        executed++;
+                    }
+                    else if (t == "admin_cache")
+                    {
+                        string cid = Convert.ToString(op.ContainsKey("id") ? op["id"] : "");
+                        string sysRoot = Environment.GetFolderPath(Environment.SpecialFolder.Windows);
+                        string progData = Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData);
+                        if (cid == "iobit_data")
+                        {
+                            string p = Path.Combine(progData, "IObit");
+                            if (Directory.Exists(p))
+                            {
+                                try { Directory.Delete(p, true); log.AppendLine("[OK] Removed ProgramData\\IObit"); }
+                                catch (Exception ex) { log.AppendLine("[ERR] ProgramData\\IObit: " + ex.Message); }
+                            }
+                            executed++;
+                        }
+                        else if (cid == "win_update_cache")
+                        {
+                            TryControlService("wuauserv", false);
+                            TryControlService("bits", false);
+                            int d, s;
+                            long freed = EmptyDir(Path.Combine(sysRoot, @"SoftwareDistribution\Download"), out d, out s);
+                            TryControlService("wuauserv", true);
+                            log.AppendLine(string.Format("[OK] Cleaned Windows Update cache ({0} removed, {1} skipped, {2:F2} MB)", d, s, freed / 1048576.0));
+                            executed++;
+                        }
+                        else if (cid == "win_temp")
+                        {
+                            int d, s;
+                            long freed = EmptyDir(Path.Combine(sysRoot, "Temp"), out d, out s);
+                            log.AppendLine(string.Format("[OK] Cleaned Windows\\Temp ({0} removed, {1} skipped, {2:F2} MB)", d, s, freed / 1048576.0));
+                            executed++;
+                        }
+                    }
+                    else if (t == "sys_repair")
+                    {
+                        string which = Convert.ToString(op.ContainsKey("which") ? op["which"] : "");
+                        int rc;
+                        if (which == "dism_check")
+                        {
+                            log.AppendLine("--> Running DISM CheckHealth...");
+                            log.AppendLine(RunCmd("dism.exe", "/Online /Cleanup-Image /CheckHealth", 120000, out rc));
+                            executed++;
+                        }
+                        else if (which == "sfc_scan")
+                        {
+                            log.AppendLine("--> Running System File Checker (sfc /scannow)...");
+                            log.AppendLine(RunCmd("sfc.exe", "/scannow", 280000, out rc));
+                            executed++;
+                        }
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                log.AppendLine("[ERR] Worker exception: " + ex.Message);
+            }
+
+            log.AppendLine("=== WINPARE ADMIN BATCH DONE ===");
+            try { File.WriteAllText(logPath, log.ToString(), Encoding.UTF8); } catch { }
+            return executed > 0 ? 0 : 1;
+        }
+
+        private static void TryControlService(string name, bool start)
+        {
+            try
+            {
+                using (var sc = new ServiceController(name))
+                {
+                    if (!start && sc.Status != ServiceControllerStatus.Stopped && sc.Status != ServiceControllerStatus.StopPending)
+                    {
+                        sc.Stop();
+                        sc.WaitForStatus(ServiceControllerStatus.Stopped, TimeSpan.FromSeconds(15));
+                    }
+                    else if (start && sc.Status != ServiceControllerStatus.Running && sc.Status != ServiceControllerStatus.StartPending)
+                    {
+                        sc.Start();
+                        sc.WaitForStatus(ServiceControllerStatus.Running, TimeSpan.FromSeconds(15));
+                    }
+                }
+            }
+            catch { }
         }
     }
 }

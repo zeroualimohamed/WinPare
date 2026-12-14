@@ -1,6 +1,6 @@
 # WinPare
 
-A single-file Windows 10/11 diagnostic tool, storage explorer, and bloat uninstaller packed into one ~191 KB `.exe`.
+A single-file Windows 10/11 diagnostic tool, storage explorer, and bloat uninstaller packed into one ~195 KB `.exe`.
 
 No installer, no Electron, no Python runtime. Double-click it, it sits quietly in your system tray, opens a local page on `127.0.0.1`, and closes completely when you hit Quit.
 
@@ -50,7 +50,16 @@ A few other guardrails baked into the backend:
 - Binds strictly to `127.0.0.1` with a random per-session token on POST requests. No network calls, no telemetry.
 - Hard-blocks deleting `C:\Windows`, `Program Files`, drive roots, user profile roots, and the install folder of any active third-party Windows service (discovered automatically).
 - Any custom delete from the Storage Explorer goes to the Recycle Bin, not permanent deletion.
-- Admin operations generate a readable PowerShell script in `%TEMP%\WinPareLogs\`, ask once via normal Windows UAC, and print the transcript into the collapsible Activity Log at the bottom.
+- Admin operations run inside an elevated native C# worker (`WinPare.exe --admin-worker`) via a single normal Windows UAC prompt (no temporary `.ps1` scripts, no PowerShell bypass), and log every step into the collapsible Activity Log at the bottom.
+- System and Windows Defender processes/services are dynamically protected using Windows `SessionId == 0` and `C:\Windows\` path verification.
+
+## Security & Build Verification
+
+Every official release is compiled directly from `Program.cs` and `index.html` on Microsoft's GitHub-hosted `windows-latest` runners via [`.github/workflows/release.yml`](./.github/workflows/release.yml) and published with `SHA256SUMS.txt`.
+
+- **Verify the download:** Compare `(Get-FileHash .\WinPare.exe -Algorithm SHA256).Hash` against `SHA256SUMS.txt` on the release page, or inspect the public Actions build log.
+- **Note on antivirus & SmartScreen:** Because WinPare is a small unsigned indie `.NET` binary until SignPath Foundation open-source code signing is active, Windows SmartScreen or 2-3 generic static-ML scanners (such as `Trapmine` or `SecureAge`) may show low-confidence heuristics on new releases. All major signature engines (Microsoft Defender, BitDefender, Kaspersky, ESET, CrowdStrike, SentinelOne, Symantec) report clean. If you prefer not to run prebuilt binaries, you can compile locally in 2 seconds with `build.bat` below.
+- See [SECURITY.md](./SECURITY.md) for the full Privacy & Code Signing Policy.
 
 ## Running it
 
@@ -68,7 +77,7 @@ cd WinPare
 build.bat
 ```
 
-`build.bat` embeds `index.html` and `winpare.ico` straight into `WinPare.exe` on your Desktop.
+`build.bat` embeds `index.html`, `winpare.ico`, and `app.manifest` straight into `WinPare.exe` on your Desktop.
 
 ## Author
 
