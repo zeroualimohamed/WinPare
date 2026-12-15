@@ -30,8 +30,8 @@ using Microsoft.Win32;
 [assembly: AssemblyCompany("zrwlx (Mohamed Zerouali)")]
 [assembly: AssemblyProduct("WinPare")]
 [assembly: AssemblyCopyright("Copyright (c) 2026 Mohamed Zerouali (zrwlx) - MIT License")]
-[assembly: AssemblyVersion("2.5.0.0")]
-[assembly: AssemblyFileVersion("2.5.0.0")]
+[assembly: AssemblyVersion("2.6.0.0")]
+[assembly: AssemblyFileVersion("2.6.0.0")]
 
 namespace WinPareApp
 {
@@ -48,7 +48,7 @@ namespace WinPareApp
 
     static class Program
     {
-        public const string APP_VERSION = "2.5.0";
+        public const string APP_VERSION = "2.6.0";
         private static readonly ConcurrentDictionary<string, string> IconIdToPath = new ConcurrentDictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         private static readonly ConcurrentDictionary<string, byte[]> IconPngCache = new ConcurrentDictionary<string, byte[]>(StringComparer.OrdinalIgnoreCase);
         private static string SessionToken;
@@ -61,7 +61,8 @@ namespace WinPareApp
         private static readonly string RoamingAppData = Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData);
         private static readonly string LogDir = Path.Combine(Path.GetTempPath(), "WinPareLogs");
         private static readonly string PortFile = Path.Combine(Path.GetTempPath(), "winpare_active.port");
-        private static readonly JavaScriptSerializer Json = new JavaScriptSerializer { MaxJsonLength = 32 * 1024 * 1024 };
+        private static JavaScriptSerializer NewJson() { return new JavaScriptSerializer { MaxJsonLength = 32 * 1024 * 1024 }; }
+        private static readonly JavaScriptSerializer Json = NewJson();
 
         private static readonly HashSet<string> ProtectedPaths = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         private static readonly HashSet<string> DynamicServicePaths = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
@@ -677,7 +678,7 @@ namespace WinPareApp
 
                             var bodyObj = string.IsNullOrWhiteSpace(req.Body)
                                 ? new Dictionary<string, object>()
-                                : Json.Deserialize<Dictionary<string, object>>(req.Body);
+                                : NewJson().Deserialize<Dictionary<string, object>>(req.Body);
 
                             if (pathOnly == "/api/action")
                             {
@@ -713,7 +714,20 @@ namespace WinPareApp
                         WriteJson(ns, 404, new Dictionary<string, object> { { "error", "Not found" } });
                     }
                 }
-                catch { }
+                catch (Exception ex)
+                {
+                    try
+                    {
+                        Directory.CreateDirectory(LogDir);
+                        File.AppendAllText(Path.Combine(LogDir, "http_error.log"), DateTime.Now.ToString("s") + " " + ex.Message + Environment.NewLine);
+                    }
+                    catch { }
+                    try
+                    {
+                        WriteJson(client.GetStream(), 500, new Dictionary<string, object> { { "ok", false }, { "message", "Internal server error: " + ex.Message } });
+                    }
+                    catch { }
+                }
             }
         }
 
@@ -910,7 +924,7 @@ namespace WinPareApp
 
         private static void WriteJson(NetworkStream ns, int code, object obj)
         {
-            WriteResponse(ns, code, "application/json; charset=utf-8", Encoding.UTF8.GetBytes(Json.Serialize(obj)));
+            WriteResponse(ns, code, "application/json; charset=utf-8", Encoding.UTF8.GetBytes(NewJson().Serialize(obj)));
         }
 
         private static void WriteResponse(NetworkStream ns, int code, string contentType, byte[] body)

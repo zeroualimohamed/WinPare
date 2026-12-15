@@ -3,7 +3,7 @@
 ## Privacy & Network Behavior
 WinPare operates strictly offline on the local machine:
 - Binds exclusively to `127.0.0.1` on an ephemeral localhost port with a random per-session CSRF token (`X-WinPare-Token`) required for API calls.
-- Makes zero outbound network connections, sends zero telemetry, and collects zero user data.
+- The `WinPare.exe` binary makes zero outbound network connections, sends zero telemetry, and collects zero user data. Clicking "Check Updates" queries GitHub Releases directly from your browser.
 - Contains zero obfuscation, zero `-ExecutionPolicy Bypass` flags, and drops zero `.ps1` or `.bat` scripts.
 
 ## Code Signing Policy (SignPath Foundation)
