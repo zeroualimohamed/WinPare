@@ -1,530 +1,531 @@
-<!DOCTYPE html>
-<html lang="en">
+<!doctype html>
+<html lang="en" data-theme="dark">
 <head>
-<meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>WinPare v__APP_VERSION__</title>
 <style>
-  :root {
-    --bg: #f4f6f9;
-    --sidebar-bg: #edf0f5;
-    --surface: #ffffff;
-    --surface-subtle: #f7f8fb;
-    --ink: #141920;
-    --muted: #616b78;
-    --border: rgba(15, 23, 42, 0.08);
-    --border-strong: rgba(15, 23, 42, 0.14);
-    --accent: #0067c0;
-    --accent-hover: #0057a3;
-    --accent-soft: rgba(0, 103, 192, 0.10);
-    --ok: #0f7b0f;
-    --ok-soft: rgba(15, 123, 15, 0.11);
-    --warn: #9a5b00;
-    --warn-soft: rgba(154, 91, 0, 0.11);
-    --danger: #c42b1c;
-    --danger-soft: rgba(196, 43, 28, 0.10);
-    --chart-1: #0067c0;
-    --chart-2: #008a7c;
-    --chart-3: #c42b1c;
-    --chart-4: #7c5cbf;
-    --chart-5: #d46b08;
-    --chart-6: #6e7b85;
-    --console-bg: #13171d;
-    --console-ink: #e4ebf2;
-    --shadow: 0 1px 3px rgba(15, 23, 42, 0.05), 0 1px 2px rgba(15, 23, 42, 0.03);
-    --radius-xl: 14px;
-    --radius-lg: 12px;
-    --radius-md: 8px;
+  :root, [data-theme="dark"] {
+    --bg: #16181d;
+    --surface: #1f232b;
+    --surface-subtle: #272c36;
+    --surface-elevated: #2d3340;
+    --ink: #f4f6fa;
+    --ink-soft: #d5dce8;
+    --muted: #a1a9b8;
+    --border: #343b49;
+    --border-strong: #464f62;
+    --accent: #38d9c0;
+    --accent-soft: rgba(56, 217, 192, 0.16);
+    --warn: #fbbf24;
+    --warn-soft: rgba(251, 191, 36, 0.16);
+    --danger: #fb7185;
+    --danger-soft: rgba(251, 113, 133, 0.15);
+    --ok: #4ade80;
+    --ok-soft: rgba(74, 222, 128, 0.14);
+    --btn-pri-bg: #f4f6fa;
+    --btn-pri-ink: #16181d;
+    --chart-1: #38d9c0;
+    --chart-2: #60a5fa;
+    --chart-3: #a78bfa;
+    --chart-4: #f59e0b;
+    --chart-5: #f87171;
+    --chart-6: #4ade80;
+    --font-display: -apple-system, BlinkMacSystemFont, "Segoe UI", "Inter", sans-serif;
+    --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "Inter", sans-serif;
+    --mono: "Cascadia Mono", "Consolas", monospace;
+    --radius: 10px;
     --radius-sm: 6px;
-    --sans: "Segoe UI Variable Display", "Segoe UI Variable", "Segoe UI", system-ui, -apple-system, sans-serif;
-    --mono: "Cascadia Code", "Cascadia Mono", Consolas, ui-monospace, monospace;
   }
 
-  [data-theme="dark"] {
-    --bg: #171a20;
-    --sidebar-bg: #13161b;
-    --surface: #20242c;
-    --surface-subtle: #282d37;
-    --ink: #f1f5f9;
-    --muted: #98a3b3;
-    --border: rgba(255, 255, 255, 0.075);
-    --border-strong: rgba(255, 255, 255, 0.14);
-    --accent: #60cdff;
-    --accent-hover: #4ac4ff;
-    --accent-soft: rgba(96, 205, 255, 0.13);
-    --ok: #6ccb5f;
-    --ok-soft: rgba(108, 203, 95, 0.14);
-    --warn: #f7cf46;
-    --warn-soft: rgba(247, 207, 70, 0.13);
-    --danger: #ff8f9a;
-    --danger-soft: rgba(255, 143, 154, 0.14);
-    --chart-1: #60cdff;
-    --chart-2: #4fd1c5;
-    --chart-3: #ff8a80;
-    --chart-4: #b794f4;
-    --chart-5: #f6ad55;
-    --chart-6: #90a4ae;
-    --console-bg: #0e1116;
-    --console-ink: #e4ebf2;
-    --shadow: 0 2px 8px rgba(0, 0, 0, 0.24);
+  /* Light Mode: Editorial Working Proof Sheet (Direction C) */
+  [data-theme="light"] {
+    --bg: #f7f3e9;
+    --surface: #fffdf7;
+    --surface-subtle: #efe9dc;
+    --surface-elevated: #f3eee2;
+    --ink: #172026;
+    --ink-soft: #2e3a42;
+    --muted: #566269;
+    --border: #c9c4b8;
+    --border-strong: #9f998c;
+    --accent: #056b84;
+    --accent-soft: rgba(5, 107, 132, 0.11);
+    --warn: #b45309;
+    --warn-soft: rgba(180, 83, 9, 0.11);
+    --danger: #ad3e2a;
+    --danger-soft: rgba(173, 62, 42, 0.11);
+    --ok: #15803d;
+    --ok-soft: rgba(21, 128, 61, 0.11);
+    --btn-pri-bg: #056b84;
+    --btn-pri-ink: #fffdf7;
+    --chart-1: #056b84;
+    --chart-2: #2b6cb0;
+    --chart-3: #6b46c1;
+    --chart-4: #b45309;
+    --chart-5: #ad3e2a;
+    --chart-6: #15803d;
+    --font-display: "Iowan Old Style", "Baskerville", "Georgia", serif;
+    --sans: "Avenir Next", "Segoe UI", sans-serif;
+    --mono: "Consolas", monospace;
+    --radius: 4px;
+    --radius-sm: 3px;
   }
 
   * { box-sizing: border-box; }
   html, body {
     margin: 0; padding: 0;
     background: var(--bg); color: var(--ink);
-    font-family: var(--sans); font-size: 14px; line-height: 1.48;
-    overflow-x: hidden;
+    font-family: var(--sans); font-size: 13.5px; line-height: 1.5;
     -webkit-font-smoothing: antialiased;
   }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  code, .mono { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+  .muted { color: var(--muted); }
 
-  .app-shell { display: flex; min-height: 100vh; }
-
-  /* Calm Fluent Sidebar */
-  .sidebar {
-    width: 236px; flex-shrink: 0;
-    background: var(--sidebar-bg);
-    border-right: 1px solid var(--border);
-    padding: 20px 12px 16px;
-    display: flex; flex-direction: column; gap: 18px;
-    position: sticky; top: 0; height: 100vh; overflow-y: auto;
+  .canvas {
+    min-height: 100vh;
+    padding: 12px 24px 88px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
   }
-  .brand { padding: 2px 10px; display: flex; align-items: center; gap: 10px; }
+
+  /* Quiet Top Meta Bar */
+  .top-meta {
+    width: 100%; max-width: 1120px;
+    display: flex; justify-content: space-between; align-items: center; gap: 12px;
+    flex-wrap: wrap;
+    margin-bottom: 10px;
+    font-size: 12px; color: var(--muted);
+  }
+  .tm-l { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .brand-pill {
+    display: inline-flex; align-items: center; gap: 8px;
+    color: var(--ink); font-weight: 700; font-size: 14.5px;
+    font-family: var(--font-display); letter-spacing: -0.02em;
+  }
   .brand-mark {
-    width: 30px; height: 30px; border-radius: 8px;
-    background: var(--accent); color: #ffffff;
-    display: grid; place-items: center;
-    font-weight: 700; font-size: 15px; flex-shrink: 0;
+    width: 22px; height: 22px; border-radius: 5px;
+    background: var(--accent); color: var(--btn-pri-ink);
+    display: inline-flex; align-items: center; justify-content: center;
+    font-family: var(--sans); font-weight: 800; font-size: 12px;
   }
-  [data-theme="dark"] .brand-mark { color: #0f1419; }
-  .brand-name { font-size: 17px; font-weight: 700; letter-spacing: -0.02em; }
-  .brand-ver { font-family: var(--mono); font-size: 10.5px; color: var(--muted); }
-
-  .nav-list { display: flex; flex-direction: column; gap: 3px; flex: 1; }
-  .nav-item {
-    display: flex; align-items: center; gap: 11px;
-    width: 100%; text-align: left;
-    border: 1px solid transparent; background: transparent; color: var(--ink);
-    padding: 9px 12px; border-radius: var(--radius-md);
-    font-size: 13.5px; font-weight: 500; cursor: pointer;
-    position: relative; transition: background 0.14s ease, color 0.14s ease;
-  }
-  .nav-item:hover { background: var(--surface); }
-  .nav-item.active {
-    background: var(--surface); border-color: var(--border);
-    font-weight: 600; color: var(--accent); box-shadow: var(--shadow);
-  }
-  .nav-item.active::before {
-    content: ""; position: absolute; left: 0; top: 8px; bottom: 8px;
-    width: 3px; border-radius: 0 3px 3px 0; background: var(--accent);
-  }
-  .nav-icon { width: 17px; height: 17px; opacity: 0.82; flex-shrink: 0; }
-  .nav-badge {
-    margin-left: auto; font-family: var(--mono); font-size: 11px; font-weight: 600;
-    padding: 1px 7px; border-radius: 99px;
-    background: var(--surface-subtle); color: var(--muted); border: 1px solid var(--border);
-  }
-  .nav-badge.alert { background: var(--danger-soft); color: var(--danger); border-color: transparent; }
-
-  .sidebar-footer {
-    padding-top: 12px; border-top: 1px solid var(--border);
-    display: flex; flex-direction: column; gap: 7px;
-  }
+  [data-theme="light"] .brand-mark { color: #fffdf7; border-radius: 3px; }
+  .tm-r { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
 
   .live-pill {
-    display: flex; align-items: center; justify-content: center; gap: 7px;
-    padding: 6px 10px; border-radius: var(--radius-md);
-    background: var(--ok-soft); color: var(--ok);
-    border: 1px solid transparent; font-size: 12px; font-weight: 600;
-    cursor: pointer; width: 100%; transition: all 0.14s ease;
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 4px 10px; border-radius: var(--radius-sm);
+    background: var(--surface); border: 1px solid var(--border);
+    color: var(--ok); font-family: var(--mono); font-size: 11.5px; cursor: pointer;
   }
-  .live-pill.paused { background: var(--surface-subtle); color: var(--muted); border-color: var(--border); }
-  .live-dot {
-    width: 7px; height: 7px; border-radius: 50%; background: var(--ok);
-    animation: pulseDot 1.8s infinite;
+  .live-pill.paused { color: var(--muted); }
+  .live-dot { width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+
+  .impact-pill {
+    display: none; align-items: center; gap: 6px;
+    padding: 4px 10px; border-radius: var(--radius-sm);
+    background: var(--accent-soft); border: 1px solid var(--accent);
+    color: var(--accent); font-family: var(--mono); font-size: 11.5px; font-weight: 600;
   }
-  .live-pill.paused .live-dot { background: var(--muted); animation: none; }
-  @keyframes pulseDot {
-    0%, 100% { opacity: 1; transform: scale(1); }
-    50% { opacity: 0.4; transform: scale(0.8); }
+  .impact-pill.visible { display: inline-flex; }
+
+  /* Centered Stage */
+  .stage {
+    width: 100%;
+    max-width: 1040px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    transition: max-width 0.16s ease;
+  }
+  .stage.wide { max-width: 1180px; }
+
+  /* Hero Spotlight Bar */
+  .spotlight {
+    height: 44px; border-radius: var(--radius);
+    background: var(--surface); border: 1px solid var(--border-strong);
+    padding: 0 8px 0 14px;
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  }
+  .sp-trigger {
+    display: flex; align-items: center; gap: 10px; flex: 1; min-width: 0;
+    color: var(--muted); font-size: 13.5px; background: transparent; border: none;
+    text-align: left; cursor: pointer; padding: 8px 0; font-family: inherit;
+  }
+  .sp-trigger:hover { color: var(--ink); }
+  .sp-right { display: flex; align-items: center; gap: 8px; }
+  .kbd {
+    font-family: var(--mono); font-size: 10.5px; padding: 2px 7px;
+    border-radius: var(--radius-sm); background: var(--surface-subtle);
+    border: 1px solid var(--border-strong); color: var(--muted);
   }
 
-  /* Main Area */
-  .main { flex: 1; min-width: 0; padding: 26px 32px 48px; max-width: 1260px; }
-
-  @media (max-width: 900px) {
-    .app-shell { flex-direction: column; }
-    .sidebar { width: 100%; height: auto; position: static; border-right: none; border-bottom: 1px solid var(--border); padding: 12px 14px; gap: 10px; }
-    .nav-list { flex-direction: row; overflow-x: auto; gap: 6px; }
-    .nav-item { width: auto; white-space: nowrap; }
-    .nav-item.active::before { display: none; }
-    .sidebar-footer { flex-direction: row; }
-    .main { padding: 18px 16px 40px; }
-  }
-
-  /* Clean Header */
-  .page-header {
-    display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
-    gap: 14px; margin-bottom: 22px;
-  }
-  .page-title { font-size: 26px; font-weight: 700; letter-spacing: -0.025em; margin: 0; }
-  .page-sub { color: var(--muted); font-size: 13.5px; margin: 3px 0 0; }
-
-  .btn-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
-
-  /* Fluent Smooth Controls */
-  button.btn, select.ctrl, input.ctrl {
-    font-family: var(--sans); font-size: 13px; border-radius: var(--radius-sm);
+  /* Buttons & Inputs */
+  button.btn, a.btn, select.ctrl, input.ctrl {
+    font: inherit; border-radius: var(--radius-sm);
     border: 1px solid var(--border-strong); background: var(--surface); color: var(--ink);
-    transition: all 0.14s ease;
+    padding: 6px 12px; font-size: 12.5px; font-weight: 500;
+    cursor: pointer; display: inline-flex; align-items: center; gap: 6px;
+    transition: background 0.12s, border-color 0.12s, opacity 0.12s;
   }
-  button.btn {
-    font-weight: 600; cursor: pointer; padding: 7px 14px;
-    display: inline-flex; align-items: center; gap: 6px; box-shadow: var(--shadow);
+  button.btn:hover, a.btn:hover { background: var(--surface-elevated); text-decoration: none; }
+  button.btn:disabled { opacity: 0.5; cursor: not-allowed; }
+  button.btn.primary, a.btn.primary {
+    background: var(--btn-pri-bg); border-color: var(--btn-pri-bg);
+    color: var(--btn-pri-ink); font-weight: 700;
   }
-  button.btn:hover:not(:disabled) { background: var(--surface-subtle); border-color: var(--accent); }
-  button.btn:focus-visible, input.ctrl:focus-visible, select.ctrl:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-  button.btn:disabled { opacity: 0.45; cursor: not-allowed; }
-  button.btn.primary { background: var(--accent); border-color: var(--accent); color: #ffffff; }
-  button.btn.primary:hover:not(:disabled) { background: var(--accent-hover); border-color: var(--accent-hover); }
-  button.btn.danger { background: var(--danger); border-color: var(--danger); color: #ffffff; }
-  button.btn.soft-danger { background: var(--danger-soft); border-color: transparent; color: var(--danger); box-shadow: none; }
-  button.btn.soft-danger:hover:not(:disabled) { border-color: var(--danger); }
-  button.btn.ghost { background: transparent; border-color: transparent; box-shadow: none; color: var(--accent); padding: 4px 8px; }
-  button.btn.ghost:hover:not(:disabled) { background: var(--accent-soft); }
-  button.btn.sm { padding: 5px 10px; font-size: 12px; }
-  select.ctrl, input.ctrl { padding: 7px 11px; }
+  button.btn.primary:hover, a.btn.primary:hover { opacity: 0.9; background: var(--btn-pri-bg); }
+  button.btn.danger { background: var(--danger-soft); border-color: var(--danger); color: var(--danger); font-weight: 600; }
+  button.btn.soft-danger { background: var(--danger-soft); border-color: transparent; color: var(--danger); }
+  button.btn.ghost { background: transparent; border-color: transparent; color: var(--accent); padding: 4px 8px; }
+  button.btn.ghost:hover { background: var(--accent-soft); }
+  button.btn.sm, a.btn.sm { padding: 4px 10px; font-size: 12px; }
+  select.ctrl, input.ctrl { padding: 6px 10px; cursor: text; }
+  select.ctrl { cursor: pointer; }
+  .btn-row { display: flex; gap: 7px; flex-wrap: wrap; align-items: center; }
 
-  [data-theme="dark"] button.btn,
-  [data-theme="dark"] select.ctrl,
-  [data-theme="dark"] input.ctrl { background: var(--surface-subtle); color: var(--ink); border-color: var(--border-strong); }
-  [data-theme="dark"] button.btn.primary { background: var(--accent); border-color: var(--accent); color: #0f1419; }
-  [data-theme="dark"] button.btn.danger { background: var(--danger); border-color: var(--danger); color: #14171c; }
-  [data-theme="dark"] button.btn.soft-danger { background: var(--danger-soft); border-color: transparent; color: var(--danger); }
-  [data-theme="dark"] button.btn.ghost { background: transparent; border-color: transparent; color: var(--accent); }
-
-  /* 3 BIG HERO CARDS */
-  .hero-grid {
-    display: grid;
-    grid-template-columns: 1.15fr 1.15fr 1fr;
-    gap: 16px;
-    margin-bottom: 18px;
-  }
-  @media (max-width: 1080px) { .hero-grid { grid-template-columns: 1fr; } }
-
+  /* Cards / Panels (Flat 1px architectural surfaces) */
   .card {
     background: var(--surface); border: 1px solid var(--border);
-    border-radius: var(--radius-xl); padding: 20px 22px; box-shadow: var(--shadow);
+    border-radius: var(--radius); padding: 13px 18px;
   }
-  .hero-card {
-    display: flex; flex-direction: column; justify-content: space-between; gap: 14px;
-  }
-  .hero-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
-  .hero-label { font-size: 12.5px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; }
-  .hero-big {
-    font-size: 36px; font-weight: 700; letter-spacing: -0.03em; line-height: 1.08; margin: 4px 0 4px;
-  }
-  .hero-big-sm {
-    font-size: 28px; font-weight: 700; letter-spacing: -0.025em; line-height: 1.15; margin: 4px 0 4px;
-  }
-  .hero-meta { font-family: var(--mono); font-size: 12px; color: var(--muted); }
-  .hero-split { display: flex; align-items: center; justify-content: space-between; gap: 14px; }
-
-  /* Two Focused Panels Below Hero */
-  .panel-grid {
-    display: grid;
-    grid-template-columns: 1fr 1.15fr;
-    gap: 16px;
-    margin-bottom: 16px;
-  }
-  @media (max-width: 980px) { .panel-grid { grid-template-columns: 1fr; } }
-
   .section-title {
-    font-size: 15px; font-weight: 700; margin: 0 0 14px;
-    display: flex; justify-content: space-between; align-items: center;
+    font-family: var(--font-display); font-size: 15px; font-weight: 700;
+    margin: 0 0 12px; display: flex; justify-content: space-between; align-items: center; gap: 10px;
   }
-  .section-sub { font-size: 12px; color: var(--muted); font-weight: 500; }
 
-  /* Badges */
+  /* Banners */
+  .banner {
+    padding: 9px 14px; border-radius: var(--radius-sm); font-size: 12.5px; display: none;
+    background: var(--accent-soft); border: 1px solid var(--accent); color: var(--ink);
+  }
+  .banner.visible { display: block; }
+  .banner.error { background: var(--danger-soft); border-color: var(--danger); color: var(--danger); }
+
+  /* Segmented Ribbon (Overview) */
+  .rib-top { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; flex-wrap: wrap; margin-bottom: 9px; }
+  .rib-title { font-size: 13.5px; font-weight: 600; }
+  .rib-nums { font-family: var(--mono); font-size: 12px; color: var(--muted); }
+  .cap-bar {
+    height: 10px; border-radius: 5px; background: var(--surface-subtle);
+    border: 1px solid var(--border); overflow: hidden; display: flex; gap: 2px;
+  }
+  [data-theme="light"] .cap-bar { border-radius: 2px; }
+  .cap-used { background: #5a667c; height: 100%; transition: width 0.3s; }
+  .cap-sys { background: var(--chart-2); height: 100%; transition: width 0.3s; }
+  .cap-cache { background: var(--warn); height: 100%; transition: width 0.3s; }
+  .cap-free { background: var(--accent); height: 100%; transition: width 0.3s; }
+
+  .vitals {
+    margin-top: 11px; padding-top: 10px; border-top: 1px solid var(--border);
+    display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px;
+  }
+  @media (max-width: 880px) { .vitals { grid-template-columns: repeat(2, 1fr); } }
+  .v-item {
+    display: flex; flex-direction: column; gap: 2px;
+    padding: 4px 6px; border-radius: var(--radius-sm);
+    cursor: pointer; transition: background 0.12s;
+  }
+  .v-item:hover { background: var(--surface-subtle); }
+  .v-k { font-family: var(--mono); font-size: 10px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); }
+  .v-v { font-family: var(--mono); font-size: 14px; font-weight: 700; color: var(--ink); }
+  .v-v.warn { color: var(--warn); }
+  .v-v.danger { color: var(--danger); }
+  .v-v.ok { color: var(--accent); }
+  .v-sub { font-family: var(--mono); font-size: 11px; color: var(--muted); }
+
+  /* Single-Focus Feed (Overview) */
+  .feed-head {
+    display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap;
+    padding-bottom: 12px; border-bottom: 1px solid var(--border);
+  }
+  .seg-tabs {
+    display: inline-flex; background: var(--bg); padding: 3px;
+    border-radius: var(--radius-sm); border: 1px solid var(--border); gap: 2px;
+  }
+  .seg {
+    padding: 5px 12px; border-radius: 4px; font-size: 12px; color: var(--muted);
+    font-weight: 500; border: none; background: transparent; cursor: pointer; font-family: inherit;
+  }
+  .seg.active { background: var(--surface-elevated); color: var(--ink); font-weight: 600; }
+
+  .feed-pane { display: none; padding-top: 4px; }
+  .feed-pane.active { display: block; }
+
+  .f-row {
+    display: flex; justify-content: space-between; align-items: center; gap: 12px;
+    padding: 8px 6px; border-bottom: 1px solid var(--border);
+  }
+  .f-row:last-child { border-bottom: none; }
+  .f-l { display: flex; align-items: center; gap: 10px; min-width: 0; }
+  .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--muted); flex-shrink: 0; }
+  .dot.high { background: var(--warn); }
+  .dot.med { background: var(--accent); }
+  .dot.ok { background: var(--ok); }
+  .f-t { font-size: 13px; font-weight: 600; color: var(--ink); }
+  .f-d { font-family: var(--mono); font-size: 11.5px; color: var(--muted); margin-top: 1px; }
+
+  /* Quick Controls Tab inside Feed */
+  .ctl-split { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; padding: 12px 2px 6px; }
+  @media (max-width: 780px) { .ctl-split { grid-template-columns: 1fr; } }
+  .ctl-group { display: flex; flex-direction: column; gap: 8px; }
+  .ctl-lbl { font-family: var(--mono); font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); }
+
+  /* Memory Bars */
+  .mem-row {
+    display: grid; grid-template-columns: 190px 1fr 78px; align-items: center; gap: 12px;
+    padding: 9px 6px; border-bottom: 1px solid var(--border); cursor: pointer;
+  }
+  .mem-row:hover { background: var(--surface-subtle); }
+  .mem-row:last-child { border-bottom: none; }
+  .bar-track { height: 6px; background: var(--surface-subtle); border-radius: 3px; overflow: hidden; }
+  .bar-fill { height: 100%; background: var(--accent); border-radius: 3px; }
+  .bar-fill.warn { background: var(--warn); }
+  .bar-fill.dev { background: var(--chart-3); }
+  .mem-val { text-align: right; font-family: var(--mono); font-size: 12px; font-weight: 600; }
+
+  /* Bottom strip inside Feed */
+  .mem-strip {
+    margin-top: 8px; padding-top: 10px; border-top: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+    font-family: var(--mono); font-size: 11.5px; color: var(--muted);
+  }
+  .mem-pills { display: flex; gap: 7px; flex-wrap: wrap; }
+  .mpill {
+    padding: 3px 9px; border-radius: var(--radius-sm);
+    background: var(--bg); border: 1px solid var(--border);
+    color: var(--ink-soft); cursor: pointer; font-family: var(--mono); font-size: 11.5px;
+  }
+  .mpill:hover { border-color: var(--accent); color: var(--ink); }
+
+  /* Hardware Footer Strip */
+  .hw-foot {
+    padding: 9px 14px; border-radius: var(--radius-sm);
+    background: var(--surface); border: 1px solid var(--border);
+    display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap;
+    font-family: var(--mono); font-size: 11px; color: var(--muted); cursor: pointer;
+  }
+  .hw-foot:hover { border-color: var(--border-strong); color: var(--ink); }
+
+  /* Views */
+  .view { display: none; flex-direction: column; gap: 14px; }
+  .view.active { display: flex; }
+
+  .toolbar { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-bottom: 10px; }
+  .spacer { flex: 1; }
+
+  /* Tables & Icons */
+  .table-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: var(--radius-sm); }
+  table { width: 100%; border-collapse: collapse; font-size: 12.5px; table-layout: fixed; }
+  th {
+    text-align: left; font-family: var(--mono); font-size: 10.5px; font-weight: 700;
+    color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em;
+    padding: 9px 11px; border-bottom: 1px solid var(--border); background: var(--surface-subtle);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  th.sortable { cursor: pointer; user-select: none; }
+  th.sortable:hover { color: var(--ink); }
+  .sort-ind { margin-left: 4px; color: var(--accent); font-size: 10px; }
+  td { padding: 9px 11px; border-bottom: 1px solid var(--border); vertical-align: middle; overflow: hidden; }
+  tr:last-child td { border-bottom: none; }
+  tbody tr:hover td { background: var(--surface-subtle); }
+  tr.clickable { cursor: pointer; }
+  .num-col { font-family: var(--mono); text-align: right; white-space: nowrap; font-weight: 600; }
+  .act-col { text-align: right; white-space: nowrap; }
+  td.act-col .btn-row { justify-content: flex-end; flex-wrap: nowrap; }
+  .path-code {
+    display: block; font-family: var(--mono); font-size: 11px; color: var(--muted);
+    max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-top: 2px;
+  }
+
+  .app-cell { display: flex; align-items: center; gap: 10px; min-width: 0; }
+  .app-cell > div { min-width: 0; flex: 1; overflow: hidden; }
+  .app-cell strong { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .smart-tbl { width: 100%; border-collapse: collapse; font-size: 11.5px; table-layout: auto; }
+  .smart-tbl th, .smart-tbl td { padding: 5px 6px; border-bottom: 1px solid var(--border); text-align: left; }
+  .smart-tbl th { font-size: 10px; background: transparent; }
+  .app-icon-img {
+    width: 24px; height: 24px; border-radius: 5px; object-fit: contain;
+    flex-shrink: 0; background: var(--surface-subtle); padding: 2px; border: 1px solid var(--border);
+  }
+  .app-icon-fb {
+    width: 24px; height: 24px; border-radius: 5px; flex-shrink: 0;
+    display: inline-flex; align-items: center; justify-content: center;
+    background: var(--accent-soft); color: var(--accent);
+    font-family: var(--mono); font-size: 11px; font-weight: 700;
+  }
+  .app-icon-fb.cat-muted { background: var(--surface-subtle); color: var(--muted); border: 1px solid var(--border); }
+  .app-icon-fb.cat-danger { background: var(--danger-soft); color: var(--danger); }
+
   .badge {
-    display: inline-flex; align-items: center; gap: 4px;
-    font-family: var(--mono); font-size: 10.5px; font-weight: 700;
-    padding: 2px 8px; border-radius: 99px; text-transform: uppercase;
-    letter-spacing: 0.04em; white-space: nowrap;
+    display: inline-flex; align-items: center; padding: 2px 7px; border-radius: 4px;
+    font-family: var(--mono); font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.03em;
+    white-space: nowrap;
   }
   .badge.ok { background: var(--ok-soft); color: var(--ok); }
   .badge.warn { background: var(--warn-soft); color: var(--warn); }
   .badge.danger { background: var(--danger-soft); color: var(--danger); }
-  .badge.accent { background: var(--accent-soft); color: var(--accent); }
   .badge.muted { background: var(--surface-subtle); color: var(--muted); border: 1px solid var(--border); }
+  .badge.accent { background: var(--accent-soft); color: var(--accent); }
 
-  /* Real Native App Icons */
-  .app-cell { display: flex; align-items: center; gap: 11px; min-width: 0; }
-  .app-ico {
-    width: 28px; height: 28px; border-radius: 7px; flex-shrink: 0;
-    object-fit: contain; background: var(--surface-subtle);
-    padding: 2px; border: 1px solid var(--border);
+  .drill-link {
+    background: none; border: none; padding: 0; color: var(--accent);
+    font: inherit; font-weight: 600; cursor: pointer; text-align: left;
   }
-  .app-ico-fallback {
-    width: 28px; height: 28px; border-radius: 7px; flex-shrink: 0;
-    display: grid; place-items: center;
-    background: var(--accent-soft); color: var(--accent);
-    font-weight: 700; font-size: 12px; border: 1px solid var(--border);
-  }
-  .app-ico-fallback.cat-danger { background: var(--danger-soft); color: var(--danger); }
-  .app-ico-fallback.cat-warn { background: var(--warn-soft); color: var(--warn); }
-  .app-ico-fallback.cat-ok { background: var(--ok-soft); color: var(--ok); }
-  .app-ico-fallback.cat-muted { background: var(--surface-subtle); color: var(--muted); }
-
-  /* Actionable Issue Rows */
-  .issue-list { display: flex; flex-direction: column; gap: 10px; }
-  .issue-row {
-    display: flex; align-items: center; justify-content: space-between; gap: 12px;
-    padding: 12px 14px; border-radius: var(--radius-md);
-    background: var(--surface-subtle); border: 1px solid var(--border);
-  }
-  .issue-left { display: flex; align-items: flex-start; gap: 10px; min-width: 0; }
-  .issue-dot { width: 9px; height: 9px; border-radius: 50%; margin-top: 5px; flex-shrink: 0; background: var(--ok); }
-  .issue-dot.high { background: var(--danger); }
-  .issue-dot.med { background: var(--warn); }
-  .issue-title { font-weight: 600; font-size: 13.5px; }
-  .issue-sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
-
-  /* Top Memory Apps Visual List */
-  .mem-list { display: flex; flex-direction: column; gap: 11px; }
-  .mem-row { display: grid; grid-template-columns: 160px 1fr 68px; align-items: center; gap: 12px; }
-  @media (max-width: 520px) { .mem-row { grid-template-columns: 120px 1fr 58px; } }
-  .mem-name { font-weight: 600; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .bar-track { height: 8px; width: 100%; border-radius: 99px; background: var(--surface-subtle); overflow: hidden; border: 1px solid var(--border); }
-  .bar-fill { height: 100%; border-radius: 99px; background: var(--accent); transition: width 0.3s ease; }
-  .bar-fill.warn { background: var(--danger); }
-  .bar-fill.dev { background: var(--chart-4); }
-  .mem-val { font-family: var(--mono); font-size: 12px; font-weight: 600; color: var(--muted); text-align: right; white-space: nowrap; }
-
-  /* Quiet Hardware Footer Line */
-  .hw-footer {
-    display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px;
-    padding: 10px 16px; border-radius: var(--radius-md);
-    background: var(--surface); border: 1px solid var(--border);
-    font-family: var(--mono); font-size: 11.5px; color: var(--muted);
-  }
-
-  /* Views */
-  .view { display: none; animation: fadeIn 0.16s ease; }
-  .view.active { display: block; }
-  @keyframes fadeIn { from { opacity: 0; transform: translateY(3px); } to { opacity: 1; transform: translateY(0); } }
-
-  /* Segmented Control */
-  .segmented {
-    display: inline-flex; background: var(--surface-subtle);
-    border: 1px solid var(--border); border-radius: var(--radius-md);
-    padding: 3px; gap: 3px; margin-bottom: 14px;
-  }
-  .seg-btn {
-    border: none; background: transparent; color: var(--muted);
-    padding: 6px 14px; border-radius: var(--radius-sm);
-    font-size: 13px; font-weight: 600; cursor: pointer; transition: all 0.14s ease;
-  }
-  .seg-btn.active { background: var(--surface); color: var(--accent); box-shadow: var(--shadow); }
-
-  /* Toolbar & Tables */
-  .toolbar {
-    display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
-    gap: 10px; padding: 12px 16px;
-    background: var(--surface); border: 1px solid var(--border);
-    border-radius: var(--radius-lg); margin-bottom: 14px; box-shadow: var(--shadow);
-  }
-  .reclaim { font-family: var(--mono); font-size: 13px; font-weight: 700; color: var(--accent); }
-
-  .table-wrap {
-    width: 100%; overflow-x: auto;
-    background: var(--surface); border: 1px solid var(--border);
-    border-radius: var(--radius-lg); box-shadow: var(--shadow);
-  }
-  table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
-  th {
-    text-align: left; font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em;
-    color: var(--muted); padding: 11px 14px;
-    border-bottom: 1px solid var(--border-strong); background: var(--surface-subtle); white-space: nowrap;
-  }
-  td { padding: 11px 14px; border-bottom: 1px solid var(--border); vertical-align: middle; }
-  tr:last-child td { border-bottom: none; }
-  tbody tr:hover { background: var(--surface-subtle); }
-  tbody tr.clickable { cursor: pointer; }
-  th.sortable { cursor: pointer; user-select: none; transition: color 0.12s ease, background 0.12s ease; }
-  th.sortable:hover { color: var(--ink); background: var(--accent-soft); }
-  th.sortable .sort-ind { display: inline-block; margin-left: 5px; font-size: 10px; color: var(--accent); opacity: 0.9; }
-  .mem-row.clickable { cursor: pointer; padding: 6px 8px; margin: 0 -8px; border-radius: var(--radius-md); transition: background 0.12s ease; }
-  .mem-row.clickable:hover { background: var(--surface-subtle); }
-  .hw-footer.clickable { cursor: pointer; transition: border-color 0.14s ease, background 0.14s ease; }
-  .hw-footer.clickable:hover { border-color: var(--accent); background: var(--surface-subtle); }
-
-  /* Windows 11 Slide-Over Detail Inspector */
-  .drawer-backdrop {
-    position: fixed; inset: 0; background: rgba(10, 14, 22, 0.42);
-    backdrop-filter: blur(3px); z-index: 900;
-    opacity: 0; pointer-events: none; transition: opacity 0.18s ease;
-  }
-  .drawer-backdrop.open { opacity: 1; pointer-events: auto; }
-  .detail-drawer {
-    position: fixed; top: 0; right: 0; bottom: 0; width: 440px; max-width: 94vw;
-    background: var(--surface); border-left: 1px solid var(--border-strong);
-    box-shadow: -8px 0 32px rgba(0, 0, 0, 0.22); z-index: 910;
-    transform: translateX(100%); transition: transform 0.22s cubic-bezier(0.2, 0, 0, 1);
-    display: flex; flex-direction: column;
-  }
-  .detail-drawer.open { transform: translateX(0); }
-  .drawer-head {
-    padding: 18px 20px; border-bottom: 1px solid var(--border);
-    display: flex; align-items: center; justify-content: space-between; gap: 12px;
-    background: var(--surface-subtle);
-  }
-  .drawer-title-wrap { display: flex; align-items: center; gap: 11px; min-width: 0; }
-  .drawer-title { font-size: 16px; font-weight: 700; word-break: break-word; }
-  .drawer-sub { font-size: 12px; color: var(--muted); }
-  .drawer-body { padding: 18px 20px; overflow-y: auto; flex: 1; display: flex; flex-direction: column; gap: 12px; }
-  .kv-card {
-    background: var(--surface-subtle); border: 1px solid var(--border);
-    border-radius: var(--radius-md); padding: 10px 13px;
-  }
-  .kv-label { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); }
-  .kv-val { font-size: 13px; margin-top: 3px; word-break: break-word; }
-  .kv-val.mono { font-family: var(--mono); font-size: 12px; }
-  .drawer-foot {
-    padding: 14px 20px; border-top: 1px solid var(--border);
-    background: var(--surface-subtle); display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end;
-  }
-  .path-code { font-family: var(--mono); font-size: 11.5px; color: var(--muted); word-break: break-all; display: block; margin-top: 2px; }
-  .note-text { font-size: 12px; color: var(--muted); margin-top: 2px; }
-  .num-col { font-family: var(--mono); font-weight: 600; text-align: right; white-space: nowrap; }
-  .drill-link { background: none; border: none; padding: 0; color: var(--accent); font-weight: 600; cursor: pointer; text-align: left; font-size: 13.5px; }
   .drill-link:hover { text-decoration: underline; }
 
-  .banner {
-    display: none; margin-bottom: 16px; padding: 10px 14px;
-    border-radius: var(--radius-md); border: 1px solid var(--accent);
-    background: var(--accent-soft); color: var(--ink); font-size: 13px; font-weight: 600;
+  /* Treemap */
+  .treemap-box {
+    border: 1px solid var(--border); border-radius: var(--radius-sm);
+    background: var(--bg); padding: 10px;
   }
-  .banner.visible { display: block; }
-  .banner.error { border-color: var(--danger); background: var(--danger-soft); color: var(--danger); }
+  .tm-tip { font-family: var(--mono); font-size: 11.5px; color: var(--muted); margin-top: 8px; }
 
-  .type-diagram-card {
-    background: var(--surface); border: 1px solid var(--border);
-    border-radius: var(--radius-lg); padding: 14px 16px; margin-bottom: 14px; box-shadow: var(--shadow);
-  }
-  .type-legend { display: flex; flex-wrap: wrap; gap: 10px 16px; margin-top: 10px; }
-  .dot { width: 9px; height: 9px; border-radius: 3px; flex-shrink: 0; display: inline-block; }
+  /* Two-column grids (Startup & Repair) */
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  @media (max-width: 900px) { .grid2 { grid-template-columns: 1fr; } }
 
-  .safety-card {
-    background: var(--surface); border: 1px solid var(--border);
-    border-left: 4px solid var(--accent); border-radius: var(--radius-lg);
-    padding: 14px 16px; margin-top: 14px;
-  }
-  .safety-card h3 { margin: 0 0 6px; font-size: 13.5px; }
-  .safety-card ul { margin: 4px 0 0; padding-left: 18px; color: var(--muted); font-size: 12.5px; }
-
-  /* Quiet Collapsible Activity Log Drawer */
-  .log-drawer {
-    margin-top: 22px; background: var(--surface); border: 1px solid var(--border);
-    border-radius: var(--radius-lg); overflow: hidden; box-shadow: var(--shadow);
-  }
+  /* Collapsible Activity Log */
   .log-bar {
-    display: flex; justify-content: space-between; align-items: center; gap: 10px;
-    padding: 9px 14px; background: var(--surface-subtle); cursor: pointer;
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 8px 14px; border: 1px solid var(--border); border-radius: var(--radius-sm);
+    background: var(--surface); cursor: pointer;
   }
-  .log-bar-left { display: flex; align-items: center; gap: 10px; min-width: 0; }
-  .log-last { font-family: var(--mono); font-size: 11.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .log-console {
-    background: var(--console-bg); color: var(--console-ink);
-    padding: 12px 15px; font-family: var(--mono); font-size: 12px;
-    line-height: 1.5; white-space: pre-wrap; word-break: break-word;
-    max-height: 220px; overflow-y: auto; border-top: 1px solid var(--border);
+    margin-top: 6px; background: var(--bg); color: var(--ink-soft);
+    border: 1px solid var(--border); border-radius: var(--radius-sm);
+    padding: 10px 12px; font-family: var(--mono); font-size: 11.5px;
+    max-height: 180px; overflow-y: auto; white-space: pre-wrap;
   }
   .log-console.collapsed { display: none; }
-  .brand-credit {
-    margin-top: 6px; padding-top: 8px; border-top: 1px solid var(--border);
-    font-size: 11px; color: var(--muted); text-align: center; letter-spacing: 0.02em;
+
+  /* Floating Bottom Pill Dock */
+  .dock-wrap {
+    position: fixed; bottom: 14px; left: 50%; transform: translateX(-50%);
+    z-index: 40; max-width: calc(100vw - 24px);
   }
-  .brand-credit a { color: var(--ink); font-weight: 600; text-decoration: none; }
-  .brand-credit a:hover { color: var(--accent); text-decoration: underline; }
+  .dock {
+    display: flex; align-items: center; gap: 4px; flex-wrap: nowrap; overflow-x: auto;
+    padding: 5px; border-radius: 11px;
+    background: var(--surface); border: 1px solid var(--border-strong);
+  }
+  [data-theme="dark"] .card, [data-theme="dark"] .spotlight { box-shadow: inset 0 1px 0 rgba(255,255,255,0.045); }
+  [data-theme="dark"] .dock { box-shadow: 0 8px 24px rgba(0,0,0,0.35), inset 0 1px 0 rgba(255,255,255,0.06); }
+  [data-theme="light"] .dock { border-radius: 4px; border-color: var(--ink); }
+  .d-item {
+    padding: 7px 13px; border-radius: 7px; font-size: 12.5px; font-weight: 500;
+    color: var(--muted); border: none; background: transparent; cursor: pointer;
+    display: inline-flex; align-items: center; gap: 7px; white-space: nowrap; font-family: inherit;
+  }
+  [data-theme="light"] .d-item { border-radius: 2px; }
+  .d-item:hover { color: var(--ink); background: var(--surface-subtle); }
+  .d-item.active { background: var(--surface-elevated); color: var(--ink); font-weight: 600; }
+  [data-theme="light"] .d-item.active { background: var(--accent); color: #fffdf7; }
+  .d-badge {
+    font-family: var(--mono); font-size: 10px; padding: 1px 6px; border-radius: 4px;
+    background: var(--surface-subtle); color: var(--muted);
+  }
+  .d-badge.alert { background: var(--warn-soft); color: var(--warn); }
+  [data-theme="light"] .d-item.active .d-badge { background: rgba(255,255,255,0.22); color: #fffdf7; }
+
+  /* Slide-over Detail Inspector Drawer */
+  .drawer-backdrop {
+    position: fixed; inset: 0; background: rgba(0, 0, 0, 0.52);
+    z-index: 90; display: none;
+  }
+  .drawer-backdrop.open { display: block; }
+  .drawer {
+    position: fixed; top: 0; right: 0; bottom: 0; width: 450px; max-width: 94vw;
+    background: var(--surface); border-left: 1px solid var(--border-strong);
+    z-index: 100; transform: translateX(102%); transition: transform 0.16s ease;
+    display: flex; flex-direction: column;
+  }
+  .drawer.open { transform: translateX(0); }
+  .drawer-head {
+    display: flex; align-items: flex-start; justify-content: space-between; gap: 12px;
+    padding: 16px 20px; border-bottom: 1px solid var(--border);
+  }
+  .drawer-body {
+    flex: 1; overflow-y: auto; padding: 16px 20px; display: flex; flex-direction: column; gap: 11px;
+  }
+  .drawer-foot {
+    padding: 12px 20px; border-top: 1px solid var(--border);
+    display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; background: var(--surface-subtle);
+  }
+  .kv-card {
+    background: var(--surface-subtle); border: 1px solid var(--border);
+    border-radius: var(--radius-sm); padding: 10px 12px;
+  }
+  .kv-label { font-family: var(--mono); font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); margin-bottom: 4px; }
+  .kv-val { font-size: 12.5px; word-break: break-word; white-space: pre-wrap; }
+
+  /* Ctrl+K Spotlight Command Palette Modal */
+  .cmd-backdrop {
+    position: fixed; inset: 0; background: rgba(0, 0, 0, 0.6);
+    z-index: 110; display: none; align-items: flex-start; justify-content: center; padding-top: 90px;
+  }
+  .cmd-backdrop.open { display: flex; }
+  .cmd-modal {
+    width: 620px; max-width: 92vw; background: var(--surface);
+    border: 1px solid var(--border-strong); border-radius: var(--radius); overflow: hidden;
+  }
+  .cmd-inp {
+    width: 100%; border: none; border-bottom: 1px solid var(--border);
+    background: var(--surface); color: var(--ink);
+    padding: 13px 16px; font-size: 14px; font-family: inherit; outline: none;
+  }
+  .cmd-list { max-height: 340px; overflow-y: auto; padding: 6px; }
+  .cmd-item {
+    display: flex; justify-content: space-between; align-items: center; gap: 10px;
+    padding: 8px 12px; border-radius: var(--radius-sm); cursor: pointer;
+  }
+  .cmd-item:hover, .cmd-item.active { background: var(--surface-elevated); }
+  .cmd-item-k { font-family: var(--mono); font-size: 10.5px; color: var(--muted); }
 </style>
 </head>
 <body>
-<div class="app-shell">
-  <!-- SIDEBAR -->
-  <aside class="sidebar">
-    <div class="brand">
-      <div class="brand-mark">
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"><polygon points="4 4 20 4 20 13 13 20 4 20"/><line x1="15.5" y1="20.5" x2="20.5" y2="15.5" stroke="#60cdff" stroke-width="2.4"/></svg>
-      </div>
-      <div>
-        <div class="brand-name">WinPare</div>
-        <div class="brand-ver">v__APP_VERSION__ · Local</div>
-      </div>
+<div class="canvas">
+  <!-- TOP META BAR -->
+  <header class="top-meta">
+    <div class="tm-l">
+      <span class="brand-pill"><span class="brand-mark">W</span>WinPare</span>
+      <span class="mono" id="topMetaHw">v__APP_VERSION__ · Built by <a href="https://github.com/zeroualimohamed" target="_blank" rel="noopener">zrwlx</a></span>
     </div>
-
-    <nav class="nav-list" role="tablist">
-      <button class="nav-item active" data-view="viewOverview">
-        <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
-        <span>Overview</span>
-      </button>
-      <button class="nav-item" data-view="viewStorage">
-        <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/><path d="M3 12c0 1.66 4 3 9 3s9-1.34 9-3"/></svg>
-        <span>Storage</span>
-        <span class="nav-badge" id="badgeCaches">...</span>
-      </button>
-      <button class="nav-item" data-view="viewApps">
-        <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg>
-        <span>Apps</span>
-        <span class="nav-badge" id="badgeApps">...</span>
-      </button>
-      <button class="nav-item" data-view="viewProcesses">
-        <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
-        <span>Processes</span>
-        <span class="nav-badge" id="badgeBloat">0</span>
-      </button>
-      <button class="nav-item" data-view="viewServices">
-        <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
-        <span>Services</span>
-      </button>
-      <button class="nav-item" data-view="viewStartup">
-        <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
-        <span>Startup &amp; Repair</span>
-      </button>
-    </nav>
-
-    <div class="sidebar-footer">
+    <div class="tm-r">
       <button id="btnPulse" class="live-pill" title="Click to pause or resume 3s live monitor">
-        <span class="live-dot"></span>
-        <span id="liveLabel">Live · 3s</span>
+        <span class="live-dot"></span><span id="liveLabel">Live · 3s</span>
       </button>
-      <button id="btnCheckUpdate" class="btn sm" style="width:100%;justify-content:center">Check Updates</button>
-      <button id="btnTheme" class="btn sm" style="width:100%;justify-content:center">Dark Mode</button>
-      <button id="btnQuit" class="btn sm soft-danger" style="width:100%;justify-content:center">Quit</button>
-      <div class="brand-credit">Built by <a href="https://github.com/zeroualimohamed" target="_blank" rel="noopener">zrwlx</a></div>
+      <span id="sessionImpactPill" class="impact-pill" title="Space & RAM reclaimed this session"></span>
+      <button id="btnExport" class="btn sm">Export .md</button>
+      <button id="btnCheckUpdate" class="btn sm">Updates</button>
+      <button id="btnTheme" class="btn sm">Light Mode</button>
+      <button id="btnQuit" class="btn sm soft-danger">Quit</button>
     </div>
-  </aside>
+  </header>
 
-  <!-- MAIN WORKSPACE -->
-  <main class="main">
-    <header class="page-header">
-      <div>
-        <h1 class="page-title" id="viewHeading">Overview</h1>
-        <p class="page-sub" id="viewDesc">Diagnose Windows bottlenecks, reclaim storage, and uninstall bloat.</p>
+  <main class="stage" id="mainStage">
+    <!-- HERO SPOTLIGHT COMMAND + SCAN BAR -->
+    <div class="spotlight">
+      <button class="sp-trigger" id="btnOpenCmd">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        <span>Search apps, caches, processes, services, or jump anywhere...</span>
+      </button>
+      <div class="sp-right">
+        <span class="kbd">Ctrl+K</span>
+        <button id="btnScan" class="btn primary sm">Scan Now</button>
       </div>
-      <div class="btn-row">
-        <button id="btnScan" class="btn primary">Scan Now</button>
-        <button id="btnExport" class="btn">Export Report</button>
-      </div>
-    </header>
+    </div>
 
     <div id="statusBanner" class="banner"></div>
 
-    <div id="updateBanner" class="card" style="display:none;margin-bottom:16px;padding:14px 18px;border-color:var(--accent)">
+    <div id="updateBanner" class="card" style="display:none;border-color:var(--accent);padding:12px 16px">
       <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
         <div style="min-width:220px;flex:1">
-          <div style="font-weight:700;font-size:14px" id="updTitle">Update available</div>
-          <div class="muted" style="font-size:12px;margin-top:3px" id="updNotes"></div>
+          <div style="font-weight:700;font-size:13.5px" id="updTitle">Update available</div>
+          <div class="muted" style="font-size:12px;margin-top:2px" id="updNotes"></div>
         </div>
         <div class="btn-row">
           <a id="lnkDownloadUpdate" class="btn primary sm" href="https://github.com/zeroualimohamed/WinPare/releases" target="_blank" rel="noopener">Download Update</a>
@@ -534,481 +535,547 @@
       </div>
     </div>
 
-    <!-- VIEW 1: OVERVIEW (CALM, BIG-SIGNAL, ZERO CLUTTER) -->
+    <!-- VIEW 1: OVERVIEW (ARCHITECTURE G: RIBBON + SINGLE-FOCUS FEED) -->
     <section id="viewOverview" class="view active">
-      <div class="hero-grid">
-        <!-- HERO 1: STORAGE + DONUT -->
-        <div class="card hero-card">
-          <div class="hero-top">
-            <span class="hero-label" id="mDriveLabel">System Drive</span>
-            <span class="badge muted" id="badgeDriveStatus">...</span>
+      <div class="card">
+        <div class="rib-top">
+          <span class="rib-title" id="ribDriveTitle">System Drive · Measuring...</span>
+          <span class="rib-nums"><span id="ribUsedSummary">...</span> · <button id="btnJumpClean" class="btn ghost sm" style="padding:0 4px">Measuring caches...</button></span>
+        </div>
+        <div class="cap-bar" id="capBar">
+          <div class="cap-used" id="capUsed" style="width:0%"></div>
+          <div class="cap-sys" id="capSys" style="width:0%"></div>
+          <div class="cap-cache" id="capCache" style="width:0%"></div>
+          <div class="cap-free" id="capFree" style="width:100%"></div>
+        </div>
+
+        <div class="vitals">
+          <div class="v-item" id="vItemRam" title="Click to view running processes">
+            <span class="v-k">Memory Load</span>
+            <span class="v-v" id="mRam">...</span>
+            <span class="v-sub" id="mRamSub">Measuring...</span>
           </div>
-          <div class="hero-split">
-            <div>
-              <div class="hero-big" id="mDriveC">...</div>
-              <div class="hero-meta" id="mDriveCSub">Measuring...</div>
-              <div style="margin-top:10px">
-                <button id="btnJumpClean" class="btn ghost sm" style="padding-left:0">Measuring caches...</button>
+          <div class="v-item" id="vItemCpu" title="Live CPU load &amp; core count">
+            <span class="v-k">CPU Usage</span>
+            <div style="display:flex;align-items:center;gap:8px">
+              <span class="v-v" id="mCpu">...</span>
+              <svg id="svgSparkline" width="76" height="20" viewBox="0 0 76 20" style="flex-shrink:0"></svg>
+            </div>
+            <span class="v-sub" id="mCpuSub">Measuring...</span>
+          </div>
+          <div class="v-item" id="vItemPower" title="Click to jump to Quick Controls">
+            <span class="v-k">Power Plan</span>
+            <span class="v-v" id="mPower">...</span>
+            <span class="v-sub" id="mPowerSub">...</span>
+          </div>
+          <div class="v-item" id="vItemSsd" title="Click for SSD S.M.A.R.T. health details">
+            <span class="v-k">NVMe / Disk</span>
+            <span class="v-v ok" id="mSsd">...</span>
+            <span class="v-sub" id="mSsdSub">Click for health</span>
+          </div>
+          <div class="v-item" id="vItemBoot" title="Click for Boot Time history & startup delays">
+            <span class="v-k">Last Boot</span>
+            <span class="v-v" id="mBoot">...</span>
+            <span class="v-sub" id="mBootSub">Click for history</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Single-Focus Feed with Inline Switcher -->
+      <div class="card" style="padding-bottom:12px">
+        <div class="feed-head">
+          <div class="seg-tabs" id="feedTabs">
+            <button class="seg active" data-feed="feedIssues" id="tabFeedIssues">Needs Attention</button>
+            <button class="seg" data-feed="feedMemory">Top Memory</button>
+            <button class="seg" data-feed="feedControls">Quick Controls</button>
+          </div>
+          <span class="muted mono" style="font-size:11px" id="issueCountSub">Click any row for details</span>
+        </div>
+
+        <div id="feedIssues" class="feed-pane active">
+          <div id="findingsBox"><div class="f-row"><span class="muted">Running diagnostics...</span></div></div>
+        </div>
+
+        <div id="feedMemory" class="feed-pane">
+          <div id="topMemList"></div>
+        </div>
+
+        <div id="feedControls" class="feed-pane">
+          <div class="ctl-split">
+            <div class="ctl-group">
+              <span class="ctl-lbl">Windows Power Scheme</span>
+              <div class="btn-row">
+                <select id="selPower" class="ctrl" style="flex:1"></select>
+                <button id="btnApplyPower" class="btn primary sm">Apply</button>
+              </div>
+              <span class="ctl-lbl" style="margin-top:6px">System Space Toggles</span>
+              <div class="btn-row">
+                <button id="btnHiberToggle" class="btn sm">Hiberfil</button>
+                <button id="btnEmptyBin" class="btn sm">Empty Bin</button>
               </div>
             </div>
-            <svg id="svgStorageDonut" width="112" height="112" viewBox="0 0 112 112" style="flex-shrink:0"></svg>
+            <div class="ctl-group">
+              <span class="ctl-lbl">Local Databases &amp; Dev Services</span>
+              <div id="dbToggleBar" class="btn-row">
+                <span class="muted mono" style="font-size:11.5px">No background DB services detected.</span>
+              </div>
+              <span class="ctl-lbl" style="margin-top:6px">Quick Repairs</span>
+              <div class="btn-row">
+                <button class="btn sm" data-action-simple="flush_dns">Flush DNS</button>
+                <button class="btn sm" data-action-simple="battery_report">Battery Report</button>
+              </div>
+            </div>
           </div>
         </div>
 
-        <!-- HERO 2: LIVE RAM & CPU + SPARKLINE -->
-        <div class="card hero-card">
-          <div class="hero-top">
-            <span class="hero-label">Live Memory &amp; CPU</span>
-            <span class="badge ok" id="badgeMemStatus">...</span>
-          </div>
-          <div>
-            <div class="hero-big" id="mRam">...</div>
-            <div class="hero-meta" id="mRamSub">...</div>
-          </div>
-          <svg id="svgSparkline" width="100%" height="64" viewBox="0 0 320 64"></svg>
-        </div>
-
-        <!-- HERO 3: POWER & QUICK CONTROLS -->
-        <div class="card hero-card">
-          <div class="hero-top">
-            <span class="hero-label">Power &amp; Controls</span>
-            <span class="badge ok" id="badgePowerStatus">...</span>
-          </div>
-          <div>
-            <div class="hero-big-sm" id="mPower">...</div>
-            <div class="hero-meta" id="mPowerSub">...</div>
-          </div>
-          <div style="display:flex;gap:6px">
-            <select id="selPower" class="ctrl" style="flex:1;font-size:12px;padding:5px 8px"></select>
-            <button id="btnApplyPower" class="btn sm primary">Apply</button>
-          </div>
-          <div class="btn-row">
-            <button id="btnHiberToggle" class="btn sm">Hiberfil</button>
-            <button id="btnEmptyBin" class="btn sm">Empty Bin</button>
-            <span id="dbToggleBar" class="btn-row"></span>
-          </div>
+        <div class="mem-strip">
+          <span style="color:var(--muted)">TOP RAM:</span>
+          <div class="mem-pills" id="topRamPills"></div>
+          <button id="btnJumpProcs" class="btn ghost sm" style="padding:0 4px">All procs &rarr;</button>
         </div>
       </div>
 
-      <!-- 2 FOCUSED PANELS: ATTENTION + TOP MEMORY APPS WITH REAL ICONS -->
-      <div class="panel-grid">
-        <div class="card">
-          <div class="section-title">
-            <span>Needs Attention</span>
-            <span class="section-sub" id="issueCountSub">Live triage</span>
-          </div>
-          <div class="issue-list" id="findingsBox"></div>
-        </div>
-
-        <div class="card">
-          <div class="section-title">
-            <span>Top Memory Apps</span>
-            <button class="btn ghost sm" id="btnJumpProcs">View all &rarr;</button>
-          </div>
-          <div class="mem-list" id="topMemList"></div>
-        </div>
-      </div>
-
-      <!-- QUIET DEVICE LINE (CLICKABLE FOR FULL SYSTEM DETAILS) -->
-      <div class="hw-footer clickable" id="hwFooterCard" title="Click for full hardware, disks, and memory breakdown">
-        <span id="sysMeta">Loading hardware profile...</span>
+      <div class="hw-foot" id="hwFooterCard" title="Click for full hardware, drives, and OS breakdown">
+        <span id="sysMeta">Loading system profile...</span>
         <span id="sysFilesMeta">...</span>
       </div>
     </section>
 
     <!-- VIEW 2: STORAGE & CACHES -->
     <section id="viewStorage" class="view">
-      <div class="segmented">
-        <button class="seg-btn active" data-sub="subCaches">Cache Cleaner</button>
-        <button class="seg-btn" data-sub="subExplorer">Storage Explorer &amp; Big Files</button>
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
+        <div class="seg-tabs">
+          <button class="seg active" data-sub="subCaches">Safe Caches</button>
+          <button class="seg" data-sub="subExplorer">Storage Explorer</button>
+        </div>
+        <span class="mono muted" id="cacheTotalReadout" style="font-size:12px">Selected: 0.00 GB</span>
       </div>
 
-      <div id="subCaches">
+      <div id="subCaches" class="card">
         <div class="toolbar">
-          <div class="btn-row">
-            <select id="selCacheCat" class="ctrl" style="font-size:12px;padding:5px 9px">
-              <option value="ALL">All Categories</option>
-              <option value="SAFE CACHE">Safe Only</option>
-              <option value="DEV CACHE">Dev Caches (pip/npm/gradle/nuget)</option>
-              <option value="VERIFY FIRST">Verify First</option>
-              <option value="ADMIN">Admin &amp; System</option>
-            </select>
-            <select id="selCacheTier" class="ctrl" style="font-size:12px;padding:5px 9px">
-              <option value="ALL">All Sizes</option>
-              <option value="LARGE">Large (&ge; 1 GB)</option>
-              <option value="MEDIUM">Medium (100 MB - 1 GB)</option>
-              <option value="SMALL">Small (&lt; 100 MB)</option>
-            </select>
-            <select id="selCacheSort" class="ctrl" style="font-size:12px;padding:5px 9px">
-              <option value="SIZE_DESC">Sort: Largest First</option>
-              <option value="SIZE_ASC">Sort: Smallest First</option>
-              <option value="SAFETY">Sort: Safety Tier</option>
-              <option value="NAME">Sort: Name (A-Z)</option>
-            </select>
-          </div>
-          <div class="reclaim" id="cacheTotalReadout">Measuring...</div>
-        </div>
-        <div class="toolbar" style="padding:9px 14px">
-          <div class="btn-row">
-            <span style="font-size:12px;color:var(--muted);font-weight:600">Quick Select:</span>
-            <button id="btnSelSafe" class="btn sm">Safe</button>
-            <button id="btnSelDev" class="btn sm">Dev</button>
-            <button id="btnSelVerify" class="btn sm">Verify</button>
-            <button id="btnSelBigCaches" class="btn sm">&ge; 1 GB</button>
-            <button id="btnClearCaches" class="btn sm">Clear</button>
-          </div>
-          <div class="btn-row">
-            <button id="btnRunSafeClean" class="btn primary sm">Clean Selected</button>
-            <button id="btnRunAdminClean" class="btn danger sm">Admin Caches (UAC)</button>
-            <button id="btnDiskCleanup" class="btn sm">Disk Cleanup</button>
-          </div>
+          <select id="selCacheCat" class="ctrl" title="Filter by safety tier">
+            <option value="ALL">Category: All Caches</option>
+            <option value="SAFE CACHE">Safe Only (Auto-clean)</option>
+            <option value="DEV CACHE">Dev Caches (pip / npm / Gradle / NuGet)</option>
+            <option value="VERIFY FIRST">Verify First (Installers / WhatsApp / Stremio)</option>
+            <option value="ADMIN">Admin / Windows System</option>
+          </select>
+          <select id="selCacheTier" class="ctrl" title="Filter by size">
+            <option value="ALL">Size: Any</option>
+            <option value="LARGE">Large (&gt;= 1 GB)</option>
+            <option value="MEDIUM">Medium (100 MB - 1 GB)</option>
+            <option value="SMALL">Small (&lt; 100 MB)</option>
+          </select>
+          <select id="selCacheQuick" class="ctrl" title="Bulk select caches">
+            <option value="">Quick Select...</option>
+            <option value="SAFE">Select Safe Caches</option>
+            <option value="DEV">Select Dev Caches</option>
+            <option value="VERIFY">Select Verify First</option>
+            <option value="LARGE">Select Large (&gt;= 1 GB)</option>
+            <option value="CLEAR">Clear Selection</option>
+          </select>
+          <select id="selCacheSort" class="ctrl" style="display:none">
+            <option value="SIZE_DESC">Largest First</option>
+            <option value="SIZE_ASC">Smallest First</option>
+            <option value="SAFETY">Safety Tier</option>
+            <option value="NAME">Name (A-Z)</option>
+          </select>
+          <div class="spacer"></div>
+          <button id="btnRunSafeClean" class="btn primary sm">Clean Selected</button>
+          <button id="btnRunAdminClean" class="btn danger sm">Admin Clean (UAC)</button>
+          <button id="btnDiskCleanup" class="btn sm">Disk Cleanup</button>
         </div>
         <div class="table-wrap">
           <table>
             <thead>
               <tr>
-                <th style="width:36px">Sel</th>
-                <th class="sortable" data-sort-sel="selCacheSort" data-sort-a="NAME" data-sort-b="NAME">Cache Location<span class="sort-ind"></span></th>
-                <th class="sortable" data-sort-sel="selCacheSort" data-sort-a="SAFETY" data-sort-b="SAFETY">Category &amp; Tier<span class="sort-ind"></span></th>
-                <th class="sortable" style="text-align:right" data-sort-sel="selCacheSort" data-sort-a="SIZE_DESC" data-sort-b="SIZE_ASC">Size<span class="sort-ind"></span></th>
-                <th style="width:165px">Actions</th>
+                <th style="width:34px"></th>
+                <th class="sortable" data-sort-sel="selCacheSort" data-sort-a="NAME" data-sort-b="SIZE_DESC">Cache Target <span class="sort-ind"></span></th>
+                <th class="sortable" style="width:190px" data-sort-sel="selCacheSort" data-sort-a="SAFETY" data-sort-b="SIZE_DESC">Safety &amp; Tier <span class="sort-ind"></span></th>
+                <th class="sortable num-col" style="width:96px" data-sort-sel="selCacheSort" data-sort-a="SIZE_DESC" data-sort-b="SIZE_ASC">Size <span class="sort-ind"></span></th>
+                <th class="act-col" style="width:168px">Actions</th>
               </tr>
             </thead>
-            <tbody id="cacheRows"><tr><td colspan="5">Measuring caches in parallel...</td></tr></tbody>
+            <tbody id="cacheRows"><tr><td colspan="5">Measuring cache paths...</td></tr></tbody>
           </table>
         </div>
       </div>
 
-      <div id="subExplorer" style="display:none">
+      <div id="subExplorer" class="card" style="display:none">
+        <div class="btn-row" id="exploreShortcuts" style="margin-bottom:10px"></div>
         <div class="toolbar">
-          <div class="btn-row" id="exploreShortcuts"></div>
-          <div class="btn-row" style="flex:1;min-width:260px;justify-content:flex-end">
-            <input id="inpExplorePath" class="ctrl" type="text" placeholder="Folder or drive path..." style="flex:1;min-width:160px" />
-            <button id="btnExploreFolders" class="btn primary sm">Folders</button>
-            <button id="btnExploreBig" class="btn sm">Big Files (&ge;200 MB)</button>
-            <button id="btnExploreUp" class="btn sm" disabled>.. Up</button>
+          <input type="text" id="inpExplorePath" class="ctrl mono" style="flex:1;min-width:220px" placeholder="C:\Users\..." />
+          <button id="btnExploreUp" class="btn sm" disabled>Up</button>
+          <button id="btnExploreFolders" class="btn primary sm">Folders</button>
+          <button id="btnExploreBig" class="btn sm">Big Files (&gt;= 200 MB)</button>
+          <div class="seg-tabs">
+            <button class="seg active" id="btnExpViewList">List</button>
+            <button class="seg" id="btnExpViewTree">Treemap</button>
           </div>
-        </div>
-        <div class="toolbar" style="padding:8px 14px">
-          <div id="exploreSummary" class="note-text" style="margin:0;font-family:var(--mono)">Pick a drive or folder shortcut above to inspect disk usage.</div>
-          <div class="btn-row">
-            <select id="selExpTier" class="ctrl" style="font-size:12px;padding:4px 8px">
-              <option value="ALL">All Sizes</option>
-              <option value="LARGE">&ge; 1 GB</option>
-              <option value="MEDIUM">200 MB - 1 GB</option>
-              <option value="SMALL">&lt; 200 MB</option>
-            </select>
-            <select id="selExpSort" class="ctrl" style="font-size:12px;padding:4px 8px">
-              <option value="SIZE_DESC">Sort: Largest First</option>
-              <option value="SIZE_ASC">Sort: Smallest First</option>
-              <option value="NAME">Sort: Name (A-Z)</option>
-              <option value="DIRS">Sort: Folders First</option>
-            </select>
-          </div>
+          <select id="selExpTier" class="ctrl">
+            <option value="ALL">Size: Any</option>
+            <option value="LARGE">Large (&gt;= 1 GB)</option>
+            <option value="MEDIUM">Medium (200 MB - 1 GB)</option>
+            <option value="SMALL">&lt; 200 MB</option>
+          </select>
+          <select id="selExpSort" class="ctrl" style="display:none">
+            <option value="SIZE_DESC">Largest First</option>
+            <option value="SIZE_ASC">Smallest First</option>
+            <option value="NAME">Name (A-Z)</option>
+            <option value="DIRS">Folders First</option>
+          </select>
         </div>
 
-        <div id="typeDiagramCard" class="type-diagram-card" style="display:none">
-          <div class="section-title" style="margin-bottom:8px">
-            <span>File-Type Breakdown</span>
-            <span class="section-sub" id="typeDiagramSub"></span>
+        <div id="typeDiagramCard" style="display:none;margin-bottom:12px">
+          <div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:6px">
+            <strong>File-Type Space Breakdown</strong>
+            <span class="muted mono" id="typeDiagramSub"></span>
           </div>
-          <svg id="svgTypeBar" width="100%" height="24" viewBox="0 0 800 24"></svg>
-          <div class="type-legend" id="typeLegend"></div>
+          <svg id="svgTypeBar" width="100%" height="22" viewBox="0 0 800 22" preserveAspectRatio="none"></svg>
+          <div id="typeLegend" style="display:flex;gap:14px;flex-wrap:wrap;margin-top:6px"></div>
         </div>
 
-        <div class="table-wrap">
+        <p class="muted mono" id="exploreSummary" style="margin:0 0 8px;font-size:11.5px">Pick a shortcut or type a path.</p>
+
+        <div id="exploreListWrap" class="table-wrap">
           <table>
             <thead>
               <tr>
-                <th class="sortable" data-sort-sel="selExpSort" data-sort-a="NAME" data-sort-b="DIRS">Item<span class="sort-ind"></span></th>
-                <th style="width:150px">Share</th>
-                <th class="sortable" style="text-align:right" data-sort-sel="selExpSort" data-sort-a="SIZE_DESC" data-sort-b="SIZE_ASC">Size<span class="sort-ind"></span></th>
-                <th style="width:230px">Actions</th>
+                <th class="sortable" data-sort-sel="selExpSort" data-sort-a="NAME" data-sort-b="SIZE_DESC">Folder / File <span class="sort-ind"></span></th>
+                <th style="width:140px">Share</th>
+                <th class="sortable num-col" style="width:96px" data-sort-sel="selExpSort" data-sort-a="SIZE_DESC" data-sort-b="SIZE_ASC">Size <span class="sort-ind"></span></th>
+                <th class="act-col" style="width:196px">Actions</th>
               </tr>
             </thead>
-            <tbody id="exploreRows"><tr><td colspan="4">Choose a drive or folder shortcut above.</td></tr></tbody>
+            <tbody id="exploreRows"></tbody>
           </table>
         </div>
+
+        <div id="exploreTreeWrap" class="treemap-box" style="display:none">
+          <svg id="svgTreemap" width="100%" height="340" viewBox="0 0 1000 340" preserveAspectRatio="none"></svg>
+          <div class="tm-tip" id="treemapTip">Hover any block to inspect size; click a folder block to drill down.</div>
+        </div>
+
+        <details style="margin-top:10px;font-size:12px;color:var(--muted)">
+          <summary style="cursor:pointer">Built-in delete guardrails (Recycle Bin &amp; active service protection)</summary>
+          <ul id="protectedList" style="margin:6px 0 0 18px">
+            <li>System roots, <code>C:\Windows</code>, <code>Program Files</code>, and active service folders are blocked.</li>
+            <li>Deletes always go to the Windows Recycle Bin.</li>
+          </ul>
+        </details>
       </div>
     </section>
 
-    <!-- VIEW 3: APPS & UNINSTALLER (REAL NATIVE WINDOWS + STORE ICONS) -->
+    <!-- VIEW 3: APPS & UNINSTALLER -->
     <section id="viewApps" class="view">
-      <div class="toolbar">
-        <div class="btn-row">
-          <input id="inpAppFilter" class="ctrl" type="text" placeholder="Search apps..." style="min-width:190px" />
-          <select id="selAppFilter" class="ctrl" style="font-size:12px;padding:6px 9px">
-            <option value="ALL">All Apps (Win32 + Store)</option>
-            <option value="BLOAT">Bloat / PUP only</option>
-            <option value="STORE">Microsoft Store only</option>
-            <option value="WIN32">Win32 Desktop only</option>
-            <option value="DUPLICATE">Duplicate Versions only</option>
+      <div class="card">
+        <div class="toolbar">
+          <input type="text" id="inpAppFilter" class="ctrl" style="min-width:190px" placeholder="Search apps or publishers..." />
+          <select id="selAppFilter" class="ctrl">
+            <option value="ALL">All Installed Apps</option>
+            <option value="BLOAT">Flagged Bloat / PUPs</option>
+            <option value="OUTDATED">Outdated (Winget)</option>
+            <option value="STORE">Microsoft Store Only</option>
+            <option value="WIN32">Win32 Desktop Only</option>
+            <option value="DUPLICATE">Duplicate Versions</option>
           </select>
-          <select id="selAppTier" class="ctrl" style="font-size:12px;padding:6px 9px">
-            <option value="ALL">All Sizes</option>
-            <option value="HUGE">Huge (&ge; 1 GB)</option>
+          <select id="selAppTier" class="ctrl">
+            <option value="ALL">Size: Any</option>
+            <option value="HUGE">Large (&gt;= 1 GB)</option>
             <option value="MED">Medium (100 MB - 1 GB)</option>
-            <option value="SMALL">Small / Unknown (&lt; 100 MB)</option>
+            <option value="SMALL">&lt; 100 MB</option>
           </select>
-          <select id="selAppSort" class="ctrl" style="font-size:12px;padding:6px 9px">
-            <option value="BLOAT_SIZE">Sort: Bloat + Size</option>
-            <option value="SIZE_DESC">Sort: Largest First</option>
-            <option value="SIZE_ASC">Sort: Smallest First</option>
-            <option value="NAME">Sort: Name (A-Z)</option>
+          <select id="selAppQuick" class="ctrl" title="Bulk select apps">
+            <option value="">Quick Select...</option>
+            <option value="BLOAT">Flagged Bloat</option>
+            <option value="STORE_BLOAT">Store Bloat</option>
+            <option value="DUP">Duplicates</option>
+            <option value="CLEAR">Clear Selection</option>
           </select>
-        </div>
-      </div>
-      <div class="toolbar" style="padding:9px 14px">
-        <div class="btn-row">
-          <span style="font-size:12px;color:var(--muted);font-weight:600">Quick Select:</span>
-          <button id="btnSelAppBloat" class="btn sm">Bloat</button>
-          <button id="btnSelAppStoreBloat" class="btn sm">Store Bloat</button>
-          <button id="btnSelAppDup" class="btn sm">Duplicates</button>
-          <button id="btnClearApps" class="btn sm">Clear</button>
-        </div>
-        <div class="btn-row">
+          <select id="selAppSort" class="ctrl" style="display:none">
+            <option value="BLOAT">Bloat First</option>
+            <option value="SIZE_DESC">Largest First</option>
+            <option value="SIZE_ASC">Smallest First</option>
+            <option value="NAME">Name (A-Z)</option>
+          </select>
+          <div class="spacer"></div>
+          <button id="btnCheckWinget" class="btn sm">Check Updates</button>
           <button id="btnUninstallSelected" class="btn danger sm">Uninstall Selected</button>
-          <button class="btn sm" data-tool="installed_apps">Windows Apps</button>
         </div>
-      </div>
-      <div class="table-wrap">
-        <table>
-          <thead>
-            <tr>
-              <th style="width:36px">Sel</th>
-              <th class="sortable" data-sort-sel="selAppSort" data-sort-a="NAME" data-sort-b="NAME">Application<span class="sort-ind"></span></th>
-              <th class="sortable" data-sort-sel="selAppSort" data-sort-a="BLOAT_SIZE" data-sort-b="BLOAT_SIZE">Flags<span class="sort-ind"></span></th>
-              <th class="sortable" style="text-align:right" data-sort-sel="selAppSort" data-sort-a="SIZE_DESC" data-sort-b="SIZE_ASC">Size<span class="sort-ind"></span></th>
-              <th style="width:110px">Action</th>
-            </tr>
-          </thead>
-          <tbody id="appRows"><tr><td colspan="5">Loading installed apps...</td></tr></tbody>
-        </table>
+        <div id="wingetStatus" class="muted mono" style="font-size:11.5px;margin-bottom:8px;display:none"></div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th style="width:34px"></th>
+                <th class="sortable" data-sort-sel="selAppSort" data-sort-a="NAME" data-sort-b="BLOAT">Application <span class="sort-ind"></span></th>
+                <th class="sortable" style="width:195px" data-sort-sel="selAppSort" data-sort-a="BLOAT" data-sort-b="SIZE_DESC">Category &amp; Status <span class="sort-ind"></span></th>
+                <th class="sortable num-col" style="width:92px" data-sort-sel="selAppSort" data-sort-a="SIZE_DESC" data-sort-b="SIZE_ASC">Size <span class="sort-ind"></span></th>
+                <th class="act-col" style="width:176px">Action</th>
+              </tr>
+            </thead>
+            <tbody id="appRows"></tbody>
+          </table>
+        </div>
       </div>
     </section>
 
-    <!-- VIEW 4: LIVE PROCESSES (REAL NATIVE PROCESS ICONS) -->
+    <!-- VIEW 4: PROCESSES -->
     <section id="viewProcesses" class="view">
-      <div class="toolbar">
-        <div class="btn-row">
-          <input id="inpProcFilter" class="ctrl" type="text" placeholder="Filter processes..." />
+      <div class="card">
+        <div class="toolbar">
+          <input type="text" id="inpProcFilter" class="ctrl" style="min-width:200px" placeholder="Filter processes..." />
           <select id="selProcCat" class="ctrl">
             <option value="ALL">All Categories</option>
-            <option value="BLOAT">Bloat only</option>
+            <option value="BLOAT">Bloat Only</option>
             <option value="DEV / DB">Dev / DB</option>
             <option value="USER APP">User Apps</option>
-            <option value="ESSENTIAL">System</option>
+            <option value="ESSENTIAL">Essential (Protected)</option>
           </select>
-          <select id="selProcSort" class="ctrl">
-            <option value="PRIV_DESC">Sort: Committed RAM</option>
-            <option value="RAM_DESC">Sort: Working Set RAM</option>
-            <option value="CPU_DESC">Sort: CPU Time</option>
-            <option value="NAME">Sort: Name (A-Z)</option>
+          <select id="selProcSort" class="ctrl" style="display:none">
+            <option value="PRIV_DESC">Committed RAM</option>
+            <option value="RAM_DESC">Working Set</option>
+            <option value="CPU_DESC">CPU Time</option>
+            <option value="NAME">Name (A-Z)</option>
           </select>
+          <div class="spacer"></div>
+          <button id="btnKillAllBloat" class="btn danger sm">Stop All Bloat</button>
         </div>
-        <button id="btnKillAllBloat" class="btn danger sm">Stop All Bloat</button>
-      </div>
-      <div class="table-wrap">
-        <table>
-          <thead>
-            <tr>
-              <th class="sortable" data-sort-sel="selProcSort" data-sort-a="NAME" data-sort-b="NAME">Process<span class="sort-ind"></span></th>
-              <th>Category</th>
-              <th class="sortable" style="text-align:right" data-sort-sel="selProcSort" data-sort-a="RAM_DESC" data-sort-b="RAM_DESC">RAM<span class="sort-ind"></span></th>
-              <th class="sortable" style="text-align:right" data-sort-sel="selProcSort" data-sort-a="PRIV_DESC" data-sort-b="PRIV_DESC">Committed<span class="sort-ind"></span></th>
-              <th class="sortable" style="text-align:right" data-sort-sel="selProcSort" data-sort-a="CPU_DESC" data-sort-b="CPU_DESC">CPU<span class="sort-ind"></span></th>
-              <th style="width:90px">Action</th>
-            </tr>
-          </thead>
-          <tbody id="procRows"><tr><td colspan="6">Scanning processes...</td></tr></tbody>
-        </table>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th class="sortable" data-sort-sel="selProcSort" data-sort-a="NAME" data-sort-b="PRIV_DESC">Process <span class="sort-ind"></span></th>
+                <th style="width:115px">Category</th>
+                <th class="sortable num-col" style="width:105px" data-sort-sel="selProcSort" data-sort-a="RAM_DESC" data-sort-b="PRIV_DESC">Working Set <span class="sort-ind"></span></th>
+                <th class="sortable num-col" style="width:95px" data-sort-sel="selProcSort" data-sort-a="PRIV_DESC" data-sort-b="RAM_DESC">Private <span class="sort-ind"></span></th>
+                <th class="sortable num-col" style="width:74px" data-sort-sel="selProcSort" data-sort-a="CPU_DESC" data-sort-b="PRIV_DESC">CPU <span class="sort-ind"></span></th>
+                <th class="act-col" style="width:90px">Action</th>
+              </tr>
+            </thead>
+            <tbody id="procRows"></tbody>
+          </table>
+        </div>
       </div>
     </section>
 
     <!-- VIEW 5: SERVICES & TASKS -->
     <section id="viewServices" class="view">
-      <div class="toolbar">
-        <div class="btn-row">
-          <input id="inpSvcFilter" class="ctrl" type="text" placeholder="Filter services..." />
-          <select id="selSvcSort" class="ctrl" style="font-size:12px;padding:6px 9px">
-            <option value="RUNNING">Sort: Running First</option>
-            <option value="AUTO">Sort: Auto-Start First</option>
-            <option value="CAT">Sort: Category</option>
-            <option value="NAME">Sort: Name (A-Z)</option>
-          </select>
-          <button id="btnPresetSvcDev" class="btn sm">Select DB / Dev</button>
-          <button id="btnPresetSvcBloat" class="btn sm">Select Bloat</button>
-          <button id="btnPresetSvcAuto" class="btn sm">Select Auto</button>
-          <button id="btnClearSvc" class="btn sm">Clear</button>
+      <div class="card">
+        <div class="section-title">
+          <span>Third-Party Services</span>
+          <span class="muted mono" style="font-size:11px">Click any service for path &amp; advice</span>
         </div>
-        <div class="btn-row">
-          <button id="btnSvcManualStop" class="btn danger sm">Manual &amp; Stop (UAC)</button>
+        <div class="toolbar">
+          <input type="text" id="inpSvcFilter" class="ctrl" style="min-width:190px" placeholder="Filter services..." />
+          <select id="selSvcQuick" class="ctrl" title="Quick select services">
+            <option value="">Quick Select...</option>
+            <option value="DEV">Dev / DB</option>
+            <option value="BLOAT">Bloat / OEM</option>
+            <option value="AUTO">Auto-Start</option>
+            <option value="CLEAR">Clear Selection</option>
+          </select>
+          <select id="selSvcSort" class="ctrl" style="display:none">
+            <option value="STATE">Running First</option>
+            <option value="AUTO">Auto-Start First</option>
+            <option value="CAT">Category</option>
+            <option value="NAME">Name (A-Z)</option>
+          </select>
+          <div class="spacer"></div>
+          <button id="btnSvcManualStop" class="btn danger sm">Manual + Stop (UAC)</button>
           <button id="btnSvcStart" class="btn primary sm">Start (UAC)</button>
         </div>
-      </div>
-      <div class="table-wrap" style="margin-bottom:16px">
-        <table>
-          <thead>
-            <tr>
-              <th style="width:36px">Sel</th>
-              <th class="sortable" data-sort-sel="selSvcSort" data-sort-a="NAME" data-sort-b="NAME">Service<span class="sort-ind"></span></th>
-              <th class="sortable" data-sort-sel="selSvcSort" data-sort-a="CAT" data-sort-b="CAT">Group<span class="sort-ind"></span></th>
-              <th class="sortable" data-sort-sel="selSvcSort" data-sort-a="RUNNING" data-sort-b="RUNNING">State<span class="sort-ind"></span></th>
-              <th class="sortable" data-sort-sel="selSvcSort" data-sort-a="AUTO" data-sort-b="AUTO">Startup<span class="sort-ind"></span></th>
-            </tr>
-          </thead>
-          <tbody id="svcRows"><tr><td colspan="5">Scanning services...</td></tr></tbody>
-        </table>
-      </div>
-
-      <div class="toolbar">
-        <strong>Third-Party Scheduled Tasks</strong>
-        <div class="btn-row">
-          <button id="btnDisableTasks" class="btn danger sm">Disable (UAC)</button>
-          <button id="btnEnableTasks" class="btn sm">Enable (UAC)</button>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th style="width:34px"></th>
+                <th class="sortable" data-sort-sel="selSvcSort" data-sort-a="NAME" data-sort-b="STATE">Service <span class="sort-ind"></span></th>
+                <th class="sortable" style="width:125px" data-sort-sel="selSvcSort" data-sort-a="CAT" data-sort-b="STATE">Category <span class="sort-ind"></span></th>
+                <th class="sortable" style="width:96px" data-sort-sel="selSvcSort" data-sort-a="STATE" data-sort-b="AUTO">State <span class="sort-ind"></span></th>
+                <th class="sortable" style="width:96px" data-sort-sel="selSvcSort" data-sort-a="AUTO" data-sort-b="STATE">Startup <span class="sort-ind"></span></th>
+              </tr>
+            </thead>
+            <tbody id="svcRows"></tbody>
+          </table>
         </div>
       </div>
-      <div class="table-wrap">
-        <table>
-          <thead><tr><th style="width:36px">Sel</th><th>Task</th><th>State</th></tr></thead>
-          <tbody id="taskRows"><tr><td colspan="3">Scanning scheduled tasks...</td></tr></tbody>
-        </table>
+
+      <div class="card">
+        <div class="section-title">
+          <span>Third-Party Scheduled Tasks</span>
+          <div class="btn-row">
+            <button id="btnDisableTasks" class="btn danger sm">Disable (UAC)</button>
+            <button id="btnEnableTasks" class="btn sm">Enable (UAC)</button>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th style="width:34px"></th><th>Task</th><th style="width:105px">State</th></tr></thead>
+            <tbody id="taskRows"></tbody>
+          </table>
+        </div>
       </div>
     </section>
 
-    <!-- VIEW 6: STARTUP & REPAIR -->
+    <!-- VIEW 6: STARTUP, HARDWARE HEALTH & REPAIR -->
     <section id="viewStartup" class="view">
-      <div class="toolbar">
-        <div class="btn-row">
-          <button class="btn primary sm" data-action-simple="battery_report">Battery Report</button>
-          <button class="btn sm" data-action-simple="flush_dns">Flush DNS</button>
-          <button class="btn sm" data-sys-repair="dism_check">DISM CheckHealth (UAC)</button>
-          <button class="btn danger sm" data-sys-repair="sfc_scan">SFC /scannow (UAC)</button>
+      <div class="card">
+        <div class="section-title">
+          <span>Startup Programs (Registry Run)</span>
+          <button class="btn sm" data-tool="startup_apps">Windows Startup Apps</button>
         </div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th style="width:24%">Name</th><th style="width:86px">Scope</th><th style="width:100px">Status</th><th>Command</th><th class="act-col" style="width:104px">Action</th></tr></thead>
+            <tbody id="startupRows"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="grid2">
+        <div class="card">
+          <div class="section-title">
+            <span>SSD / Disk Health (S.M.A.R.T.)</span>
+            <span class="muted mono" style="font-size:11px">WMI Storage</span>
+          </div>
+          <div id="diskHealthBox" class="mono" style="font-size:12px">Loading disk health...</div>
+        </div>
+        <div class="card">
+          <div class="section-title">
+            <span>Boot Time History</span>
+            <span class="muted mono" style="font-size:11px" id="bootMetaLbl">Event Log</span>
+          </div>
+          <div id="bootHistoryBox" class="mono" style="font-size:12px">Loading boot metrics...</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="section-title"><span>Windows Repair &amp; System Diagnostics</span></div>
         <div class="btn-row">
-          <button class="btn sm" data-tool="startup_apps">Win Startup</button>
+          <button class="btn sm" data-action-simple="battery_report">Battery Health Report</button>
+          <button class="btn sm" data-action-simple="flush_dns">Flush DNS Cache</button>
           <button class="btn sm" data-tool="resmon">Resource Monitor</button>
           <button class="btn sm" data-tool="task_manager">Task Manager</button>
+          <button class="btn sm" data-sys-repair="dism_check">DISM CheckHealth (UAC)</button>
+          <button class="btn danger sm" data-sys-repair="sfc_scan">System File Checker (sfc /scannow)</button>
         </div>
-      </div>
-
-      <div class="table-wrap">
-        <table>
-          <thead>
-            <tr>
-              <th>Startup App</th>
-              <th>Scope</th>
-              <th>Status</th>
-              <th>Command</th>
-              <th style="width:100px">Toggle</th>
-            </tr>
-          </thead>
-          <tbody id="startupRows"><tr><td colspan="5">Loading startup entries...</td></tr></tbody>
-        </table>
-      </div>
-
-      <div class="safety-card">
-        <h3>Built-In Guardrails</h3>
-        <ul id="protectedList">
-          <li>Startup toggles write official Windows Task Manager <code>StartupApproved</code> flags (reversible, never deletes Run keys).</li>
-          <li>Windows system folders, drive roots, profile roots, and active service directories are blocked from deletion.</li>
-          <li>Custom Storage Explorer deletions always go to the Recycle Bin.</li>
-        </ul>
       </div>
     </section>
 
-    <!-- QUIET COLLAPSIBLE ACTIVITY LOG -->
-    <div class="log-drawer">
+    <!-- COLLAPSIBLE ACTIVITY LOG -->
+    <div>
       <div class="log-bar" id="logBarToggle">
-        <div class="log-bar-left">
-          <strong style="font-size:12.5px">Activity Log</strong>
-          <span class="log-last" id="logPreview">Ready on 127.0.0.1</span>
-        </div>
+        <span style="font-size:12px;font-weight:600">Activity Log <span class="muted mono" id="logPreview" style="font-weight:400;margin-left:8px">Ready</span></span>
         <div class="btn-row">
           <button id="btnToggleLog" class="btn sm">Show Log</button>
           <button id="btnClearLog" class="btn sm">Clear</button>
         </div>
       </div>
-      <div class="log-console collapsed" id="proofLog">[READY] WinPare v__APP_VERSION__ native Win32 engine listening on 127.0.0.1.</div>
+      <div class="log-console collapsed" id="proofLog">[READY] WinPare v__APP_VERSION__ native engine listening on 127.0.0.1.</div>
     </div>
   </main>
 </div>
 
+<!-- FLOATING BOTTOM PILL DOCK -->
+<div class="dock-wrap">
+  <nav class="dock" aria-label="Primary sections">
+    <button class="d-item active" data-view="viewOverview">Overview</button>
+    <button class="d-item" data-view="viewStorage">Storage <span class="d-badge alert" id="badgeCaches">...</span></button>
+    <button class="d-item" data-view="viewApps">Apps <span class="d-badge" id="badgeApps">...</span></button>
+    <button class="d-item" data-view="viewProcesses">Processes <span class="d-badge" id="badgeBloat">0</span></button>
+    <button class="d-item" data-view="viewServices">Services</button>
+    <button class="d-item" data-view="viewStartup">Startup &amp; Repair</button>
+  </nav>
+</div>
+
 <!-- SLIDE-OVER DETAIL INSPECTOR DRAWER -->
 <div id="detailBackdrop" class="drawer-backdrop"></div>
-<aside id="detailDrawer" class="detail-drawer" aria-hidden="true">
+<aside id="detailDrawer" class="drawer" aria-hidden="true">
   <div class="drawer-head">
-    <div class="drawer-title-wrap">
+    <div style="display:flex;align-items:center;gap:12px;min-width:0">
       <div id="drawerIcon"></div>
-      <div>
-        <div class="drawer-title" id="drawerTitle">Details</div>
-        <div class="drawer-sub" id="drawerSub"></div>
+      <div style="min-width:0">
+        <h2 style="margin:0;font-size:15.5px;font-weight:700;word-break:break-word;font-family:var(--font-display)" id="drawerTitle">Details</h2>
+        <div class="muted mono" style="font-size:11.5px;margin-top:2px" id="drawerSub"></div>
       </div>
     </div>
     <button id="btnCloseDrawer" class="btn sm">Close</button>
   </div>
-  <div class="drawer-body" id="drawerBody"></div>
-  <div class="drawer-foot" id="drawerFoot"></div>
+  <div id="drawerBody" class="drawer-body"></div>
+  <div id="drawerFoot" class="drawer-foot"></div>
 </aside>
+
+<!-- CTRL+K SPOTLIGHT COMMAND PALETTE -->
+<div id="cmdBackdrop" class="cmd-backdrop">
+  <div class="cmd-modal">
+    <input type="text" id="cmdInput" class="cmd-inp" placeholder="Type to jump to Overview, Storage, Apps, Processes, or search items..." />
+    <div id="cmdList" class="cmd-list"></div>
+  </div>
+</div>
 
 <script>
 const TOKEN = "__WINPARE_TOKEN__";
-let scanData = null;
-let lastExploreData = null;
-let lastExploreMode = "folders";
-let currentExploreParent = "";
-let pulseTimer = null;
-let pulseActive = true;
-const sparkHistory = [];
 const $ = (id) => document.getElementById(id);
 
-const VIEW_META = {
-  viewOverview: ["Overview", "Diagnose Windows bottlenecks, reclaim storage, and remove bloat."],
-  viewStorage: ["Storage & Caches", "Clean safe app caches or hunt down large folders and files."],
-  viewApps: ["Apps & Uninstaller", "Uninstall Win32 programs and Microsoft Store apps cleanly."],
-  viewProcesses: ["Live Processes", "Inspect live memory consumers and stop background bloat."],
-  viewServices: ["Services & Tasks", "Switch heavy third-party services and tasks to Manual via UAC."],
-  viewStartup: ["Startup & Repair", "Toggle login apps reversibly and run official Windows repair tools."],
-};
+let scanData = null;
+let pulseTimer = null;
+let pulseActive = true;
+let sparkHistory = [];
+let currentExploreParent = "";
+let lastExploreData = null;
+let lastExploreMode = "folders";
+let exploreDisplayMode = "list";
+let wingetMap = {};
+let sessionBaseline = null;
+let lastFreedGB = 0;
 
+// Theme initialization (Always start in Dark Mode - Elevated Graphite on default launch)
+document.documentElement.setAttribute("data-theme", "dark");
+$("btnTheme").textContent = "Light Mode";
+try { localStorage.removeItem("winpare_theme"); } catch {}
 try {
-  if (localStorage.getItem("winpare_theme") === "dark") {
-    document.documentElement.setAttribute("data-theme", "dark");
-    $("btnTheme").textContent = "Light Mode";
+  if (new URLSearchParams(location.search).get("theme") === "light") {
+    document.documentElement.setAttribute("data-theme", "light");
+    $("btnTheme").textContent = "Dark Mode";
   }
 } catch {}
 
 function escHtml(s) {
-  return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
-}
-
-function renderIcon(iconId, label, catClass = "") {
-  const ch = escHtml(((label || "?").replace(/[^A-Za-z0-9]/g, "")[0] || "?").toUpperCase());
-  const fb = `<span class="app-ico-fallback ${catClass}">${ch}</span>`;
-  if (!iconId) return fb;
-  return `<img class="app-ico" src="/api/icon?id=${encodeURIComponent(iconId)}" alt="" loading="lazy" onerror="this.outerHTML='<span class=\\'app-ico-fallback ${catClass}\\'>${ch}</span>'" />`;
+  return String(s == null ? "" : s)
+    .replace(/&/g, "&amp;").replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 }
 
 function renderCategorySvg(kind) {
-  const svgs = {
-    folder: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>`,
-    file: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><polyline points="13 2 13 9 20 9"/></svg>`,
-    gpu: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/><line x1="9" y1="1" x2="9" y2="4"/><line x1="15" y1="1" x2="15" y2="4"/><line x1="9" y1="20" x2="9" y2="23"/><line x1="15" y1="20" x2="15" y2="23"/></svg>`,
-    web: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>`,
-    media: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="5 3 19 12 5 21 5 3"/></svg>`,
-    dev: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>`,
-    win: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="8" height="8" rx="1"/><rect x="13" y="3" width="8" height="8" rx="1"/><rect x="3" y="13" width="8" height="8" rx="1"/><rect x="13" y="13" width="8" height="8" rx="1"/></svg>`,
+  const cls = kind === "warn" ? "cat-danger" : (kind === "win" || kind === "folder" || kind === "file" ? "cat-muted" : "");
+  const glyphs = {
+    browser: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/><path d="M12 3a9 9 0 0 1 7.8 4.5H12"/>',
+    dev: '<polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/>',
+    gpu: '<rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/>',
+    media: '<polygon points="5 3 19 12 5 21 5 3"/>',
+    game: '<rect x="2" y="6" width="20" height="12" rx="4"/><line x1="6" y1="12" x2="10" y2="12"/><line x1="8" y1="10" x2="8" y2="14"/>',
+    folder: '<path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/>',
+    file: '<path d="M13 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><polyline points="13 2 13 9 20 9"/>',
+    win: '<rect x="3" y="3" width="8" height="8"/><rect x="13" y="3" width="8" height="8"/><rect x="3" y="13" width="8" height="8"/><rect x="13" y="13" width="8" height="8"/>'
   };
-  const cls = kind === "gpu" ? "cat-ok" : (kind === "win" ? "cat-warn" : (kind === "folder" ? "" : "cat-muted"));
-  return `<span class="app-ico-fallback ${cls}">${svgs[kind] || svgs.file}</span>`;
+  return `<span class="app-icon-fb ${cls}"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">${glyphs[kind] || glyphs.win}</svg></span>`;
 }
 
 function cacheIconKind(id) {
-  if (/nvidia|amd|intel|d3d/.test(id)) return "gpu";
-  if (/chrome|edge|brave|opera/.test(id)) return "web";
-  if (/spotify|stremio|discord|steam|epic/.test(id)) return "media";
+  if (/edge|chrome|brave|opera/.test(id)) return "browser";
+  if (/dx_shader|nvidia|amd_shader|intel_shader/.test(id)) return "gpu";
+  if (/spotify|discord|stremio/.test(id)) return "media";
+  if (/steam|epic/.test(id)) return "game";
   if (/pip|npm|gradle|nuget|cargo/.test(id)) return "dev";
   return "win";
+}
+
+function renderIcon(iconId, name, fallbackCls = "cat-muted") {
+  const ch = escHtml(((name || "?").trim()[0] || "?").toUpperCase());
+  const fb = `<span class="app-icon-fb ${fallbackCls}">${ch}</span>`;
+  if (!iconId) return fb;
+  return `<img class="app-icon-img" src="/api/icon?id=${encodeURIComponent(iconId)}" alt="" loading="lazy" onerror="this.style.display='none';this.nextElementSibling.style.display='inline-flex'" /><span class="app-icon-fb ${fallbackCls}" style="display:none">${ch}</span>`;
 }
 
 function log(msg, autoOpen = false) {
@@ -1030,11 +1097,14 @@ function banner(msg, err = false) {
 }
 
 function switchView(viewId) {
-  document.querySelectorAll(".nav-item").forEach((b) => b.classList.toggle("active", b.dataset.view === viewId));
+  document.querySelectorAll(".d-item").forEach((b) => b.classList.toggle("active", b.dataset.view === viewId));
   document.querySelectorAll(".view").forEach((v) => v.classList.toggle("active", v.id === viewId));
-  const meta = VIEW_META[viewId] || ["WinPare", ""];
-  $("viewHeading").textContent = meta[0];
-  $("viewDesc").textContent = meta[1];
+  $("mainStage").classList.toggle("wide", viewId !== "viewOverview");
+}
+
+function switchFeedTab(feedId) {
+  document.querySelectorAll("#feedTabs .seg").forEach((b) => b.classList.toggle("active", b.dataset.feed === feedId));
+  document.querySelectorAll(".feed-pane").forEach((p) => p.classList.toggle("active", p.id === feedId));
 }
 
 async function apiGet(url) { return await (await fetch(url, { cache: "no-store" })).json(); }
@@ -1053,33 +1123,17 @@ function getSecondaryDrives() {
 }
 
 // === DIAGRAMS ===
-function drawStorageDonut(volSys, sysFilesGB, reclaimGB) {
+function updateCapacityBar(volSys, sysFilesGB, reclaimGB) {
   const total = Math.max(1, volSys.totalGB || 1);
   const free = Math.max(0, volSys.freeGB || 0);
   const sysF = Math.min(volSys.usedGB || 0, Math.max(0, sysFilesGB || 0));
   const recl = Math.min(Math.max(0, (volSys.usedGB || 0) - sysF), Math.max(0, reclaimGB || 0));
   const other = Math.max(0, (volSys.usedGB || 0) - sysF - recl);
 
-  const segs = [
-    { gb: other, color: "var(--chart-1)" },
-    { gb: sysF, color: "var(--chart-4)" },
-    { gb: recl, color: "var(--chart-5)" },
-    { gb: free, color: "var(--chart-2)" },
-  ];
-  const r = 42, cx = 56, cy = 56, C = 2 * Math.PI * r;
-  let offset = 0;
-  let svg = `<circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="var(--surface-subtle)" stroke-width="13"/>`;
-  for (const s of segs) {
-    const len = Math.max(0, (s.gb / total) * C);
-    if (len > 0.5) {
-      svg += `<circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="${s.color}" stroke-width="13" stroke-dasharray="${len.toFixed(2)} ${(C - len).toFixed(2)}" stroke-dashoffset="${(-offset).toFixed(2)}" transform="rotate(-90 ${cx} ${cy})"/>`;
-    }
-    offset += len;
-  }
-  const usedPct = Math.round(((total - free) / total) * 100);
-  svg += `<text x="${cx}" y="${cy - 1}" text-anchor="middle" fill="var(--ink)" font-size="17" font-weight="700" font-family="var(--sans)">${usedPct}%</text>`;
-  svg += `<text x="${cx}" y="${cy + 13}" text-anchor="middle" fill="var(--muted)" font-size="9.5" font-family="var(--mono)">USED</text>`;
-  $("svgStorageDonut").innerHTML = svg;
+  $("capUsed").style.width = ((other / total) * 100).toFixed(1) + "%";
+  $("capSys").style.width = ((sysF / total) * 100).toFixed(1) + "%";
+  $("capCache").style.width = ((recl / total) * 100).toFixed(1) + "%";
+  $("capFree").style.width = ((free / total) * 100).toFixed(1) + "%";
 }
 
 function pushSpark(ramPct, cpuPct) {
@@ -1088,19 +1142,26 @@ function pushSpark(ramPct, cpuPct) {
   drawSparkline();
 }
 
+function cpuLoadLabel(pct, cores, threads) {
+  const cTxt = cores && threads ? `${cores}C/${threads}T` : "CPU";
+  const lvl = pct >= 70 ? "Heavy load" : (pct >= 30 ? "Normal load" : "Low load");
+  return `${lvl} · ${cTxt}`;
+}
+
 function drawSparkline() {
   const pts = sparkHistory.length >= 2 ? sparkHistory : [sparkHistory[0] || { ram: 0, cpu: 0 }, sparkHistory[0] || { ram: 0, cpu: 0 }];
-  const w = 320, h = 62, padT = 5, padB = 5;
+  const w = 76, h = 20, padT = 2, padB = 2;
   const usable = h - padT - padB;
   const step = w / Math.max(1, pts.length - 1);
-  const mk = (k) => pts.map((pt, i) => `${i === 0 ? "M" : "L"}${(i * step).toFixed(1)},${(padT + usable * (1 - Math.min(100, Math.max(0, pt[k])) / 100)).toFixed(1)}`).join(" ");
-  const rp = mk("ram"), cp = mk("cpu");
-  const area = `${rp} L${w},${h - padB} L0,${h - padB} Z`;
+  const coords = pts.map((pt, i) => [
+    +(i * step).toFixed(1),
+    +(padT + usable * (1 - Math.min(100, Math.max(0, pt.cpu)) / 100)).toFixed(1)
+  ]);
+  const line = coords.map((c, i) => `${i === 0 ? "M" : "L"}${c[0]},${c[1]}`).join(" ");
+  const area = `${line} L${coords[coords.length - 1][0]},${h - 1} L${coords[0][0]},${h - 1} Z`;
   $("svgSparkline").innerHTML = `
-    <line x1="0" y1="${h / 2}" x2="${w}" y2="${h / 2}" stroke="var(--border)" stroke-dasharray="3 3"/>
-    <path d="${area}" fill="var(--chart-1)" opacity="0.14"/>
-    <path d="${rp}" fill="none" stroke="var(--chart-1)" stroke-width="2.2" stroke-linejoin="round"/>
-    <path d="${cp}" fill="none" stroke="var(--chart-2)" stroke-width="2" stroke-linejoin="round"/>
+    <path d="${area}" fill="var(--accent-soft)" stroke="none"/>
+    <path d="${line}" fill="none" stroke="var(--accent)" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/>
   `;
 }
 
@@ -1112,67 +1173,168 @@ function drawTypeStackedBar(breakdown) {
   let x = 0, rects = "";
   active.forEach((b, i) => {
     const segW = Math.max(4, (b.pct / 100) * 800);
-    rects += `<rect x="${x.toFixed(1)}" y="2" width="${segW.toFixed(1)}" height="20" rx="4" fill="${palette[i % palette.length]}"/>`;
+    rects += `<rect x="${x.toFixed(1)}" y="2" width="${segW.toFixed(1)}" height="18" rx="3" fill="${palette[i % palette.length]}"/>`;
     x += segW + 2;
   });
   $("svgTypeBar").innerHTML = rects;
   $("typeLegend").innerHTML = active.map((b, i) =>
-    `<span style="display:inline-flex;align-items:center;gap:6px;font-size:12px"><span class="dot" style="background:${palette[i % palette.length]}"></span><strong>${escHtml(b.category)}</strong> <span style="font-family:var(--mono);color:var(--muted)">${b.sizeGB} GB (${b.pct}%)</span></span>`
+    `<span style="display:inline-flex;align-items:center;gap:6px;font-size:11.5px"><span class="dot" style="background:${palette[i % palette.length]}"></span><strong>${escHtml(b.category)}</strong> <span class="mono muted">${b.sizeGB} GB (${b.pct}%)</span></span>`
   ).join("");
+}
+
+function renderTreemap(items) {
+  const svg = $("svgTreemap");
+  const top = (items || []).filter((it) => (it.sizeBytes || 0) > 0).slice(0, 24);
+  if (!top.length) {
+    svg.innerHTML = `<text x="500" y="170" text-anchor="middle" fill="var(--muted)" font-size="13">No sized items to map here.</text>`;
+    return;
+  }
+  const W = 1000, H = 340, pad = 4;
+  const rects = [];
+  function layout(list, x, y, w, h) {
+    if (!list.length || w < 8 || h < 8) return;
+    if (list.length === 1) { rects.push({ it: list[0], x, y, w, h }); return; }
+    const total = list.reduce((s, x) => s + x.sizeBytes, 0);
+    let acc = 0, split = 1;
+    for (let i = 0; i < list.length - 1; i++) {
+      acc += list[i].sizeBytes;
+      if (acc >= total * 0.45) { split = i + 1; break; }
+    }
+    const g1 = list.slice(0, split), g2 = list.slice(split);
+    const r = Math.min(0.85, Math.max(0.15, g1.reduce((s, x) => s + x.sizeBytes, 0) / total));
+    if (w >= h) {
+      const w1 = w * r;
+      layout(g1, x, y, w1, h);
+      layout(g2, x + w1, y, w - w1, h);
+    } else {
+      const h1 = h * r;
+      layout(g1, x, y, w, h1);
+      layout(g2, x, y + h1, w, h - h1);
+    }
+  }
+  layout(top, pad, pad, W - pad * 2, H - pad * 2);
+
+  const colors = ["var(--chart-1)", "var(--chart-2)", "var(--chart-4)", "var(--chart-3)", "var(--chart-5)", "var(--chart-6)"];
+  svg.innerHTML = rects.map((rc, i) => {
+    const it = rc.it;
+    const bw = Math.max(2, rc.w - 4), bh = Math.max(2, rc.h - 4);
+    const sz = it.sizeGB >= 0.05 ? `${it.sizeGB.toFixed(2)} GB` : `${it.sizeMB.toFixed(1)} MB`;
+    const col = it.protected ? "#475569" : colors[i % colors.length];
+    const showTxt = bw > 82 && bh > 36;
+    const lbl = escHtml((it.name || "").slice(0, Math.floor(bw / 8.5)));
+    return `<g class="tm-cell" style="cursor:${it.type === "DIR" ? "pointer" : "default"}" data-tm-idx="${i}">
+      <rect x="${(rc.x + 2).toFixed(1)}" y="${(rc.y + 2).toFixed(1)}" width="${bw.toFixed(1)}" height="${bh.toFixed(1)}" rx="4" fill="${col}" fill-opacity="0.22" stroke="${col}" stroke-width="1.2"/>
+      ${showTxt ? `<text x="${(rc.x + 10).toFixed(1)}" y="${(rc.y + 20).toFixed(1)}" fill="var(--ink)" font-size="12" font-weight="600">${lbl}${it.type === "DIR" ? "\\" : ""}</text>` : ""}
+      ${showTxt && bh > 46 ? `<text x="${(rc.x + 10).toFixed(1)}" y="${(rc.y + 36).toFixed(1)}" fill="var(--muted)" font-size="11" font-family="var(--mono)">${sz}</text>` : ""}
+    </g>`;
+  }).join("");
+
+  svg.querySelectorAll(".tm-cell").forEach((g) => {
+    const it = rects[Number(g.dataset.tmIdx)].it;
+    const sz = it.sizeGB >= 0.05 ? `${it.sizeGB.toFixed(2)} GB` : `${it.sizeMB.toFixed(1)} MB`;
+    g.onmouseenter = () => { $("treemapTip").textContent = `${it.path} (${sz} · ${it.type})`; };
+    g.onclick = () => { if (it.type === "DIR") explorePath(it.path, "folders"); };
+  });
 }
 
 function updateCacheReadout() {
   let sum = 0;
   document.querySelectorAll(".cache-cb:checked").forEach((cb) => { sum += parseFloat(cb.dataset.gb || "0"); });
   $("cacheTotalReadout").textContent = `Selected: ${sum.toFixed(2)} GB`;
+  $("btnRunSafeClean").textContent = sum >= 0.01 ? `Clean Selected (${sum.toFixed(2)} GB)` : "Clean Selected";
+}
+
+function updateSessionImpact(d) {
+  const sysDrive = d.sysDrive || "C:";
+  const volSys = (d.volumes || []).find((v) => v.drive.toUpperCase() === sysDrive.toUpperCase());
+  const freeNow = volSys ? volSys.freeGB : 0;
+  if (!sessionBaseline) {
+    sessionBaseline = { freeGB: freeNow, ramUsedPct: d.ramUsedPct || 0 };
+    return;
+  }
+  const diskDelta = Math.max(lastFreedGB, +(freeNow - sessionBaseline.freeGB).toFixed(2));
+  const ramDelta = +((sessionBaseline.ramUsedPct || 0) - (d.ramUsedPct || 0)).toFixed(1);
+  const parts = [];
+  if (diskDelta >= 0.05) parts.push(`+${diskDelta.toFixed(2)} GB free`);
+  if (ramDelta >= 1.5) parts.push(`-${ramDelta.toFixed(1)}% RAM`);
+  const pill = $("sessionImpactPill");
+  if (parts.length) {
+    pill.textContent = "Session: " + parts.join(" · ");
+    pill.classList.add("visible");
+  }
 }
 
 function renderScan(d) {
   scanData = d;
+  updateSessionImpact(d);
 
-  // Sidebar Badges
   const bloatProcs = (d.processes || []).filter((p) => p.category === "BLOAT");
   $("badgeBloat").textContent = bloatProcs.length;
-  $("badgeBloat").className = "nav-badge" + (bloatProcs.length > 0 ? " alert" : "");
+  $("badgeBloat").className = "d-badge" + (bloatProcs.length > 0 ? " alert" : "");
   $("badgeApps").textContent = (d.installedApps || []).length;
 
-  // HERO 1: Storage
+  // Storage Ribbon
   const sysDrive = d.sysDrive || "C:";
   const volSys = (d.volumes || []).find((v) => v.drive.toUpperCase() === sysDrive.toUpperCase()) || { drive: sysDrive, freeGB: 0, totalGB: 1, usedGB: 0, freePct: 0 };
-  $("mDriveLabel").textContent = `${sysDrive} Drive Free`;
-  $("mDriveC").textContent = `${volSys.freeGB} GB`;
-  $("mDriveC").style.color = volSys.freePct < 15 ? "var(--danger)" : "var(--ink)";
-  $("mDriveCSub").textContent = `${volSys.freePct}% free of ${volSys.totalGB} GB`;
-  $("badgeDriveStatus").textContent = volSys.freePct < 12 ? "LOW SPACE" : (volSys.freePct < 18 ? "TIGHT" : "HEALTHY");
-  $("badgeDriveStatus").className = "badge " + (volSys.freePct < 12 ? "danger" : (volSys.freePct < 18 ? "warn" : "ok"));
-  drawStorageDonut(volSys, (d.pagefileGB || 0) + (d.hiberfilGB || 0), 0);
+  const freeCol = volSys.freePct < 15 ? "var(--warn)" : "var(--accent)";
+  $("ribDriveTitle").innerHTML = `${escHtml(sysDrive)} Capacity &middot; <span class="mono" style="color:${freeCol}">${volSys.freeGB} GB free</span> <span class="muted">(${volSys.freePct}% of ${volSys.totalGB} GB)</span>`;
+  $("ribUsedSummary").textContent = `Used ${volSys.usedGB} GB`;
+  updateCapacityBar(volSys, (d.pagefileGB || 0) + (d.hiberfilGB || 0), 0);
 
-  // HERO 2: Live Memory & CPU
-  $("mRam").textContent = `${d.ramUsedPct}% · ${d.cpuPct}%`;
-  $("mRamSub").textContent = `RAM ${d.ramFreeGB}/${d.ramTotalGB} GB free · Commit ${d.commitUsedGB} GB`;
-  $("badgeMemStatus").textContent = d.ramUsedPct >= 82 ? "HIGH RAM" : (d.ramUsedPct >= 70 ? "ELEVATED" : "OK");
-  $("badgeMemStatus").className = "badge " + (d.ramUsedPct >= 82 ? "danger" : (d.ramUsedPct >= 70 ? "warn" : "ok"));
+  // Vitals row
+  $("mRam").textContent = `${d.ramUsedPct}%`;
+  $("mRam").className = "v-v " + (d.ramUsedPct >= 82 ? "danger" : (d.ramUsedPct >= 70 ? "warn" : ""));
+  $("mRamSub").textContent = `${d.ramFreeGB} / ${d.ramTotalGB} GB free`;
+  $("mCpu").textContent = `${Math.round(d.cpuPct || 0)}%`;
+  $("mCpu").className = "v-v " + (d.cpuPct >= 85 ? "danger" : (d.cpuPct >= 65 ? "warn" : ""));
+  $("mCpuSub").textContent = cpuLoadLabel(d.cpuPct || 0, d.cpuCores, d.cpuThreads);
   pushSpark(d.ramUsedPct, d.cpuPct);
 
-  // HERO 3: Power & Quick Controls
   const isSaver = (d.activePowerName || "").toLowerCase().includes("power saver");
   $("mPower").textContent = d.activePowerName || "Unknown";
-  $("mPower").style.color = isSaver ? "var(--danger)" : "var(--ok)";
-  $("mPowerSub").textContent = d.batteryPct != null ? (d.onAC ? `Plugged in (${d.batteryPct}%)` : `Battery (${d.batteryPct}%)`) : "AC Power";
-  $("badgePowerStatus").textContent = isSaver ? "THROTTLED" : "ACTIVE";
-  $("badgePowerStatus").className = "badge " + (isSaver ? "danger" : "ok");
+  $("mPower").className = "v-v " + (isSaver ? "warn" : "ok");
+  $("mPowerSub").textContent = d.batteryPct != null ? `${d.onAC ? "AC" : "Bat"} · ${d.batteryPct}%` : "AC Power";
+
+  // Disk Health vital
+  const dh = d.diskHealth || [];
+  const priDisk = dh.find((x) => x.mediaType === "SSD") || dh[0];
+  if (priDisk) {
+    const tempTxt = priDisk.temperatureC != null ? ` · ${priDisk.temperatureC}°C` : "";
+    $("mSsd").textContent = `${priDisk.health}${tempTxt}`;
+    $("mSsd").className = "v-v " + (priDisk.health === "Healthy" ? "ok" : "warn");
+    $("mSsdSub").textContent = priDisk.wearPct != null ? `${100 - priDisk.wearPct}% life left` : `${priDisk.mediaType} · ${priDisk.sizeGB} GB`;
+  } else {
+    $("mSsd").textContent = "Checked";
+    $("mSsdSub").textContent = "Click for details";
+  }
+
+  // Boot Time vital
+  const bm = d.bootMetrics || {};
+  if (bm.lastBootSec) {
+    $("mBoot").textContent = `${bm.lastBootSec}s`;
+    $("mBoot").className = "v-v " + (bm.lastBootSec > 35 ? "warn" : "");
+    $("mBootSub").textContent = bm.avgBootSec ? `Avg ${bm.avgBootSec}s (last ${(bm.history || []).length})` : "Diagnostics log";
+  } else if (bm.history && bm.history.length) {
+    $("mBoot").textContent = `${d.uptimeHours}h up`;
+    $("mBootSub").textContent = `Last boot ${bm.history[0].time.slice(5)}`;
+  } else {
+    $("mBoot").textContent = `${d.uptimeHours}h up`;
+    $("mBootSub").textContent = "Current uptime";
+  }
+
+  // Quick Controls tab values
   $("selPower").innerHTML = (d.powerPlans || []).map((p) => `<option value="${escHtml(p.guid)}" ${p.active ? "selected" : ""}>${escHtml(p.name)}</option>`).join("");
   $("btnHiberToggle").textContent = d.hiberfilGB > 0 ? `Hiberfil (-${d.hiberfilGB}G)` : "Enable Hiberfil";
-  $("btnEmptyBin").textContent = d.recycleGB > 0 ? `Bin (${d.recycleGB}G)` : "Empty Bin";
+  $("btnEmptyBin").textContent = d.recycleGB > 0 ? `Empty Bin (${d.recycleGB}G)` : "Empty Bin";
 
-  // Dynamic DB toggles
   const dbBar = $("dbToggleBar");
-  dbBar.innerHTML = (d.dbToggles || []).map((t) => {
+  const toggles = d.dbToggles || [];
+  dbBar.innerHTML = toggles.length ? toggles.map((t) => {
     const svcsJson = escHtml(JSON.stringify(t.services));
     return t.running
       ? `<button class="btn sm danger" data-db-op="stop" data-db-svcs="${svcsJson}">${escHtml(t.label)}: Stop</button>`
       : `<button class="btn sm" data-db-op="start" data-db-svcs="${svcsJson}">${escHtml(t.label)}: Start</button>`;
-  }).join("");
+  }).join("") : `<span class="muted mono" style="font-size:11.5px">No local Oracle/Mongo/Postgres/MySQL services detected.</span>`;
   dbBar.querySelectorAll("[data-db-op]").forEach((b) => {
     b.onclick = () => {
       const op = b.dataset.dbOp;
@@ -1181,23 +1343,24 @@ function renderScan(d) {
     };
   });
 
-  // PANEL 1: Needs Attention (Actionable!)
+  // Findings feed
   const issues = [];
-  if (isSaver) issues.push({ sev: "high", title: "CPU throttled by Power saver", sub: "Switch to Balanced for full clock speed.", btn: "Fix now", act: "fix_power" });
-  if (volSys.freePct < 15) issues.push({ sev: "high", title: `${sysDrive} drive is down to ${volSys.freeGB} GB (${volSys.freePct}%)`, sub: "SSDs slow down under 15% free space.", btn: "Clean storage", act: "go_storage" });
+  if (isSaver) issues.push({ sev: "high", title: "CPU throttled by Power saver while on AC", sub: "Switch power plan to Balanced for full clock speed.", btn: "Switch Balanced", act: "fix_power" });
+  if (volSys.freePct < 15) issues.push({ sev: "high", title: `${sysDrive} drive down to ${volSys.freeGB} GB (${volSys.freePct}%)`, sub: "SSDs slow down under 15% free space.", btn: "Clean storage", act: "go_storage" });
   if (bloatProcs.length > 0) issues.push({ sev: "med", title: `${bloatProcs.length} bloat process(es) active`, sub: bloatProcs.map((p) => p.name).join(", "), btn: "Stop bloat", act: "stop_bloat" });
   const bloatApps = (d.installedApps || []).filter((a) => a.isBloat);
   if (bloatApps.length > 0) issues.push({ sev: "med", title: `${bloatApps.length} flagged bloat/PUP apps installed`, sub: "Review Win32 and Microsoft Store packages.", btn: "Review apps", act: "go_apps" });
-  if (!issues.length) issues.push({ sev: "ok", title: "No critical bottlenecks found", sub: "Power plan, RAM, and drive headroom look clean.", btn: "", act: "" });
+  if (!issues.length) issues.push({ sev: "ok", title: "No critical bottlenecks detected", sub: "Power plan, RAM pressure, and system drive headroom look clean.", btn: "", act: "" });
 
-  $("issueCountSub").textContent = issues[0].sev === "ok" ? "All clear" : `${issues.length} item(s)`;
+  $("tabFeedIssues").textContent = `Needs Attention (${issues[0].sev === "ok" ? 0 : issues.length})`;
+  $("issueCountSub").textContent = issues[0].sev === "ok" ? "System looks healthy" : `${issues.length} actionable finding(s)`;
   $("findingsBox").innerHTML = issues.map((it) => `
-    <div class="issue-row">
-      <div class="issue-left">
-        <span class="issue-dot ${it.sev}"></span>
+    <div class="f-row">
+      <div class="f-l">
+        <span class="dot ${it.sev}"></span>
         <div>
-          <div class="issue-title">${escHtml(it.title)}</div>
-          <div class="issue-sub">${escHtml(it.sub)}</div>
+          <div class="f-t">${escHtml(it.title)}</div>
+          <div class="f-d">${escHtml(it.sub)}</div>
         </div>
       </div>
       ${it.btn ? `<button class="btn sm ${it.sev === "high" ? "primary" : ""}" data-issue-act="${it.act}">${escHtml(it.btn)}</button>` : `<span class="badge ok">OK</span>`}
@@ -1216,7 +1379,7 @@ function renderScan(d) {
     };
   });
 
-  // PANEL 2: Top Memory Apps with REAL NATIVE WINDOWS ICONS (clickable -> opens Process Inspector)
+  // Top Memory Feed + Top RAM pills
   const topProcs = (d.processes || []).slice(0, 6);
   const maxPriv = Math.max(100, ...topProcs.map((p) => p.privateMB || p.ramMB || 0));
   $("topMemList").innerHTML = topProcs.map((p) => {
@@ -1224,25 +1387,29 @@ function renderScan(d) {
     const valStr = p.privateMB >= 1024 ? (p.privateMB / 1024).toFixed(1) + " GB" : Math.round(p.privateMB) + " MB";
     const fillCls = p.category === "BLOAT" ? "warn" : (p.category === "DEV / DB" ? "dev" : "");
     const fbCls = p.category === "BLOAT" ? "cat-danger" : (p.category === "DEV / DB" ? "" : "cat-muted");
-    return `<div class="mem-row clickable" data-inspect-proc="${escHtml(p.name)}" title="Click for process details">
-      <div class="app-cell">
-        ${renderIcon(p.iconId, p.name, fbCls)}
-        <span class="mem-name">${escHtml(p.name)}</span>
-      </div>
+    return `<div class="mem-row" data-inspect-proc="${escHtml(p.name)}" title="Click for process details">
+      <div class="app-cell">${renderIcon(p.iconId, p.name, fbCls)}<span style="font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${escHtml(p.name)}</span></div>
       <div class="bar-track"><div class="bar-fill ${fillCls}" style="width:${pct}%"></div></div>
       <div class="mem-val">${valStr}</div>
     </div>`;
   }).join("");
-  $("topMemList").querySelectorAll("[data-inspect-proc]").forEach((el) => {
+
+  $("topRamPills").innerHTML = topProcs.slice(0, 5).map((p) => {
+    const v = p.privateMB >= 1024 ? (p.privateMB / 1024).toFixed(2) + "G" : Math.round(p.privateMB) + "M";
+    return `<button class="mpill" data-inspect-proc="${escHtml(p.name)}">${escHtml(p.name)} <strong style="color:var(--accent)">${v}</strong></button>`;
+  }).join("");
+
+  document.querySelectorAll("[data-inspect-proc]").forEach((el) => {
     el.onclick = () => {
       const p = (scanData?.processes || []).find((x) => x.name === el.dataset.inspectProc);
       if (p) inspectProcess(p);
     };
   });
 
-  // Quiet Hardware Footer
+  // Top & Bottom Hardware Summaries
   const gpuStr = (d.gpus || []).slice(0, 2).join(" + ");
   const diskStr = (d.disks || []).map((dk) => `${dk.sizeGB} GB ${dk.media}/${dk.bus}`).join(" · ");
+  $("topMetaHw").innerHTML = `v${escHtml(d.version)} &middot; ${escHtml(d.model)} &middot; Built by <a href="https://github.com/zeroualimohamed" target="_blank" rel="noopener">zrwlx</a>`;
   $("sysMeta").textContent = `${d.model} · ${d.cpuName} (${d.cpuCores}C/${d.cpuThreads}T) · ${gpuStr}` + (diskStr ? ` · ${diskStr}` : "");
   $("sysFilesMeta").textContent = `Pagefile ${d.pagefileGB}G · Hiberfil ${d.hiberfilGB}G · Uptime ${d.uptimeHours}h`;
 
@@ -1258,7 +1425,6 @@ function renderScan(d) {
   $("exploreShortcuts").innerHTML = shortcuts.map((s) => `<button class="btn sm" data-explore="${escHtml(s.path)}">${escHtml(s.label)}</button>`).join("");
   $("exploreShortcuts").querySelectorAll("[data-explore]").forEach((b) => { b.onclick = () => explorePath(b.dataset.explore, "folders"); });
 
-  // Protected service dirs
   const svcDirs = d.protectedServiceDirs || [];
   if (svcDirs.length && !$("protectedList").innerHTML.includes("Auto-protected")) {
     $("protectedList").innerHTML += `<li>Auto-protected active service folders: ${svcDirs.map((p) => `<code>${escHtml(p)}</code>`).join(", ")}.</li>`;
@@ -1268,6 +1434,7 @@ function renderScan(d) {
   renderProcesses();
   renderServices();
   renderApps();
+  renderHardwareHealthPanels(d);
 
   // Tasks
   $("taskRows").innerHTML = (d.tasks || []).map((t) => {
@@ -1280,7 +1447,7 @@ function renderScan(d) {
     </tr>`;
   }).join("") || `<tr><td colspan="3">No third-party tasks found.</td></tr>`;
 
-  // Startup with REAL icons (clickable -> Startup Inspector)
+  // Startup
   $("startupRows").innerHTML = (d.startup || []).map((st, idx) => {
     const toggleBtn = st.toggleable
       ? `<button class="btn sm ${st.enabled ? "soft-danger" : "primary"}" data-toggle-st="${escHtml(st.name)}" data-st-en="${st.enabled ? "0" : "1"}">${st.enabled ? "Disable" : "Enable"}</button>`
@@ -1290,7 +1457,7 @@ function renderScan(d) {
       <td><span class="badge muted">${escHtml(st.scope)}</span></td>
       <td><span class="badge ${st.enabled ? "warn" : "ok"}">${st.enabled ? "ENABLED" : "DISABLED"}</span></td>
       <td><span class="path-code">${escHtml(st.command)}</span></td>
-      <td>${toggleBtn}</td>
+      <td class="act-col">${toggleBtn}</td>
     </tr>`;
   }).join("") || `<tr><td colspan="5">No startup entries found.</td></tr>`;
 
@@ -1304,6 +1471,55 @@ function renderScan(d) {
 
   syncSortArrows();
   bindDynamicHandlers();
+}
+
+function renderHardwareHealthPanels(d) {
+  const dh = d.diskHealth || [];
+  $("diskHealthBox").innerHTML = dh.length ? dh.map((dk) => {
+    const cls = dk.health === "Healthy" ? "ok" : "warn";
+    const meta = [];
+    meta.push(`${dk.sizeGB} GB ${dk.mediaType}`);
+    if (dk.temperatureC != null) meta.push(`Temp: ${dk.temperatureC}°C`);
+    if (dk.wearPct != null) meta.push(`Wear: ${dk.wearPct}%`);
+    if (dk.powerOnHours != null) meta.push(`Power-On: ${dk.powerOnHours}h`);
+    if (dk.readErrors != null || dk.writeErrors != null) meta.push(`Errors: ${dk.readErrors || 0}R / ${dk.writeErrors || 0}W`);
+    return `<div style="padding:8px 0;border-bottom:1px solid var(--border)">
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <strong>${escHtml(dk.name)}</strong>
+        <span class="badge ${cls}">${escHtml(dk.health)}</span>
+      </div>
+      <div class="muted" style="font-size:11px;margin-top:3px">${escHtml(meta.join(" · "))}</div>
+    </div>`;
+  }).join("") : `<div class="muted">WMI Storage health unavailable on this system.</div>`;
+
+  const bm = d.bootMetrics || {};
+  $("bootMetaLbl").textContent = bm.source || "Event Log";
+  const hist = bm.history || [];
+  if (!hist.length) {
+    $("bootHistoryBox").innerHTML = `<div class="muted">No recent boot telemetry events accessible. Current uptime: ${d.uptimeHours}h.</div>`;
+    return;
+  }
+  const hasTimes = hist.some((h) => h.bootSec != null);
+  let html = "";
+  if (hasTimes) {
+    const maxSec = Math.max(10, ...hist.map((h) => h.bootSec || 0));
+    html += `<div style="margin-bottom:8px">Last boot: <strong>${bm.lastBootSec}s</strong> &middot; Average: <strong>${bm.avgBootSec}s</strong></div>`;
+    html += hist.slice(0, 6).map((h) => {
+      const w = Math.max(6, Math.round(((h.bootSec || 0) / maxSec) * 100));
+      return `<div style="display:grid;grid-template-columns:108px 1fr 48px;gap:8px;align-items:center;padding:3px 0;font-size:11px">
+        <span class="muted">${escHtml(h.time.slice(5))}</span>
+        <div class="bar-track"><div class="bar-fill ${(h.bootSec || 0) > 35 ? "warn" : ""}" style="width:${w}%"></div></div>
+        <span style="text-align:right">${h.bootSec}s</span>
+      </div>`;
+    }).join("");
+    if (bm.slowApps && bm.slowApps.length) {
+      html += `<div class="muted" style="margin-top:8px;font-size:11px">Slowest startup items (Event 101): ${bm.slowApps.map((a) => `${escHtml(a.name)} (${a.delaySec}s)`).join(", ")}</div>`;
+    }
+  } else {
+    html += `<div style="margin-bottom:6px">Recent Windows boot timestamps (Event 6005):</div>`;
+    html += hist.slice(0, 6).map((h) => `<div style="padding:3px 0;border-bottom:1px solid var(--border);font-size:11px">${escHtml(h.time)}</div>`).join("");
+  }
+  $("bootHistoryBox").innerHTML = html;
 }
 
 function sizeTierTag(mb) {
@@ -1323,11 +1539,11 @@ function renderCaches(list, loading = false) {
   const fullList = list || (scanData && scanData.caches) || [];
   const totalReclaim = fullList.reduce((acc, c) => acc + (c.sizeGB || 0), 0);
   $("badgeCaches").textContent = `${totalReclaim.toFixed(1)}G`;
-  $("btnJumpClean").textContent = `Clean ${totalReclaim.toFixed(1)} GB caches \u2192`;
+  $("btnJumpClean").textContent = `Reclaim ${totalReclaim.toFixed(1)} GB caches \u2192`;
   if (scanData) {
     const sysDrive = scanData.sysDrive || "C:";
     const volSys = (scanData.volumes || []).find((v) => v.drive.toUpperCase() === sysDrive.toUpperCase()) || { drive: sysDrive, freeGB: 0, totalGB: 1, usedGB: 0 };
-    drawStorageDonut(volSys, (scanData.pagefileGB || 0) + (scanData.hiberfilGB || 0), totalReclaim);
+    updateCapacityBar(volSys, (scanData.pagefileGB || 0) + (scanData.hiberfilGB || 0), totalReclaim);
   }
 
   const cat = $("selCacheCat").value;
@@ -1371,7 +1587,7 @@ function renderCaches(list, loading = false) {
       <td><div class="app-cell">${renderCategorySvg(cacheIconKind(c.id))}<div><strong>${escHtml(c.label)}</strong><span class="path-code">${escHtml((c.paths || []).join(" ; "))}</span></div></div></td>
       <td><div class="btn-row"><span class="badge ${cls}">${escHtml(c.safety)}</span>${sizeTierTag(mb)}</div></td>
       <td class="num-col">${c.sizeGB >= 0.05 ? c.sizeGB.toFixed(2) + " GB" : c.sizeMB.toFixed(0) + " MB"}</td>
-      <td><div class="btn-row">${actBtn}<button class="btn sm" data-open-path="${firstPath}">Open</button></div></td>
+      <td class="act-col"><div class="btn-row">${actBtn}<button class="btn sm" data-open-path="${firstPath}">Open</button></div></td>
     </tr>`;
   }).join("") || `<tr><td colspan="5">No caches match this category / size filter.</td></tr>`;
 
@@ -1408,12 +1624,12 @@ function renderProcesses() {
     const cls = p.category === "BLOAT" ? "danger" : (p.category === "ESSENTIAL" ? "muted" : (p.category === "DEV / DB" ? "accent" : "ok"));
     const fbCls = p.category === "BLOAT" ? "cat-danger" : "cat-muted";
     return `<tr class="clickable" data-proc-name="${escHtml(p.name)}">
-      <td><div class="app-cell">${renderIcon(p.iconId, p.name, fbCls)}<div><strong>${escHtml(p.name)}</strong> <span class="note-text">(${p.count})</span></div></div></td>
+      <td><div class="app-cell">${renderIcon(p.iconId, p.name, fbCls)}<div><strong>${escHtml(p.name)}</strong> <span class="muted">(${p.count})</span></div></div></td>
       <td><span class="badge ${cls}">${escHtml(p.category)}</span></td>
       <td class="num-col">${p.ramMB} MB</td>
       <td class="num-col">${p.privateMB} MB</td>
       <td class="num-col">${p.cpuSec}s</td>
-      <td>${p.killable ? `<button class="btn sm ${p.category === "BLOAT" ? "danger" : ""}" data-kill="${escHtml(p.name)}">Stop</button>` : `<span class="badge muted">System</span>`}</td>
+      <td class="act-col">${p.killable ? `<button class="btn sm ${p.category === "BLOAT" ? "danger" : ""}" data-kill="${escHtml(p.name)}">Stop</button>` : `<span class="badge muted">System</span>`}</td>
     </tr>`;
   }).join("") || `<tr><td colspan="6">No matching processes.</td></tr>`;
   $("procRows").querySelectorAll("tr[data-proc-name]").forEach((tr) => {
@@ -1460,6 +1676,20 @@ function renderServices() {
   syncSortArrows();
 }
 
+function findWingetUpdate(app) {
+  const n = (app.name || "").toLowerCase().replace(/\s*\(store app\)\s*$/, "").trim();
+  if (!n) return null;
+  for (const key of Object.keys(wingetMap)) {
+    const u = wingetMap[key];
+    const un = (u.name || "").toLowerCase();
+    const uid = (u.id || "").toLowerCase();
+    if (un === n || (n.length >= 4 && (un.includes(n) || n.includes(un) || uid.includes(n.replace(/\s+/g, ""))))) {
+      return u;
+    }
+  }
+  return null;
+}
+
 function renderApps() {
   if (!scanData) return;
   const q = $("inpAppFilter").value.trim().toLowerCase();
@@ -1468,6 +1698,7 @@ function renderApps() {
   const sort = $("selAppSort").value;
   let rows = (scanData.installedApps || []).filter((a) => {
     if (mode === "BLOAT" && !a.isBloat) return false;
+    if (mode === "OUTDATED" && !findWingetUpdate(a)) return false;
     if (mode === "STORE" && a.appType !== "STORE") return false;
     if (mode === "WIN32" && a.appType === "STORE") return false;
     if (mode === "DUPLICATE" && !a.isDuplicate) return false;
@@ -1484,21 +1715,24 @@ function renderApps() {
     if (sort === "NAME") return (a.name || "").localeCompare(b.name || "");
     return (b.isBloat ? 1 : 0) - (a.isBloat ? 1 : 0) || (b.sizeMB || 0) - (a.sizeMB || 0);
   });
-  $("appRows").innerHTML = rows.map((a) => {
+  $("appRows").innerHTML = rows.map((a, idx) => {
+    const wu = findWingetUpdate(a);
     const flags = [];
     flags.push(`<span class="badge ${a.appType === "STORE" ? "accent" : "muted"}">${escHtml(a.appType || "WIN32")}</span>`);
     if (a.isBloat) flags.push(`<span class="badge danger">BLOAT</span>`);
     if (a.isDuplicate) flags.push(`<span class="badge warn">DUPLICATE</span>`);
     if ((a.sizeMB || 0) >= 1024) flags.push(`<span class="badge warn">1GB+</span>`);
+    if (wu) flags.push(`<span class="badge ok">Update -> ${escHtml(wu.availableVersion)}</span>`);
     const sz = a.sizeMB >= 1024 ? `${(a.sizeMB / 1024).toFixed(2)} GB` : (a.sizeMB > 0 ? `${a.sizeMB.toFixed(0)} MB` : "--");
     const uninstData = escHtml(a.uninstall || "");
     const fbCls = a.isBloat ? "cat-danger" : (a.appType === "STORE" ? "" : "cat-muted");
-    return `<tr class="clickable" data-app-idx="${rows.indexOf(a)}">
+    const updBtn = wu ? `<button class="btn sm primary" data-winget-up="${escHtml(wu.id)}">Update</button>` : "";
+    return `<tr class="clickable" data-app-idx="${idx}">
       <td><input type="checkbox" class="app-cb" data-name="${escHtml(a.name)}" data-type="${escHtml(a.appType || "WIN32")}" data-uninst="${uninstData}" data-bloat="${a.isBloat ? "1" : "0"}" data-dup="${a.isDuplicate ? "1" : "0"}" /></td>
       <td><div class="app-cell">${renderIcon(a.iconId, a.name, fbCls)}<div><strong>${escHtml(a.name)}</strong><span class="path-code">${escHtml(a.publisher || "Unknown")} ${a.version ? "· v" + escHtml(a.version) : ""}</span></div></div></td>
       <td><div class="btn-row">${flags.join("")}</div></td>
       <td class="num-col">${sz}</td>
-      <td><button class="btn sm ${a.isBloat ? "danger" : "soft-danger"}" data-uninst-btn="${escHtml(a.name)}" data-uninst-type="${escHtml(a.appType || "WIN32")}" data-uninst-cmd="${uninstData}">Uninstall</button></td>
+      <td class="act-col"><div class="btn-row">${updBtn}<button class="btn sm ${a.isBloat ? "danger" : "soft-danger"}" data-uninst-btn="${escHtml(a.name)}" data-uninst-type="${escHtml(a.appType || "WIN32")}" data-uninst-cmd="${uninstData}">Uninstall</button></div></td>
     </tr>`;
   }).join("") || `<tr><td colspan="5">No matching apps for this filter.</td></tr>`;
 
@@ -1507,6 +1741,13 @@ function renderApps() {
       if (e.target.closest("button,input,select")) return;
       const a = rows[Number(tr.dataset.appIdx)];
       if (a) inspectApp(a);
+    };
+  });
+  document.querySelectorAll("[data-winget-up]").forEach((b) => {
+    b.onclick = () => {
+      const id = b.dataset.wingetUp;
+      if (!confirm(`Update package "${id}" via Winget?`)) return;
+      runActions([{ type: "winget_upgrade", id }]);
     };
   });
   document.querySelectorAll("[data-uninst-btn]").forEach((b) => {
@@ -1563,10 +1804,12 @@ async function runFullScan() {
 async function runPulseOnce() {
   try {
     const p = await apiGet("/api/pulse");
-    $("mRam").textContent = `${p.ramUsedPct}% · ${p.cpuPct}%`;
-    $("mRamSub").textContent = `RAM ${p.ramFreeGB}/${p.ramTotalGB} GB free · Commit ${p.commitUsedGB} GB`;
-    $("badgeMemStatus").textContent = p.ramUsedPct >= 82 ? "HIGH RAM" : (p.ramUsedPct >= 70 ? "ELEVATED" : "OK");
-    $("badgeMemStatus").className = "badge " + (p.ramUsedPct >= 82 ? "danger" : (p.ramUsedPct >= 70 ? "warn" : "ok"));
+    $("mRam").textContent = `${p.ramUsedPct}%`;
+    $("mRam").className = "v-v " + (p.ramUsedPct >= 82 ? "danger" : (p.ramUsedPct >= 70 ? "warn" : ""));
+    $("mRamSub").textContent = `${p.ramFreeGB} / ${p.ramTotalGB} GB free`;
+    $("mCpu").textContent = `${Math.round(p.cpuPct || 0)}%`;
+    $("mCpu").className = "v-v " + (p.cpuPct >= 85 ? "danger" : (p.cpuPct >= 65 ? "warn" : ""));
+    $("mCpuSub").textContent = cpuLoadLabel(p.cpuPct || 0, scanData && scanData.cpuCores, scanData && scanData.cpuThreads);
     pushSpark(p.ramUsedPct, p.cpuPct);
   } catch {}
 }
@@ -1593,6 +1836,7 @@ async function runActions(actions) {
     const res = await apiPost("/api/action", { actions });
     let freed = 0;
     for (const r of res.results || []) { freed += r.freedGB || 0; log(`[${r.ok ? "OK" : "ERR"}] ${r.message}`, true); }
+    lastFreedGB = +(lastFreedGB + freed).toFixed(2);
     banner(freed > 0 ? `Done! Freed ~${freed.toFixed(2)} GB.` : "Action completed.");
     await runFullScan();
   } catch (e) { banner("Action failed: " + e, true); log("ERROR: " + e, true); }
@@ -1631,6 +1875,8 @@ function renderExploreItems() {
     return (b.sizeBytes || 0) - (a.sizeBytes || 0);
   });
 
+  if (exploreDisplayMode === "treemap") renderTreemap(items);
+
   const maxBytes = Math.max(1, ...items.map((x) => x.sizeBytes || 0));
   const altDrives = getSecondaryDrives();
   const moveTarget = altDrives.length ? altDrives[0].drive : null;
@@ -1655,7 +1901,7 @@ function renderExploreItems() {
       <td><div class="app-cell">${ico}<div>${nameHtml}<span class="path-code">${escP}</span></div></div></td>
       <td><div class="bar-track" style="margin:0"><div class="bar-fill ${it.sizeGB >= 5 ? "warn" : ""}" style="width:${pct}%"></div></div></td>
       <td class="num-col">${sizeStr}</td>
-      <td>${actionsHtml}</td>
+      <td class="act-col">${actionsHtml}</td>
     </tr>`;
   }).join("") || `<tr><td colspan="4">No items match this size filter.</td></tr>`;
 
@@ -1737,19 +1983,172 @@ function exportReport() {
   log("Exported Markdown report.");
 }
 
-// Navigation & Events
-document.querySelectorAll(".nav-item").forEach((btn) => btn.addEventListener("click", () => switchView(btn.dataset.view)));
+// === CTRL+K SPOTLIGHT COMMAND PALETTE ===
+let cmdMatches = [];
+let cmdSelIdx = 0;
+
+function openCmdPalette() {
+  $("cmdBackdrop").classList.add("open");
+  $("cmdInput").value = "";
+  renderCmdList("");
+  setTimeout(() => $("cmdInput").focus(), 20);
+}
+function closeCmdPalette() { $("cmdBackdrop").classList.remove("open"); }
+
+function buildCmdCatalog() {
+  const items = [
+    { label: "Go to Overview", cat: "NAV", act: () => switchView("viewOverview") },
+    { label: "Go to Storage & Caches", cat: "NAV", act: () => switchView("viewStorage") },
+    { label: "Go to Apps & Uninstaller", cat: "NAV", act: () => switchView("viewApps") },
+    { label: "Go to Processes", cat: "NAV", act: () => switchView("viewProcesses") },
+    { label: "Go to Services & Tasks", cat: "NAV", act: () => switchView("viewServices") },
+    { label: "Go to Startup, SSD Health & Repair", cat: "NAV", act: () => switchView("viewStartup") },
+    { label: "Run Full System Scan", cat: "ACTION", act: () => runFullScan() },
+    { label: "Check App Updates (Winget)", cat: "ACTION", act: () => { switchView("viewApps"); $("btnCheckWinget").click(); } },
+    { label: "Export Markdown Report", cat: "ACTION", act: () => exportReport() },
+    { label: "Check WinPare Updates (GitHub)", cat: "ACTION", act: () => $("btnCheckUpdate").click() },
+  ];
+  if (scanData) {
+    (scanData.caches || []).slice(0, 20).forEach((c) => items.push({ label: `Cache: ${c.label} (${c.sizeGB} GB)`, cat: "CACHE", act: () => { switchView("viewStorage"); inspectCache(c); } }));
+    (scanData.processes || []).slice(0, 20).forEach((p) => items.push({ label: `Process: ${p.name} (${p.privateMB} MB)`, cat: "PROC", act: () => { switchView("viewProcesses"); inspectProcess(p); } }));
+    (scanData.installedApps || []).slice(0, 40).forEach((a) => items.push({ label: `App: ${a.name}`, cat: "APP", act: () => { switchView("viewApps"); inspectApp(a); } }));
+  }
+  return items;
+}
+
+function renderCmdList(q) {
+  const ql = (q || "").trim().toLowerCase();
+  const all = buildCmdCatalog();
+  cmdMatches = (ql ? all.filter((x) => x.label.toLowerCase().includes(ql) || x.cat.toLowerCase().includes(ql)) : all).slice(0, 12);
+  cmdSelIdx = 0;
+  $("cmdList").innerHTML = cmdMatches.map((m, i) => `
+    <div class="cmd-item ${i === 0 ? "active" : ""}" data-cmd-idx="${i}">
+      <span>${escHtml(m.label)}</span>
+      <span class="cmd-item-k">${escHtml(m.cat)}</span>
+    </div>`).join("") || `<div class="muted" style="padding:10px 12px">No matches found.</div>`;
+  $("cmdList").querySelectorAll(".cmd-item").forEach((el) => {
+    el.onclick = () => {
+      const m = cmdMatches[Number(el.dataset.cmdIdx)];
+      closeCmdPalette();
+      if (m) m.act();
+    };
+  });
+}
+
+$("btnOpenCmd").onclick = openCmdPalette;
+$("cmdBackdrop").onclick = (e) => { if (e.target === $("cmdBackdrop")) closeCmdPalette(); };
+$("cmdInput").oninput = (e) => renderCmdList(e.target.value);
+$("cmdInput").onkeydown = (e) => {
+  if (!cmdMatches.length) return;
+  if (e.key === "ArrowDown") { e.preventDefault(); cmdSelIdx = (cmdSelIdx + 1) % cmdMatches.length; }
+  else if (e.key === "ArrowUp") { e.preventDefault(); cmdSelIdx = (cmdSelIdx - 1 + cmdMatches.length) % cmdMatches.length; }
+  else if (e.key === "Enter") { e.preventDefault(); const m = cmdMatches[cmdSelIdx]; closeCmdPalette(); if (m) m.act(); return; }
+  $("cmdList").querySelectorAll(".cmd-item").forEach((el, i) => el.classList.toggle("active", i === cmdSelIdx));
+};
+
+document.addEventListener("keydown", (e) => {
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") { e.preventDefault(); openCmdPalette(); }
+  else if (e.key === "Escape") { closeCmdPalette(); closeInspector(); }
+});
+
+// === NAVIGATION & EVENTS ===
+document.querySelectorAll(".d-item").forEach((btn) => btn.addEventListener("click", () => switchView(btn.dataset.view)));
+document.querySelectorAll("#feedTabs .seg").forEach((btn) => btn.addEventListener("click", () => switchFeedTab(btn.dataset.feed)));
 $("btnJumpClean").onclick = () => switchView("viewStorage");
 $("btnJumpProcs").onclick = () => switchView("viewProcesses");
+$("vItemRam").onclick = () => switchFeedTab("feedMemory");
+$("vItemCpu").onclick = () => switchFeedTab("feedMemory");
+$("vItemPower").onclick = () => switchFeedTab("feedControls");
+$("vItemSsd").onclick = () => {
+  if (!scanData) return;
+  const dh = scanData.diskHealth || [];
+  const fields = dh.length ? dh.map((dk) => {
+    const life = dk.wearPct != null ? `${dk.wearPct}% wear (${100 - dk.wearPct}% left)` : "N/A";
+    const errs = (dk.readErrors != null || dk.writeErrors != null) ? `${dk.readErrors || 0}R / ${dk.writeErrors || 0}W` : "0R / 0W";
+    const tbl = `<table class="smart-tbl">
+      <thead><tr><th>Health</th><th>Media</th><th>Temp</th><th>Wear</th><th>Hours</th><th>Errors</th></tr></thead>
+      <tbody><tr>
+        <td><span class="badge ${dk.health === "Healthy" ? "ok" : "warn"}">${escHtml(dk.health)}</span></td>
+        <td class="mono">${escHtml(dk.mediaType)} ${dk.sizeGB}G</td>
+        <td class="mono">${dk.temperatureC != null ? dk.temperatureC + " C" : "N/A"}</td>
+        <td class="mono">${escHtml(life)}</td>
+        <td class="mono">${dk.powerOnHours != null ? dk.powerOnHours + "h" : "N/A"}</td>
+        <td class="mono">${escHtml(errs)}</td>
+      </tr></tbody>
+    </table>`;
+    return { label: dk.name, html: tbl };
+  }) : [{ label: "Status", value: "No physical disk health metrics reported." }];
+  openInspector("SSD / Physical Disk Health", "WMI MSFT_PhysicalDisk S.M.A.R.T. telemetry", renderCategorySvg("win"), fields,
+    `<button class="btn sm primary" id="drGoDisk">Open Startup &amp; Repair</button>`);
+  $("drGoDisk").onclick = () => { closeInspector(); switchView("viewStartup"); };
+};
+$("vItemBoot").onclick = () => {
+  if (!scanData) return;
+  const bm = scanData.bootMetrics || {};
+  const hist = bm.history || [];
+  const hasTimes = hist.some((h) => h.bootSec != null);
+  let chartHtml = "";
+  if (hasTimes) {
+    const list = hist.slice(0, 10).reverse();
+    const maxS = Math.max(20, ...list.map((h) => h.bootSec || 0));
+    const W = 380, H = 115, padB = 20, padT = 18;
+    const usableH = H - padB - padT;
+    const slot = (W - 16) / Math.max(1, list.length);
+    const bw = Math.max(14, Math.min(28, slot - 8));
+    const avgY = bm.avgBootSec ? (padT + usableH * (1 - Math.min(1, bm.avgBootSec / maxS))).toFixed(1) : null;
+    const bars = list.map((h, i) => {
+      const s = h.bootSec || 0;
+      const bh = Math.max(4, (s / maxS) * usableH);
+      const bx = +(8 + i * slot + (slot - bw) / 2).toFixed(1);
+      const by = +(padT + usableH - bh).toFixed(1);
+      const col = s > 35 ? "var(--warn)" : "var(--accent)";
+      const lbl = escHtml((h.time || "").slice(5, 10));
+      return `<rect x="${bx}" y="${by}" width="${bw}" height="${bh.toFixed(1)}" rx="3" fill="${col}" fill-opacity="0.85"/>
+        <text x="${(bx + bw / 2).toFixed(1)}" y="${Math.max(11, by - 4).toFixed(1)}" text-anchor="middle" fill="var(--ink-soft)" font-size="9" font-family="var(--mono)">${s}s</text>
+        <text x="${(bx + bw / 2).toFixed(1)}" y="${H - 5}" text-anchor="middle" fill="var(--muted)" font-size="8.5" font-family="var(--mono)">${lbl}</text>`;
+    }).join("");
+    const avgLine = avgY ? `<line x1="6" y1="${avgY}" x2="${W - 6}" y2="${avgY}" stroke="var(--muted)" stroke-dasharray="3,3" stroke-width="1"/>` : "";
+    chartHtml = `<svg width="100%" viewBox="0 0 ${W} ${H}" style="display:block">${avgLine}${bars}</svg>`;
+  } else if (hist.length) {
+    chartHtml = hist.slice(0, 8).map((h) => `<div style="padding:3px 0;border-bottom:1px solid var(--border)">${escHtml(h.time)}</div>`).join("");
+  } else {
+    chartHtml = `<span class="muted">No recent boot records accessible.</span>`;
+  }
+  openInspector("Boot Time Telemetry", bm.source || "Windows Event Log", renderCategorySvg("win"), [
+    { label: "Summary", value: bm.lastBootSec ? `Last boot: ${bm.lastBootSec}s | Average: ${bm.avgBootSec}s` : `Current uptime: ${scanData.uptimeHours}h`, mono: true },
+    { label: hasTimes ? "Last 10 Boots (Seconds)" : "Recent Boot Timestamps", html: chartHtml, mono: !hasTimes },
+    { label: "Slowest Startup Items (Event 101)", value: (bm.slowApps && bm.slowApps.length) ? bm.slowApps.map((a) => `${a.name}: ${a.delaySec}s`).join("\n") : "None recorded.", mono: true },
+  ], `<button class="btn sm primary" id="drGoSt">Manage Startup Apps</button>`);
+  $("drGoSt").onclick = () => { closeInspector(); switchView("viewStartup"); };
+};
 
-document.querySelectorAll(".seg-btn").forEach((btn) => {
+document.querySelectorAll("[data-sub]").forEach((btn) => {
   btn.addEventListener("click", () => {
-    document.querySelectorAll(".seg-btn").forEach((b) => b.classList.remove("active"));
+    document.querySelectorAll("[data-sub]").forEach((b) => b.classList.remove("active"));
     btn.classList.add("active");
-    $("subCaches").style.display = btn.dataset.sub === "subCaches" ? "block" : "none";
-    $("subExplorer").style.display = btn.dataset.sub === "subExplorer" ? "block" : "none";
+    const isExp = btn.dataset.sub === "subExplorer";
+    $("subCaches").style.display = isExp ? "none" : "block";
+    $("subExplorer").style.display = isExp ? "block" : "none";
+    if (isExp && !lastExploreData && scanData) explorePath(scanData.userHome || "C:\\", "folders");
   });
 });
+
+$("btnExpViewList").onclick = () => {
+  exploreDisplayMode = "list";
+  $("btnExpViewList").classList.add("active");
+  $("btnExpViewTree").classList.remove("active");
+  $("exploreListWrap").style.display = "block";
+  $("exploreTreeWrap").style.display = "none";
+};
+$("btnExpViewTree").onclick = () => {
+  exploreDisplayMode = "treemap";
+  $("btnExpViewTree").classList.add("active");
+  $("btnExpViewList").classList.remove("active");
+  $("exploreListWrap").style.display = "none";
+  $("exploreTreeWrap").style.display = "block";
+  if (!lastExploreData) explorePath(scanData ? scanData.userHome : "C:\\", "folders");
+  else renderExploreItems();
+};
 
 $("btnScan").onclick = runFullScan;
 $("btnExport").onclick = exportReport;
@@ -1757,8 +2156,8 @@ $("btnTheme").onclick = () => {
   const dark = document.documentElement.getAttribute("data-theme") === "dark";
   document.documentElement.setAttribute("data-theme", dark ? "light" : "dark");
   $("btnTheme").textContent = dark ? "Dark Mode" : "Light Mode";
-  try { localStorage.setItem("winpare_theme", dark ? "light" : "dark"); } catch {}
 };
+
 function isNewerVer(latest, current) {
   const a = String(latest || "").replace(/^v/i, "").split("-")[0].split(".").map((n) => parseInt(n, 10) || 0);
   const b = String(current || "").replace(/^v/i, "").split("-")[0].split(".").map((n) => parseInt(n, 10) || 0);
@@ -1771,8 +2170,7 @@ function isNewerVer(latest, current) {
 }
 $("btnCheckUpdate").onclick = async () => {
   const btn = $("btnCheckUpdate");
-  btn.disabled = true;
-  btn.textContent = "Checking...";
+  btn.disabled = true; btn.textContent = "Checking...";
   try {
     const r = await fetch("https://api.github.com/repos/zeroualimohamed/WinPare/releases/latest", {
       headers: { "Accept": "application/vnd.github+json" }
@@ -1806,11 +2204,11 @@ $("btnCheckUpdate").onclick = async () => {
     banner("Update check failed: " + e.message, true);
     log("[ERR] Update check failed: " + e.message);
   } finally {
-    btn.disabled = false;
-    btn.textContent = "Check Updates";
+    btn.disabled = false; btn.textContent = "Updates";
   }
 };
 $("btnDismissUpdate").onclick = () => { $("updateBanner").style.display = "none"; };
+
 $("btnPulse").onclick = () => { if (pulseActive) stopPulseLoop(); else { runPulseOnce(); startPulseLoop(); } };
 $("btnQuit").onclick = async () => {
   if (!confirm("Shut down WinPare?")) return;
@@ -1834,11 +2232,20 @@ $("btnHiberToggle").onclick = () => runAdminOps([{ type: "hiberfil", enable: !((
 $("selCacheCat").onchange = () => renderCaches(scanData ? scanData.caches : [], false);
 $("selCacheTier").onchange = () => renderCaches(scanData ? scanData.caches : [], false);
 $("selCacheSort").onchange = () => renderCaches(scanData ? scanData.caches : [], false);
-$("btnSelSafe").onclick = () => { document.querySelectorAll(".cache-cb").forEach((cb) => { if (!cb.disabled) cb.checked = cb.dataset.safety === "SAFE CACHE"; }); updateCacheReadout(); };
-$("btnSelDev").onclick = () => { document.querySelectorAll(".cache-cb").forEach((cb) => { if (!cb.disabled) cb.checked = cb.dataset.safety === "DEV CACHE"; }); updateCacheReadout(); };
-$("btnSelVerify").onclick = () => { document.querySelectorAll(".cache-cb").forEach((cb) => { if (!cb.disabled) cb.checked = cb.dataset.safety === "VERIFY FIRST"; }); updateCacheReadout(); };
-$("btnSelBigCaches").onclick = () => { document.querySelectorAll(".cache-cb").forEach((cb) => { if (!cb.disabled) cb.checked = parseFloat(cb.dataset.mb || "0") >= 1024; }); updateCacheReadout(); };
-$("btnClearCaches").onclick = () => { document.querySelectorAll(".cache-cb").forEach((cb) => { cb.checked = false; }); updateCacheReadout(); };
+$("selCacheQuick").onchange = () => {
+  const mode = $("selCacheQuick").value;
+  if (!mode) return;
+  document.querySelectorAll(".cache-cb").forEach((cb) => {
+    if (mode === "CLEAR") { cb.checked = false; return; }
+    if (cb.disabled) return;
+    if (mode === "SAFE") cb.checked = cb.dataset.safety === "SAFE CACHE";
+    else if (mode === "DEV") cb.checked = cb.dataset.safety === "DEV CACHE";
+    else if (mode === "VERIFY") cb.checked = cb.dataset.safety === "VERIFY FIRST";
+    else if (mode === "LARGE") cb.checked = parseFloat(cb.dataset.mb || "0") >= 1024;
+  });
+  updateCacheReadout();
+  $("selCacheQuick").value = "";
+};
 $("btnRunSafeClean").onclick = () => {
   const acts = [], verify = [];
   document.querySelectorAll(".cache-cb:checked").forEach((cb) => {
@@ -1876,10 +2283,17 @@ $("btnKillAllBloat").onclick = () => {
 
 $("inpSvcFilter").oninput = renderServices;
 $("selSvcSort").onchange = renderServices;
-$("btnPresetSvcDev").onclick = () => document.querySelectorAll(".svc-cb").forEach((cb) => { if (cb.dataset.cat === "DEV / DB") cb.checked = true; });
-$("btnPresetSvcBloat").onclick = () => document.querySelectorAll(".svc-cb").forEach((cb) => { if (cb.dataset.cat === "BLOAT / OEM") cb.checked = true; });
-$("btnPresetSvcAuto").onclick = () => document.querySelectorAll(".svc-cb").forEach((cb) => { if (cb.dataset.auto === "1") cb.checked = true; });
-$("btnClearSvc").onclick = () => document.querySelectorAll(".svc-cb").forEach((cb) => (cb.checked = false));
+$("selSvcQuick").onchange = () => {
+  const mode = $("selSvcQuick").value;
+  if (!mode) return;
+  document.querySelectorAll(".svc-cb").forEach((cb) => {
+    if (mode === "CLEAR") cb.checked = false;
+    else if (mode === "DEV") cb.checked = cb.dataset.cat === "DEV / DB";
+    else if (mode === "BLOAT") cb.checked = cb.dataset.cat === "BLOAT / OEM";
+    else if (mode === "AUTO") cb.checked = cb.dataset.auto === "1";
+  });
+  $("selSvcQuick").value = "";
+};
 $("btnSvcManualStop").onclick = () => runAdminOps(Array.from(document.querySelectorAll(".svc-cb:checked")).map((cb) => ({ type: "service_set", name: cb.value, startMode: "Manual", stateOp: "stop" })));
 $("btnSvcStart").onclick = () => runAdminOps(Array.from(document.querySelectorAll(".svc-cb:checked")).map((cb) => ({ type: "service_set", name: cb.value, stateOp: "start" })));
 $("btnDisableTasks").onclick = () => runAdminOps(Array.from(document.querySelectorAll(".task-cb:checked")).map((cb) => ({ type: "task_toggle", name: cb.value, enable: false })));
@@ -1889,10 +2303,38 @@ $("inpAppFilter").oninput = renderApps;
 $("selAppFilter").onchange = renderApps;
 $("selAppTier").onchange = renderApps;
 $("selAppSort").onchange = renderApps;
-$("btnSelAppBloat").onclick = () => document.querySelectorAll(".app-cb").forEach((cb) => { cb.checked = cb.dataset.bloat === "1"; });
-$("btnSelAppStoreBloat").onclick = () => document.querySelectorAll(".app-cb").forEach((cb) => { cb.checked = cb.dataset.bloat === "1" && cb.dataset.type === "STORE"; });
-$("btnSelAppDup").onclick = () => document.querySelectorAll(".app-cb").forEach((cb) => { cb.checked = cb.dataset.dup === "1"; });
-$("btnClearApps").onclick = () => document.querySelectorAll(".app-cb").forEach((cb) => { cb.checked = false; });
+$("btnCheckWinget").onclick = async () => {
+  const btn = $("btnCheckWinget");
+  btn.disabled = true; btn.textContent = "Checking Winget...";
+  const st = $("wingetStatus"); st.style.display = "block"; st.textContent = "Querying Winget package catalog (may take 5-15s)...";
+  try {
+    const res = await apiGet("/api/winget-updates");
+    wingetMap = {};
+    if (res.updates) res.updates.forEach((u) => { wingetMap[u.id] = u; });
+    const msg = res.message || `Checked Winget (${res.count || 0} update(s)).`;
+    st.innerHTML = escHtml(msg) + ((res.count || 0) > 0 ? ` <button class="drill-link" id="btnShowOutdatedNow" style="margin-left:8px">Show outdated &rarr;</button>` : "");
+    if ($("btnShowOutdatedNow")) {
+      $("btnShowOutdatedNow").onclick = () => { $("selAppFilter").value = "OUTDATED"; renderApps(); };
+    }
+    log(`[WINGET] ${msg}`);
+    renderApps();
+  } catch (e) {
+    st.textContent = "Winget check failed: " + e.message;
+  } finally {
+    btn.disabled = false; btn.textContent = "Check Updates";
+  }
+};
+$("selAppQuick").onchange = () => {
+  const mode = $("selAppQuick").value;
+  if (!mode) return;
+  document.querySelectorAll(".app-cb").forEach((cb) => {
+    if (mode === "CLEAR") cb.checked = false;
+    else if (mode === "BLOAT") cb.checked = cb.dataset.bloat === "1";
+    else if (mode === "STORE_BLOAT") cb.checked = cb.dataset.bloat === "1" && cb.dataset.type === "STORE";
+    else if (mode === "DUP") cb.checked = cb.dataset.dup === "1";
+  });
+  $("selAppQuick").value = "";
+};
 $("btnUninstallSelected").onclick = () => {
   const checked = Array.from(document.querySelectorAll(".app-cb:checked"));
   if (!checked.length) { banner("Select one or more apps first.", true); return; }
@@ -1912,7 +2354,6 @@ function syncSortArrows() {
     else ind.textContent = "";
   });
 }
-
 document.querySelectorAll("th.sortable").forEach((th) => {
   th.addEventListener("click", () => {
     const sel = $(th.dataset.sortSel);
@@ -1939,32 +2380,32 @@ function openInspector(title, sub, iconHtml, fields, footerHtml) {
   $("detailDrawer").classList.add("open");
   $("detailDrawer").setAttribute("aria-hidden", "false");
 }
-
 function closeInspector() {
   $("detailBackdrop").classList.remove("open");
   $("detailDrawer").classList.remove("open");
   $("detailDrawer").setAttribute("aria-hidden", "true");
 }
-
 $("btnCloseDrawer").onclick = closeInspector;
 $("detailBackdrop").onclick = closeInspector;
-document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeInspector(); });
 
 function inspectCache(c) {
-  const firstPath = escHtml((c.paths && c.paths[0]) || "");
   const mb = c.sizeMB || (c.sizeGB || 0) * 1024;
   const foot = (c.mode === "disk_cleanup_only"
     ? `<button class="btn primary sm" id="drActClean">Open Disk Cleanup</button>`
-    : (c.admin
-      ? `<button class="btn danger sm" id="drActClean">Clean via UAC</button>`
-      : `<button class="btn primary sm" id="drActClean">Clean Now</button>`))
+    : (c.admin ? `<button class="btn danger sm" id="drActClean">Clean via UAC</button>` : `<button class="btn primary sm" id="drActClean">Clean Now</button>`))
     + `<button class="btn sm" id="drActOpen">Open in Explorer</button>`;
   openInspector(c.label, `${c.safety} · ${c.sizeGB >= 0.05 ? c.sizeGB.toFixed(2) + " GB" : mb.toFixed(0) + " MB"}`, renderCategorySvg(cacheIconKind(c.id)), [
     { label: "What This Is", value: c.note || "Application cache files." },
     { label: "Safety & Size Tier", html: `<span class="badge ${c.safety === "SAFE CACHE" ? "ok" : "warn"}">${escHtml(c.safety)}</span> ${sizeTierTag(mb)}` },
     { label: "Exact Paths on Disk", value: (c.paths || []).join("\n"), mono: true },
-    { label: "Measured Size", value: `${c.sizeGB} GB (${mb.toFixed(1)} MB)`, mono: true },
+    { label: "Dry-Run Preview (Largest Files Inside)", html: `<div id="dryRunBox" class="mono muted">Sampling top files...</div>` },
   ], foot);
+  apiGet(`/api/cache-preview?id=${encodeURIComponent(c.id)}`).then((pv) => {
+    const box = $("dryRunBox");
+    if (!box) return;
+    if (!pv.files || !pv.files.length) { box.textContent = "No large files sampled (empty or protected)."; return; }
+    box.innerHTML = pv.files.map((f) => `<div style="display:flex;justify-content:space-between;gap:8px;padding:2px 0;border-bottom:1px solid var(--border)"><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${escHtml(f.path)}">${escHtml(f.name)}</span><strong>${f.sizeMB} MB</strong></div>`).join("");
+  }).catch(() => {});
   $("drActOpen").onclick = () => runActions([{ type: "open_tool", tool: "open_folder", path: (c.paths && c.paths[0]) || "" }]);
   $("drActClean").onclick = () => {
     closeInspector();
@@ -1978,17 +2419,22 @@ function inspectCache(c) {
 }
 
 function inspectApp(a) {
-  const sz = a.sizeMB >= 1024 ? `${(a.sizeMB / 1024).toFixed(2)} GB` : (a.sizeMB > 0 ? `${a.sizeMB.toFixed(0)} MB` : "Not reported by Windows");
-  const statusNotes = [];
-  if (a.isBloat) statusNotes.push("Flagged as common bloatware / PUP.");
-  if (a.isDuplicate) statusNotes.push("Multiple versions of this app name are installed.");
-  if (!statusNotes.length) statusNotes.push("Standard installed application.");
+  const wu = findWingetUpdate(a);
+  const sz = a.sizeMB >= 1024 ? `${(a.sizeMB / 1024).toFixed(2)} GB` : (a.sizeMB > 0 ? `${a.sizeMB.toFixed(0)} MB` : "Not reported");
+  const notes = [];
+  if (a.isBloat) notes.push("Flagged as common bloatware / PUP.");
+  if (a.isDuplicate) notes.push("Multiple versions installed.");
+  if (wu) notes.push(`Winget update available: ${wu.currentVersion} -> ${wu.availableVersion}`);
+  if (!notes.length) notes.push("Standard installed application.");
+  const foot = (wu ? `<button class="btn primary sm" id="drAppUp">Update (${escHtml(wu.availableVersion)})</button>` : "")
+    + `<button class="btn danger sm" id="drUninst">Uninstall App</button>`;
   openInspector(a.name, `${a.appType || "WIN32"} · ${a.publisher || "Unknown publisher"}`, renderIcon(a.iconId, a.name, a.isBloat ? "cat-danger" : "cat-muted"), [
     { label: "Publisher & Version", value: `${a.publisher || "Unknown"} ${a.version ? "(v" + a.version + ")" : ""}` },
     { label: "Estimated Size", value: sz, mono: true },
-    { label: "Diagnostic Notes", value: statusNotes.join(" ") },
-    { label: a.appType === "STORE" ? "Store Package Full Name" : "Registered Uninstall Command", value: a.uninstall || "N/A", mono: true },
-  ], `<button class="btn danger sm" id="drUninst">Uninstall App</button>`);
+    { label: "Diagnostic Notes", value: notes.join("\n") },
+    { label: a.appType === "STORE" ? "Store Package" : "Uninstall Command", value: a.uninstall || "N/A", mono: true },
+  ], foot);
+  if (wu) $("drAppUp").onclick = () => { closeInspector(); runActions([{ type: "winget_upgrade", id: wu.id }]); };
   $("drUninst").onclick = () => {
     if (!confirm(`Uninstall "${a.name}"?`)) return;
     closeInspector();
@@ -1998,22 +2444,20 @@ function inspectApp(a) {
 
 function inspectProcess(p) {
   const foot = p.killable ? `<button class="btn danger sm" id="drKill">Stop Process (${p.count})</button>` : `<span class="badge muted">Protected System Process</span>`;
-  openInspector(p.name, `${p.category} · ${p.count} running instance(s)`, renderIcon(p.iconId, p.name, p.category === "BLOAT" ? "cat-danger" : "cat-muted"), [
-    { label: "Working Set RAM (Active)", value: `${p.ramMB} MB`, mono: true },
+  openInspector(p.name, `${p.category} · ${p.count} instance(s)`, renderIcon(p.iconId, p.name, p.category === "BLOAT" ? "cat-danger" : "cat-muted"), [
+    { label: "Working Set RAM", value: `${p.ramMB} MB`, mono: true },
     { label: "Committed Private Memory", value: `${p.privateMB} MB`, mono: true },
     { label: "Cumulative CPU Time", value: `${p.cpuSec} seconds`, mono: true },
-    { label: "Classification", value: p.category === "BLOAT" ? "Flagged background bloat process. Safe to stop when unused." : (p.category === "DEV / DB" ? "Developer tool or database server." : (p.category === "ESSENTIAL" ? "Core Windows or driver process. Protected from termination." : "Regular user application.")) },
+    { label: "Classification", value: p.category === "BLOAT" ? "Flagged background bloat process." : (p.category === "DEV / DB" ? "Developer tool or database server." : (p.category === "ESSENTIAL" ? "Protected core Windows / driver process." : "User application.")) },
   ], foot);
-  if (p.killable) {
-    $("drKill").onclick = () => { closeInspector(); runActions([{ type: "kill_process", name: p.name }]); };
-  }
+  if (p.killable) $("drKill").onclick = () => { closeInspector(); runActions([{ type: "kill_process", name: p.name }]); };
 }
 
 function inspectService(s) {
   openInspector(s.DisplayName, `${s.Name} · ${s.category}`, renderIcon(s.iconId, s.DisplayName, "cat-muted"), [
-    { label: "Current State & Startup", value: `State: ${s.State} | Startup Mode: ${s.StartMode}`, mono: true },
-    { label: "Service Executable Path", value: s.PathName || "N/A", mono: true },
-    { label: "Recommendation", value: s.category === "DEV / DB" ? "Set to Manual & Stop when you are not actively coding with this server to free RAM and shrink pagefile.sys." : (s.category === "BLOAT / OEM" ? "OEM or optional background service. Usually safe to set to Manual." : "Third-party service.") },
+    { label: "State & Startup", value: `State: ${s.State} | Startup Mode: ${s.StartMode}`, mono: true },
+    { label: "Executable Path", value: s.PathName || "N/A", mono: true },
+    { label: "Recommendation", value: s.category === "DEV / DB" ? "Set to Manual & Stop when not actively coding to save RAM." : (s.category === "BLOAT / OEM" ? "Optional OEM/3rd-party service; usually safe as Manual." : "Third-party service.") },
   ], `<button class="btn danger sm" id="drSvcStop">Manual &amp; Stop (UAC)</button><button class="btn primary sm" id="drSvcStart">Start (UAC)</button>`);
   $("drSvcStop").onclick = () => { closeInspector(); runAdminOps([{ type: "service_set", name: s.Name, startMode: "Manual", stateOp: "stop" }]); };
   $("drSvcStart").onclick = () => { closeInspector(); runAdminOps([{ type: "service_set", name: s.Name, stateOp: "start" }]); };
@@ -2025,31 +2469,30 @@ function inspectStartup(st) {
     : `<button class="btn sm" id="drStWin">Open Windows Startup Apps</button>`;
   openInspector(st.name, `Registry ${st.scope} · ${st.enabled ? "ENABLED" : "DISABLED"}`, renderIcon(st.iconId, st.name, "cat-muted"), [
     { label: "Launch Command", value: st.command || "N/A", mono: true },
-    { label: "How Toggling Works", value: st.toggleable ? "Uses Windows Task Manager's StartupApproved flag (100% reversible, never deletes the Run entry)." : "Machine-wide HKLM entry. Toggle via Windows Startup Apps or Task Manager." },
+    { label: "Mechanism", value: st.toggleable ? "Uses Task Manager StartupApproved flags (100% reversible)." : "Machine-wide HKLM entry." },
   ], foot);
-  if (st.toggleable) {
-    $("drStToggle").onclick = () => { closeInspector(); runActions([{ type: "toggle_startup_hkcu", name: st.name, enable: !st.enabled }]); };
-  } else {
-    $("drStWin").onclick = () => { closeInspector(); runActions([{ type: "open_tool", tool: "startup_apps" }]); };
-  }
+  if (st.toggleable) $("drStToggle").onclick = () => { closeInspector(); runActions([{ type: "toggle_startup_hkcu", name: st.name, enable: !st.enabled }]); };
+  else $("drStWin").onclick = () => { closeInspector(); runActions([{ type: "open_tool", tool: "startup_apps" }]); };
 }
 
 $("hwFooterCard").onclick = () => {
   if (!scanData) return;
   const d = scanData;
-  const volRows = (d.volumes || []).map((v) => `${v.drive} (${v.driveType}): ${v.freeGB} GB free / ${v.totalGB} GB (${v.freePct}%)`).join("\n");
-  const diskRows = (d.disks || []).map((dk) => `${dk.name} | ${dk.sizeGB} GB | ${dk.media}/${dk.bus} | ${dk.health}`).join("\n");
   openInspector(d.model || "System Hardware", d.os || "", renderCategorySvg("win"), [
-    { label: "Processor", value: `${d.cpuName} (${d.cpuCores} Cores / ${d.cpuThreads} Threads)` },
+    { label: "Processor", value: `${d.cpuName} (${d.cpuCores}C / ${d.cpuThreads}T)` },
     { label: "Graphics (GPU)", value: (d.gpus || []).join("\n") || "Unknown", mono: true },
-    { label: "Physical Disks", value: diskRows || "N/A", mono: true },
-    { label: "Logical Volumes", value: volRows || "N/A", mono: true },
-    { label: "Memory & System Files", value: `RAM: ${d.ramFreeGB}/${d.ramTotalGB} GB free (${d.ramUsedPct}% used)\nCommit: ${d.commitUsedGB}/${d.commitLimitGB} GB\npagefile.sys: ${d.pagefileGB} GB | hiberfil.sys: ${d.hiberfilGB} GB\nUptime: ${d.uptimeHours} hours`, mono: true },
+    { label: "Physical Disks", value: (d.disks || []).map((dk) => `${dk.name} | ${dk.sizeGB} GB | ${dk.media}/${dk.bus} | ${dk.health}`).join("\n") || "N/A", mono: true },
+    { label: "Logical Volumes", value: (d.volumes || []).map((v) => `${v.drive}: ${v.freeGB} GB free / ${v.totalGB} GB (${v.freePct}%)`).join("\n") || "N/A", mono: true },
+    { label: "Memory & System Files", value: `RAM: ${d.ramFreeGB}/${d.ramTotalGB} GB free (${d.ramUsedPct}% used)\nCommit: ${d.commitUsedGB}/${d.commitLimitGB} GB\npagefile.sys: ${d.pagefileGB} GB | hiberfil.sys: ${d.hiberfilGB} GB\nUptime: ${d.uptimeHours}h`, mono: true },
   ], `<button class="btn primary sm" id="drExpMd">Export Markdown Report</button>`);
   $("drExpMd").onclick = () => { closeInspector(); exportReport(); };
 };
 
-// Initial scan + ALWAYS-ON Live Pulse (every 3s)
+try {
+  const qView = new URLSearchParams(location.search).get("view");
+  if (qView && $(qView)) switchView(qView);
+} catch {}
+
 runFullScan().then(() => {
   runPulseOnce();
   startPulseLoop();

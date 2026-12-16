@@ -3,6 +3,7 @@ using System.Collections;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Diagnostics;
+using System.Diagnostics.Eventing.Reader;
 using System.Drawing;
 using System.Drawing.Drawing2D;
 using System.Drawing.Imaging;
@@ -30,8 +31,8 @@ using Microsoft.Win32;
 [assembly: AssemblyCompany("zrwlx (Mohamed Zerouali)")]
 [assembly: AssemblyProduct("WinPare")]
 [assembly: AssemblyCopyright("Copyright (c) 2026 Mohamed Zerouali (zrwlx) - MIT License")]
-[assembly: AssemblyVersion("2.6.0.0")]
-[assembly: AssemblyFileVersion("2.6.0.0")]
+[assembly: AssemblyVersion("3.0.0.0")]
+[assembly: AssemblyFileVersion("3.0.0.0")]
 
 namespace WinPareApp
 {
@@ -48,7 +49,7 @@ namespace WinPareApp
 
     static class Program
     {
-        public const string APP_VERSION = "2.6.0";
+        public const string APP_VERSION = "3.0.0";
         private static readonly ConcurrentDictionary<string, string> IconIdToPath = new ConcurrentDictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         private static readonly ConcurrentDictionary<string, byte[]> IconPngCache = new ConcurrentDictionary<string, byte[]>(StringComparer.OrdinalIgnoreCase);
         private static string SessionToken;
@@ -648,6 +649,20 @@ namespace WinPareApp
                             return;
                         }
 
+                        if (method == "GET" && pathOnly == "/api/cache-preview")
+                        {
+                            var qs = ParseQueryString(query);
+                            string cid = qs.ContainsKey("id") ? qs["id"] : "";
+                            WriteJson(ns, 200, PreviewCacheFiles(cid));
+                            return;
+                        }
+
+                        if (method == "GET" && pathOnly == "/api/winget-updates")
+                        {
+                            WriteJson(ns, 200, QueryWingetUpdates());
+                            return;
+                        }
+
                         if (method == "GET" && pathOnly == "/api/explore")
                         {
                             var qs = ParseQueryString(query);
@@ -1028,6 +1043,8 @@ namespace WinPareApp
             List<Dictionary<string, object>> startup = null;
             List<Dictionary<string, object>> installedApps = null;
             List<Dictionary<string, object>> tasks = null;
+            List<Dictionary<string, object>> diskHealth = null;
+            Dictionary<string, object> bootMetrics = null;
 
             Parallel.Invoke(
                 () => { hwInfo = QueryHardwareWmi(); },
@@ -1036,7 +1053,9 @@ namespace WinPareApp
                 () => { services = QueryServicesNative(out dbToggles, out runningDbNames); },
                 () => { startup = QueryStartupNative(); },
                 () => { installedApps = QueryInstalledAppsNative(); },
-                () => { tasks = QueryScheduledTasksFast(); }
+                () => { tasks = QueryScheduledTasksFast(); },
+                () => { diskHealth = QueryDiskHealth(); },
+                () => { bootMetrics = QueryBootMetrics(); }
             );
             caches = new List<Dictionary<string, object>>();
 
@@ -1194,6 +1213,8 @@ namespace WinPareApp
                 { "startup", startup },
                 { "installedApps", installedApps },
                 { "tasks", tasks },
+                { "diskHealth", diskHealth },
+                { "bootMetrics", bootMetrics },
                 { "timestamp", DateTime.Now.ToString("HH:mm:ss") }
             };
             return result;
@@ -2241,6 +2262,16 @@ namespace WinPareApp
                 return ActionRes(ok, ts, gb, string.Format("Moved {0} -> {1} (robocopy exit {2}, ~{3} GB).", src, dst, rc, gb));
             }
 
+            if (kind == "winget_upgrade")
+            {
+                string pkgId = Convert.ToString(act.ContainsKey("id") ? act["id"] : "").Trim();
+                if (string.IsNullOrWhiteSpace(pkgId) || !Regex.IsMatch(pkgId, "^[A-Za-z0-9._\\-+]+$"))
+                    return ActionRes(false, ts, 0, "Invalid Winget package ID.");
+                int rc;
+                string outp = RunCmd("winget.exe", "upgrade --id \"" + pkgId + "\" --exact --accept-package-agreements --accept-source-agreements --disable-interactivity", 180000, out rc);
+                return ActionRes(rc == 0, ts, 0, rc == 0 ? ("Updated package via Winget: " + pkgId) : ("Winget update finished (" + rc + "): " + outp));
+            }
+
             return ActionRes(false, ts, 0, "Unsupported action: " + kind);
         }
 
@@ -2527,6 +2558,339 @@ namespace WinPareApp
                 }
             }
             catch { }
+        }
+
+        private static List<Dictionary<string, object>> QueryDiskHealth()
+        {
+            var result = new List<Dictionary<string, object>>();
+            var relMap = new Dictionary<string, Dictionary<string, object>>(StringComparer.OrdinalIgnoreCase);
+
+            try
+            {
+                var scope = new ManagementScope(@"\\.\root\Microsoft\Windows\Storage");
+                scope.Connect();
+
+                try
+                {
+                    using (var rs = new ManagementObjectSearcher(scope, new ObjectQuery("SELECT DeviceId, Temperature, Wear, PowerOnHours, ReadErrorsTotal, WriteErrorsTotal FROM MSFT_StorageReliabilityCounter")))
+                    {
+                        foreach (ManagementObject o in rs.Get())
+                        {
+                            string devId = Convert.ToString(o["DeviceId"] ?? "");
+                            if (string.IsNullOrEmpty(devId)) continue;
+                            relMap[devId] = new Dictionary<string, object>
+                            {
+                                { "temperatureC", o["Temperature"] != null ? (object)Convert.ToInt32(o["Temperature"]) : null },
+                                { "wearPct", o["Wear"] != null ? (object)Convert.ToInt32(o["Wear"]) : null },
+                                { "powerOnHours", o["PowerOnHours"] != null ? (object)Convert.ToInt64(o["PowerOnHours"]) : null },
+                                { "readErrors", o["ReadErrorsTotal"] != null ? (object)Convert.ToInt64(o["ReadErrorsTotal"]) : null },
+                                { "writeErrors", o["WriteErrorsTotal"] != null ? (object)Convert.ToInt64(o["WriteErrorsTotal"]) : null }
+                            };
+                        }
+                    }
+                }
+                catch { }
+
+                using (var ds = new ManagementObjectSearcher(scope, new ObjectQuery("SELECT DeviceId, FriendlyName, MediaType, HealthStatus, Size FROM MSFT_PhysicalDisk")))
+                {
+                    foreach (ManagementObject o in ds.Get())
+                    {
+                        string devId = Convert.ToString(o["DeviceId"] ?? "");
+                        string name = Convert.ToString(o["FriendlyName"] ?? "Physical Disk").Trim();
+                        int mt = 0;
+                        int hs = -1;
+                        long sz = 0;
+                        try { mt = Convert.ToInt32(o["MediaType"] ?? 0); } catch { }
+                        try { hs = Convert.ToInt32(o["HealthStatus"] ?? -1); } catch { }
+                        try { sz = Convert.ToInt64(o["Size"] ?? 0); } catch { }
+
+                        string media = mt == 4 ? "SSD" : (mt == 3 ? "HDD" : (mt == 5 ? "SCM" : "Disk"));
+                        string health = hs == 0 ? "Healthy" : (hs == 1 ? "Warning" : (hs == 2 ? "Unhealthy" : "Unknown"));
+
+                        Dictionary<string, object> rel = null;
+                        if (!string.IsNullOrEmpty(devId)) relMap.TryGetValue(devId, out rel);
+
+                        result.Add(new Dictionary<string, object>
+                        {
+                            { "deviceId", devId },
+                            { "name", name },
+                            { "mediaType", media },
+                            { "health", health },
+                            { "sizeGB", Math.Round(sz / 1073741824.0, 1) },
+                            { "temperatureC", rel != null ? rel["temperatureC"] : null },
+                            { "wearPct", rel != null ? rel["wearPct"] : null },
+                            { "powerOnHours", rel != null ? rel["powerOnHours"] : null },
+                            { "readErrors", rel != null ? rel["readErrors"] : null },
+                            { "writeErrors", rel != null ? rel["writeErrors"] : null }
+                        });
+                    }
+                }
+            }
+            catch { }
+
+            return result;
+        }
+
+        private static string ExtractEventXmlData(string xml, string dataName)
+        {
+            if (string.IsNullOrEmpty(xml)) return "";
+            var m = Regex.Match(xml, "<Data\\s+Name=['\"]" + Regex.Escape(dataName) + "['\"]>([^<]*)</Data>", RegexOptions.IgnoreCase);
+            return m.Success ? m.Groups[1].Value.Trim() : "";
+        }
+
+        private static Dictionary<string, object> QueryBootMetrics()
+        {
+            var history = new List<Dictionary<string, object>>();
+            var slowApps = new List<Dictionary<string, object>>();
+            string source = "Diagnostics-Performance";
+            double lastBootSec = 0;
+            double avgBootSec = 0;
+
+            try
+            {
+                var q100 = new EventLogQuery("Microsoft-Windows-Diagnostics-Performance/Operational", PathType.LogName, "*[System[(EventID=100)]]") { ReverseDirection = true };
+                using (var reader = new EventLogReader(q100))
+                {
+                    EventRecord rec;
+                    while ((rec = reader.ReadEvent()) != null && history.Count < 10)
+                    {
+                        using (rec)
+                        {
+                            string xml = rec.ToXml();
+                            long ms;
+                            if (long.TryParse(ExtractEventXmlData(xml, "BootTime"), out ms) && ms > 0)
+                            {
+                                double sec = Math.Round(ms / 1000.0, 1);
+                                string dt = rec.TimeCreated.HasValue ? rec.TimeCreated.Value.ToString("yyyy-MM-dd HH:mm") : "";
+                                history.Add(new Dictionary<string, object> { { "time", dt }, { "bootSec", sec }, { "bootMs", ms } });
+                            }
+                        }
+                    }
+                }
+
+                var q101 = new EventLogQuery("Microsoft-Windows-Diagnostics-Performance/Operational", PathType.LogName, "*[System[(EventID=101)]]") { ReverseDirection = true };
+                using (var reader = new EventLogReader(q101))
+                {
+                    EventRecord rec;
+                    while ((rec = reader.ReadEvent()) != null && slowApps.Count < 6)
+                    {
+                        using (rec)
+                        {
+                            string xml = rec.ToXml();
+                            string name = ExtractEventXmlData(xml, "FriendlyName");
+                            if (string.IsNullOrEmpty(name)) name = ExtractEventXmlData(xml, "Name");
+                            long ms;
+                            long.TryParse(ExtractEventXmlData(xml, "TotalTime"), out ms);
+                            if (!string.IsNullOrEmpty(name))
+                            {
+                                slowApps.Add(new Dictionary<string, object> {
+                                    { "name", name },
+                                    { "delayMs", ms },
+                                    { "delaySec", Math.Round(ms / 1000.0, 2) }
+                                });
+                            }
+                        }
+                    }
+                }
+            }
+            catch { }
+
+            if (history.Count > 0)
+            {
+                lastBootSec = Convert.ToDouble(history[0]["bootSec"]);
+                double sum = 0;
+                foreach (var h in history) sum += Convert.ToDouble(h["bootSec"]);
+                avgBootSec = Math.Round(sum / history.Count, 1);
+            }
+            else
+            {
+                source = "SystemEventLog";
+                try
+                {
+                    var q6005 = new EventLogQuery("System", PathType.LogName, "*[System[(EventID=6005)]]") { ReverseDirection = true };
+                    using (var reader = new EventLogReader(q6005))
+                    {
+                        EventRecord rec;
+                        while ((rec = reader.ReadEvent()) != null && history.Count < 8)
+                        {
+                            using (rec)
+                            {
+                                string dt = rec.TimeCreated.HasValue ? rec.TimeCreated.Value.ToString("yyyy-MM-dd HH:mm") : "";
+                                history.Add(new Dictionary<string, object> { { "time", dt }, { "bootSec", null }, { "bootMs", null } });
+                            }
+                        }
+                    }
+                }
+                catch { }
+            }
+
+            return new Dictionary<string, object>
+            {
+                { "available", history.Count > 0 },
+                { "source", source },
+                { "lastBootSec", lastBootSec > 0 ? (object)lastBootSec : null },
+                { "avgBootSec", avgBootSec > 0 ? (object)avgBootSec : null },
+                { "history", history },
+                { "slowApps", slowApps }
+            };
+        }
+
+        private static Dictionary<string, object> PreviewCacheFiles(string cid)
+        {
+            var cfg = CacheCatalog.FirstOrDefault(c => string.Equals(c.Id, cid, StringComparison.OrdinalIgnoreCase));
+            if (cfg == null)
+                return new Dictionary<string, object> { { "ok", false }, { "message", "Unknown cache target." }, { "files", new object[0] } };
+
+            var collected = new List<FileInfo>();
+            int inspected = 0;
+            bool installersOnly = cfg.Mode == "delete_installers_only";
+
+            foreach (string root in cfg.Paths)
+            {
+                if (inspected >= 1200) break;
+                if (File.Exists(root))
+                {
+                    try { collected.Add(new FileInfo(root)); inspected++; } catch { }
+                    continue;
+                }
+                if (!Directory.Exists(root)) continue;
+
+                var stack = new Stack<KeyValuePair<DirectoryInfo, int>>();
+                stack.Push(new KeyValuePair<DirectoryInfo, int>(new DirectoryInfo(root), 0));
+                while (stack.Count > 0 && inspected < 1200)
+                {
+                    var cur = stack.Pop();
+                    DirectoryInfo di = cur.Key;
+                    int depth = cur.Value;
+                    try
+                    {
+                        if ((di.Attributes & FileAttributes.ReparsePoint) != 0) continue;
+                        foreach (var f in SafeFiles(di))
+                        {
+                            if (inspected >= 1200) break;
+                            if (installersOnly)
+                            {
+                                string ext = f.Extension.ToLowerInvariant();
+                                if (ext != ".exe" && ext != ".msi" && ext != ".msix" && ext != ".msp") continue;
+                            }
+                            collected.Add(f);
+                            inspected++;
+                        }
+                        if (depth < 4)
+                        {
+                            foreach (var sub in SafeDirs(di))
+                                if ((sub.Attributes & FileAttributes.ReparsePoint) == 0)
+                                    stack.Push(new KeyValuePair<DirectoryInfo, int>(sub, depth + 1));
+                        }
+                    }
+                    catch { }
+                }
+            }
+
+            var top = collected.OrderByDescending(f => f.Length).Take(12).Select(f => new Dictionary<string, object>
+            {
+                { "name", f.Name },
+                { "path", f.FullName },
+                { "sizeMB", Math.Round(f.Length / 1048576.0, 2) }
+            }).ToList();
+
+            return new Dictionary<string, object>
+            {
+                { "ok", true },
+                { "id", cfg.Id },
+                { "label", cfg.Label },
+                { "inspected", inspected },
+                { "files", top }
+            };
+        }
+
+        private static Dictionary<string, object> QueryWingetUpdates()
+        {
+            var updates = new List<Dictionary<string, object>>();
+            try
+            {
+                int rc;
+                string raw = RunCmd("winget.exe", "upgrade --accept-source-agreements --disable-interactivity", 25000, out rc);
+                if (string.IsNullOrWhiteSpace(raw))
+                    return new Dictionary<string, object> { { "ok", false }, { "count", 0 }, { "updates", updates }, { "message", "Winget returned empty output." } };
+
+                string[] lines = raw.Split(new[] { "\r\n", "\n" }, StringSplitOptions.RemoveEmptyEntries);
+                int dashIdx = -1;
+                for (int i = 0; i < lines.Length; i++)
+                {
+                    if (lines[i].TrimStart().StartsWith("----") && lines[i].Trim().Length >= 20)
+                    {
+                        dashIdx = i;
+                        break;
+                    }
+                }
+
+                if (dashIdx <= 0)
+                    return new Dictionary<string, object> { { "ok", true }, { "count", 0 }, { "updates", updates }, { "message", "All Winget-tracked packages look up to date." } };
+
+                string header = lines[dashIdx - 1];
+                int idCol = header.IndexOf("Id", StringComparison.OrdinalIgnoreCase);
+                int verCol = header.IndexOf("Version", StringComparison.OrdinalIgnoreCase);
+                int availCol = header.IndexOf("Available", StringComparison.OrdinalIgnoreCase);
+                int srcCol = header.IndexOf("Source", StringComparison.OrdinalIgnoreCase);
+
+                for (int i = dashIdx + 1; i < lines.Length; i++)
+                {
+                    string ln = lines[i];
+                    string tr = ln.Trim();
+                    if (string.IsNullOrEmpty(tr) || tr.IndexOf("upgrades available", StringComparison.OrdinalIgnoreCase) >= 0) continue;
+
+                    string name = "", id = "", curV = "", newV = "", src = "";
+                    if (idCol > 0 && verCol > idCol && availCol > verCol && ln.Length > availCol)
+                    {
+                        name = ln.Substring(0, idCol).Trim();
+                        id = ln.Substring(idCol, verCol - idCol).Trim();
+                        curV = ln.Substring(verCol, availCol - verCol).Trim();
+                        if (srcCol > availCol && ln.Length > srcCol)
+                        {
+                            newV = ln.Substring(availCol, srcCol - availCol).Trim();
+                            src = ln.Substring(srcCol).Trim();
+                        }
+                        else
+                        {
+                            newV = ln.Substring(availCol).Trim();
+                        }
+                    }
+                    else
+                    {
+                        string[] cols = Regex.Split(tr, "\\s{2,}");
+                        if (cols.Length >= 4)
+                        {
+                            name = cols[0]; id = cols[1]; curV = cols[2]; newV = cols[3];
+                            if (cols.Length >= 5) src = cols[4];
+                        }
+                    }
+
+                    if (!string.IsNullOrWhiteSpace(id) && !string.IsNullOrWhiteSpace(newV))
+                    {
+                        updates.Add(new Dictionary<string, object>
+                        {
+                            { "name", name },
+                            { "id", id },
+                            { "currentVersion", curV },
+                            { "availableVersion", newV },
+                            { "source", src }
+                        });
+                    }
+                }
+
+                return new Dictionary<string, object>
+                {
+                    { "ok", true },
+                    { "count", updates.Count },
+                    { "updates", updates },
+                    { "message", updates.Count > 0 ? string.Format("Found {0} package update(s) via Winget.", updates.Count) : "No outdated packages reported by Winget." }
+                };
+            }
+            catch (Exception ex)
+            {
+                return new Dictionary<string, object> { { "ok", false }, { "count", 0 }, { "updates", updates }, { "message", "Winget check failed: " + ex.Message } };
+            }
         }
     }
 }

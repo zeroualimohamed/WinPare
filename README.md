@@ -1,6 +1,6 @@
 # WinPare
 
-A portable ~195 KB Windows 10/11 diagnostic tool, storage explorer, cache cleaner, and app uninstaller in one single `.exe`.
+A portable ~230 KB Windows 10/11 diagnostic tool, storage explorer, cache cleaner, and app uninstaller in one single `.exe`.
 
 No installer, no Electron, no runtime dependencies. Double-click it, use the local UI on `127.0.0.1`, and exit cleanly from the system tray.
 
@@ -8,24 +8,25 @@ No installer, no Electron, no runtime dependencies. Double-click it, use the loc
 
 ## Key Features
 
-- **Live System Overview:** Free storage breakdown, always-on 3s CPU/RAM sparkline, power plan switching, and actionable issues.
-- **Storage Explorer & Cache Cleaner:** Multi-threaded folder drill-down, `>= 200 MB` large-file finder, safe drive moves, and 26+ cache targets filtered by safety tier (`Safe`, `Dev`, `Verify`) or size.
-- **Win32 + Store App Uninstaller:** Lists classic and Microsoft Store (`AppX`) apps with native icons, flags bloat and duplicates, and launches official uninstallers.
-- **Processes, Services & Startup:** Stop user processes, toggle heavy DB/3rd-party services in one UAC prompt, and disable `HKCU` startup entries reversibly (Task Manager `StartupApproved`).
-- **Explorer-Style UI:** Click any column header to sort, click any item to open the Detail Inspector, switch Light/Dark themes, use manual **Check Updates**, or export a Markdown report.
+- **Spotlight Studio & Floating Dock:** Centered `Ctrl+K` command palette, segmented capacity ribbon, single-focus health feed, and live CPU usage sparkline. Starts in **Elevated Graphite** dark mode with an Editorial light mode toggle.
+- **Storage Explorer & Dry-Run Cache Cleaner:** Multi-threaded folder drill-down with a `[List | Treemap]` toggle, `>= 200 MB` large-file finder, safe drive moves, 26+ cache targets with `Quick Select...`, and dry-run file previews before deleting.
+- **Win32 + Store App Uninstaller:** Lists classic and Microsoft Store (`AppX`) apps with native icons, flags bloat and duplicates, and supports on-demand **Winget** outdated app scanning and upgrades.
+- **SSD S.M.A.R.T. Health & Boot History:** Inspects physical disk health, temperature, wear, and read/write errors via WMI alongside recent Windows boot times and startup delays.
+- **Processes, Services & Startup:** Stop user processes, toggle local DB/OEM services in one UAC prompt, and reversibly disable `HKCU` startup items (`StartupApproved`).
 
 <details>
-<summary>More screenshots (Light mode, Apps, Storage)</summary>
+<summary>More screenshots (Light mode, Storage, Apps, Startup &amp; Health)</summary>
 
 ![WinPare light mode overview](./docs/screenshots/overview-light.png)
+![WinPare storage and cache cleaner](./docs/screenshots/storage-explorer.png)
 ![WinPare apps and uninstaller](./docs/screenshots/apps-uninstaller.png)
-![WinPare storage explorer](./docs/screenshots/storage-explorer.png)
+![WinPare startup and hardware health](./docs/screenshots/startup-health.png)
 
 </details>
 
 ## Safety & Verification
 
-- **100% Local:** Binds strictly to `127.0.0.1` with a per-session CSRF token. Zero telemetry, zero background network calls (`WinPare.exe` makes no outbound connections; clicking **Check Updates** queries GitHub Releases from your browser).
+- **100% Local:** Binds strictly to `127.0.0.1` with a per-session CSRF token. Zero telemetry, zero background network calls (`WinPare.exe` makes no outbound connections; **Updates** checks GitHub Releases directly from your browser).
 - **Safe Defaults:** Core Windows/Defender processes and active service folders are protected automatically; Storage Explorer deletes go to the Recycle Bin.
 - **Transparent Builds:** Official releases are compiled from source via [GitHub Actions](./.github/workflows/release.yml) with `SHA256SUMS.txt`. See [SECURITY.md](./SECURITY.md) for our Privacy & Code Signing Policy (SignPath Foundation).
 

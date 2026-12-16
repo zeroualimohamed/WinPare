@@ -1,6 +1,12 @@
-**WinPare v2.6.0** adds a manual in-app update check powered directly by your browser (keeping the native binary 100% offline) and hardens local HTTP thread safety.
+**WinPare v3.0.0** introduces a full Spotlight Studio UI redesign with an **Elevated Graphite** dark theme default, plus five new diagnostic and cleanup capabilities inside the same single offline `.exe`.
 
 ### What's new
-- **Manual Check Updates button:** Added a **Check Updates** button in the sidebar footer that checks GitHub Releases directly from your browser (zero outbound network code in `WinPare.exe`) and displays an inline banner with a changelog preview and a 1-click direct download link when a newer version is available.
-- **Thread-safe local HTTP server:** Isolated `JavaScriptSerializer` instances per HTTP request to prevent concurrency contention and added structured HTTP error logging (`%TEMP%\WinPareLogs\http_error.log`) with proper JSON 500 responses.
-- **Clean static AV footprint:** Keeps the binary strictly offline (`3/69` ML-only on VirusTotal; Microsoft Defender, SentinelOne, BitDefender, CrowdStrike, and Kaspersky clean).
+- **Spotlight Studio & Floating Dock UI:** Centered `Ctrl+K` command palette, segmented capacity ribbon, simplified `CPU Usage` sparkline, clean `Quick Select...` dropdown toolbars, and zero-clipping fixed-layout tables. Always launches in **Elevated Graphite** dark mode with an Editorial light mode toggle.
+- **Interactive Storage Treemap:** Switch between `[List | Treemap]` in `Storage Explorer` with auto-loading and click-to-drill blocks.
+- **Dry-Run Cache Preview & Session Impact:** Click any cache row to sample its largest files (`/api/cache-preview`) before cleaning, plus a conditional `Session` badge tracking freed disk space and RAM.
+- **SSD S.M.A.R.T. Health & Boot Time Telemetry:** Click `NVMe / Disk` or `Last Boot` for a structured S.M.A.R.T. health table (wear, temp, hours, read/write errors) and an SVG bar chart of recent boot durations plus Event 101 slow startup items.
+- **On-Demand Winget App Updates:** Run **Check Updates** in `Apps` (`/api/winget-updates`) to surface outdated packages with one-click upgrades.
+
+### Verification
+- Compiled cleanly from source via GitHub Actions with `SHA256SUMS.txt`.
+- `WinPare.exe` remains 100% offline with zero outbound network code (browser-side **Updates** button queries GitHub Releases directly).
