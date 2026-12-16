@@ -4,7 +4,7 @@ A portable ~230 KB Windows 10/11 diagnostic tool, storage explorer, cache cleane
 
 No installer, no Electron, no runtime dependencies. Double-click it, use the local UI on `127.0.0.1`, and exit cleanly from the system tray.
 
-![WinPare dark mode overview](./docs/screenshots/overview-dark.png)
+![WinPare v3.0.0 dark mode overview](./docs/screenshots/v3-overview-dark.png)
 
 ## Key Features
 
@@ -17,10 +17,10 @@ No installer, no Electron, no runtime dependencies. Double-click it, use the loc
 <details>
 <summary>More screenshots (Light mode, Storage, Apps, Startup &amp; Health)</summary>
 
-![WinPare light mode overview](./docs/screenshots/overview-light.png)
-![WinPare storage and cache cleaner](./docs/screenshots/storage-explorer.png)
-![WinPare apps and uninstaller](./docs/screenshots/apps-uninstaller.png)
-![WinPare startup and hardware health](./docs/screenshots/startup-health.png)
+![WinPare light mode overview](./docs/screenshots/v3-overview-light.png)
+![WinPare storage and cache cleaner](./docs/screenshots/v3-storage.png)
+![WinPare apps and uninstaller](./docs/screenshots/v3-apps.png)
+![WinPare startup and hardware health](./docs/screenshots/v3-startup.png)
 
 </details>
 
