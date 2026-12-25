@@ -1,34 +1,34 @@
 # WinPare
 
-A portable ~230 KB Windows 10/11 diagnostic tool, storage explorer, cache cleaner, and app uninstaller in one single `.exe`.
+A portable **~278 KB** Windows 10/11 diagnostic tool, live hardware monitor, storage explorer, cache cleaner, and app uninstaller in one single `.exe`.
 
 No installer, no Electron, no runtime dependencies. Double-click it, use the local UI on `127.0.0.1`, and exit cleanly from the system tray.
 
-![WinPare v3.0.0 dark mode overview](./docs/screenshots/v3-overview-dark.png)
+![WinPare v3.1.0 dark mode overview](./docs/screenshots/v31-overview-dark.png)
 
 ## Key Features
 
-- **Spotlight Studio & Floating Dock:** Centered `Ctrl+K` command palette, segmented capacity ribbon, single-focus health feed, and live CPU usage sparkline. Starts in **Elevated Graphite** dark mode with an Editorial light mode toggle.
-- **Storage Explorer & Dry-Run Cache Cleaner:** Multi-threaded folder drill-down with a `[List | Treemap]` toggle, `>= 200 MB` large-file finder, safe drive moves, 26+ cache targets with `Quick Select...`, and dry-run file previews before deleting.
-- **Win32 + Store App Uninstaller:** Lists classic and Microsoft Store (`AppX`) apps with native icons, flags bloat and duplicates, and supports on-demand **Winget** outdated app scanning and upgrades.
-- **SSD S.M.A.R.T. Health & Boot History:** Inspects physical disk health, temperature, wear, and read/write errors via WMI alongside recent Windows boot times and startup delays.
-- **Processes, Services & Startup:** Stop user processes, toggle local DB/OEM services in one UAC prompt, and reversibly disable `HKCU` startup items (`StartupApproved`).
+- **Live Hardware Gauges & Action Center:** Real-time segmented arc gauges for CPU temperature/load (ACPI thermal zone), NVIDIA GPU temperature/VRAM (`nvidia-smi`), RAM, and disk usage, paired with a merged **Attention & Controls** panel (power plans, local DB toggles, quick repairs) and `Ctrl+K` Spotlight search.
+- **Safety-Hardened Cache Cleaner & Storage Explorer:** Multi-threaded folder drill-down with a `[List | Treemap]` toggle, `>= 200 MB` large-file finder, overwrite-safe drive moves, master select/unselect checkboxes, and a live **dry-run preview modal** showing exact file counts and sizes before deleting. Junctions and symbolic links are strictly blocked; Downloads installers move to the Recycle Bin.
+- **Win32 + Store App Uninstaller:** Lists classic and Microsoft Store (`AppX`) apps with native icons, **Installed date sorting (`Newest First`)**, bloat/duplicate flags, and on-demand **Winget** outdated app scanning and upgrades.
+- **Startup, Services & Hardware Health:** Filter and sort startup items (**Enabled First** / Disabled First) with reversible `StartupApproved` toggles, manage 3rd-party services/tasks via UAC, and inspect SSD S.M.A.R.T. health and Windows Boot Time history.
+- **Persistent Light & Dark Themes:** Soft graphite dark mode and Editorial light mode saved automatically across restarts.
 
 <details>
-<summary>More screenshots (Light mode, Storage, Apps, Startup &amp; Health)</summary>
+<summary>More screenshots (Light mode, Storage, Apps, Startup)</summary>
 
-![WinPare light mode overview](./docs/screenshots/v3-overview-light.png)
-![WinPare storage and cache cleaner](./docs/screenshots/v3-storage.png)
-![WinPare apps and uninstaller](./docs/screenshots/v3-apps.png)
-![WinPare startup and hardware health](./docs/screenshots/v3-startup.png)
+![WinPare v3.1.0 light mode overview](./docs/screenshots/v31-overview-light.png)
+![WinPare v3.1.0 storage and cache cleaner](./docs/screenshots/v31-storage.png)
+![WinPare v3.1.0 apps and uninstaller](./docs/screenshots/v31-apps.png)
+![WinPare v3.1.0 startup manager](./docs/screenshots/v31-startup.png)
 
 </details>
 
 ## Safety & Verification
 
-- **100% Local:** Binds strictly to `127.0.0.1` with a per-session CSRF token. Zero telemetry, zero background network calls (`WinPare.exe` makes no outbound connections; **Updates** checks GitHub Releases directly from your browser).
-- **Safe Defaults:** Core Windows/Defender processes and active service folders are protected automatically; Storage Explorer deletes go to the Recycle Bin.
-- **Transparent Builds:** Official releases are compiled from source via [GitHub Actions](./.github/workflows/release.yml) with `SHA256SUMS.txt`. See [SECURITY.md](./SECURITY.md) for our Privacy & Code Signing Policy (SignPath Foundation).
+- **100% Local & Hardened:** Binds strictly to `127.0.0.1` with `Host`/`Origin` validation, `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, and a per-session CSRF token. Zero telemetry, zero background network calls (`WinPare.exe` makes no outbound connections; **Check Updates** queries GitHub Releases directly from your browser).
+- **Safe Defaults:** Core Windows/Defender processes, junctions/reparse points, and active service folders are blocked automatically. Windows Update cleanup restores both `wuauserv` and `BITS` to their original states even if cleanup fails.
+- **Transparent Builds:** Official releases are compiled from source via [GitHub Actions](./.github/workflows/release.yml) with `SHA256SUMS.txt`. See [SECURITY.md](./SECURITY.md) for our Privacy & Code Signing Policy.
 
 ## Download or Build
 

@@ -31,8 +31,8 @@ using Microsoft.Win32;
 [assembly: AssemblyCompany("zrwlx (Mohamed Zerouali)")]
 [assembly: AssemblyProduct("WinPare")]
 [assembly: AssemblyCopyright("Copyright (c) 2026 Mohamed Zerouali (zrwlx) - MIT License")]
-[assembly: AssemblyVersion("3.0.0.0")]
-[assembly: AssemblyFileVersion("3.0.0.0")]
+[assembly: AssemblyVersion("3.1.0.0")]
+[assembly: AssemblyFileVersion("3.1.0.0")]
 
 namespace WinPareApp
 {
@@ -49,7 +49,7 @@ namespace WinPareApp
 
     static class Program
     {
-        public const string APP_VERSION = "3.0.0";
+        public const string APP_VERSION = "3.1.0";
         private static readonly ConcurrentDictionary<string, string> IconIdToPath = new ConcurrentDictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         private static readonly ConcurrentDictionary<string, byte[]> IconPngCache = new ConcurrentDictionary<string, byte[]>(StringComparer.OrdinalIgnoreCase);
         private static string SessionToken;
@@ -69,6 +69,9 @@ namespace WinPareApp
         private static readonly HashSet<string> DynamicServicePaths = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
         private static PerformanceCounter CpuCounter;
+        private static readonly object SensorLock = new object();
+        private static DateTime LastSensorReadUtc = DateTime.MinValue;
+        private static Dictionary<string, object> CachedSensors = null;
 
         // Win32 Native Structs for sub-millisecond RAM & Recycle Bin queries
         [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Auto)]
@@ -341,6 +344,130 @@ namespace WinPareApp
             return false;
         }
 
+        private static bool IsReparsePointPath(string path)
+        {
+            if (string.IsNullOrWhiteSpace(path)) return true;
+            try
+            {
+                FileAttributes attrs = File.GetAttributes(path);
+                return (attrs & FileAttributes.ReparsePoint) != 0;
+            }
+            catch
+            {
+                return true;
+            }
+        }
+
+        private static bool HasReparsePointInChain(string fullPath)
+        {
+            if (string.IsNullOrWhiteSpace(fullPath)) return true;
+            string cur = NormalizePath(fullPath);
+            int guard = 0;
+            while (!string.IsNullOrEmpty(cur) && cur.Length > 3 && guard < 128)
+            {
+                guard++;
+                if (Directory.Exists(cur) || File.Exists(cur))
+                {
+                    if (IsReparsePointPath(cur)) return true;
+                }
+                string parent = null;
+                try
+                {
+                    var di = Directory.GetParent(cur);
+                    parent = di != null ? di.FullName : null;
+                }
+                catch { return true; }
+                if (string.IsNullOrEmpty(parent) || string.Equals(parent, cur, StringComparison.OrdinalIgnoreCase))
+                    break;
+                cur = NormalizePath(parent);
+            }
+            return false;
+        }
+
+        private static bool IsPathInsideRoot(string candidatePath, string normalizedRoot)
+        {
+            if (string.IsNullOrWhiteSpace(candidatePath) || string.IsNullOrWhiteSpace(normalizedRoot))
+                return false;
+            string cand = NormalizePath(candidatePath);
+            string root = NormalizePath(normalizedRoot);
+            if (root.Length <= 3) return false;
+            return cand.StartsWith(root + "\\", StringComparison.OrdinalIgnoreCase);
+        }
+
+        private static bool IsAllowedAdminSystemCache(string normalizedRoot)
+        {
+            string winDir = NormalizePath(Environment.GetFolderPath(Environment.SpecialFolder.Windows));
+            string winTemp = NormalizePath(Path.Combine(winDir, "Temp"));
+            string wuDownload = NormalizePath(Path.Combine(winDir, "SoftwareDistribution", "Download"));
+            return normalizedRoot.Equals(winTemp, StringComparison.OrdinalIgnoreCase) ||
+                   normalizedRoot.Equals(wuDownload, StringComparison.OrdinalIgnoreCase);
+        }
+
+        private static bool IsAllowedDownloadsInstallerRoot(string normalizedRoot)
+        {
+            string dl = NormalizePath(Path.Combine(UserHome, "Downloads"));
+            return normalizedRoot.Equals(dl, StringComparison.OrdinalIgnoreCase);
+        }
+
+        private static bool ValidateCacheRoot(string path, bool allowAdminSystemTarget, bool allowDownloadsInstallers, out string normalizedRoot, out string reason)
+        {
+            normalizedRoot = "";
+            reason = "";
+            if (string.IsNullOrWhiteSpace(path))
+            {
+                reason = "Blocked: cache path is empty.";
+                return false;
+            }
+            if (!Path.IsPathRooted(path))
+            {
+                reason = "Blocked: cache path must be absolute: " + path;
+                return false;
+            }
+            try
+            {
+                normalizedRoot = NormalizePath(path);
+            }
+            catch (Exception ex)
+            {
+                reason = "Blocked: invalid path (" + ex.Message + "): " + path;
+                return false;
+            }
+            if (normalizedRoot.Length <= 3)
+            {
+                reason = "Blocked: refusing to operate on a drive root: " + normalizedRoot;
+                return false;
+            }
+            bool allowedAdmin = allowAdminSystemTarget && IsAllowedAdminSystemCache(normalizedRoot);
+            bool allowedDl = allowDownloadsInstallers && IsAllowedDownloadsInstallerRoot(normalizedRoot);
+            if (!allowedAdmin && !allowedDl && IsProtectedPath(normalizedRoot))
+            {
+                reason = "Blocked: protected system or active service path: " + normalizedRoot;
+                return false;
+            }
+            if (!Directory.Exists(normalizedRoot))
+            {
+                reason = "Path does not exist: " + normalizedRoot;
+                return false;
+            }
+            if (IsReparsePointPath(normalizedRoot) || HasReparsePointInChain(normalizedRoot))
+            {
+                reason = "Blocked: path or parent directory is a junction, symbolic link, or reparse point: " + normalizedRoot;
+                return false;
+            }
+            return true;
+        }
+
+        private static bool ValidateCacheRoot(string path, bool allowAdminSystemTarget, out string normalizedRoot, out string reason)
+        {
+            return ValidateCacheRoot(path, allowAdminSystemTarget, false, out normalizedRoot, out reason);
+        }
+
+        private static bool IsInstallerExt(string ext)
+        {
+            string e = (ext ?? "").ToLowerInvariant();
+            return e == ".exe" || e == ".msi" || e == ".msix" || e == ".msp";
+        }
+
         private static void InitCacheCatalog()
         {
             string sysDrive = Path.GetPathRoot(Environment.SystemDirectory) ?? "C:\\";
@@ -373,14 +500,21 @@ namespace WinPareApp
                     Note = "GPU shader caches. Safe to clear; active shaders recompile automatically."
                 },
                 new CacheDef {
-                    Id = "amd_cache", Label = "AMD Shader Caches & Extracted Drivers",
+                    Id = "amd_shader_cache", Label = "AMD GPU Shader Caches",
                     Paths = new[] {
-                        Path.Combine(sysDrive, "AMD"),
                         Path.Combine(LocalAppData, "AMD", "DxCache"),
                         Path.Combine(LocalAppData, "AMD", "GLCache")
                     },
                     Mode = "empty_dir", Safety = "SAFE CACHE", Admin = false,
-                    Note = "Old extracted AMD driver installers and shader cache."
+                    Note = "Compiled GPU shader cache only. Rebuilds automatically when games or apps run."
+                },
+                new CacheDef {
+                    Id = "amd_extracted_drivers", Label = "AMD Extracted Driver Packages (C:\\AMD)",
+                    Paths = new[] {
+                        Path.Combine(sysDrive, "AMD")
+                    },
+                    Mode = "empty_dir", Safety = "VERIFY FIRST", Admin = false,
+                    Note = "Unpacked AMD driver setup packages, not temporary cache. Verify you do not need these installer files before deleting."
                 },
                 new CacheDef {
                     Id = "intel_cache", Label = "Intel Shader Cache",
@@ -514,19 +648,19 @@ namespace WinPareApp
                         Path.Combine(UserHome, "Downloads")
                     },
                     Mode = "delete_installers_only", Safety = "VERIFY FIRST", Admin = false,
-                    Note = "Deletes .exe/.msi installer files inside Downloads (keeps documents, zips, media)."
+                    Note = "Moves top-level .exe/.msi/.msix/.msp installer files inside Downloads to the Windows Recycle Bin (keeps documents, zips, media, and subfolders)."
                 },
                 new CacheDef {
                     Id = "iobit_data", Label = "IObit Driver Booster Backups",
                     Paths = new[] { Path.Combine(progData, "IObit") },
                     Mode = "admin_delete", Safety = "ADMIN / UAC", Admin = true,
-                    Note = "Old Driver Booster backups and download cache."
+                    Note = "Driver Booster backups and download cache. Verify you do not need to roll back any driver before clearing."
                 },
                 new CacheDef {
                     Id = "win_update_cache", Label = "Windows Update Download Cache",
                     Paths = new[] { Path.Combine(winDir, "SoftwareDistribution", "Download") },
                     Mode = "admin_winupdate", Safety = "ADMIN / UAC", Admin = true,
-                    Note = "Stops wuauserv, clears SoftwareDistribution\\Download, restarts wuauserv."
+                    Note = "Temporarily stops Windows Update (wuauserv) and BITS if running, clears SoftwareDistribution\\Download, then restores both services to their original state."
                 },
                 new CacheDef {
                     Id = "win_temp", Label = "Windows System Temp",
@@ -593,6 +727,14 @@ namespace WinPareApp
                         var req = ReadHttpRequest(ns);
                         if (req == null) return;
 
+                        string hostHeader;
+                        req.Headers.TryGetValue("host", out hostHeader);
+                        if (!IsValidLocalHost(hostHeader))
+                        {
+                            WriteJson(ns, 403, new Dictionary<string, object> { { "error", "Forbidden: invalid Host header." } });
+                            return;
+                        }
+
                         string method = req.Method;
                         string rawPath = req.Path;
                         string pathOnly = rawPath;
@@ -602,6 +744,13 @@ namespace WinPareApp
                         {
                             pathOnly = rawPath.Substring(0, qIdx);
                             query = rawPath.Substring(qIdx + 1);
+                        }
+
+                        bool isSensitive = method == "POST" || pathOnly.StartsWith("/api/", StringComparison.OrdinalIgnoreCase);
+                        if (isSensitive && !IsValidLocalOrigin(req))
+                        {
+                            WriteJson(ns, 403, new Dictionary<string, object> { { "error", "Forbidden: cross-origin request rejected." } });
+                            return;
                         }
 
                         if (method == "GET" && (pathOnly == "/" || pathOnly == "/index.html"))
@@ -942,11 +1091,54 @@ namespace WinPareApp
             WriteResponse(ns, code, "application/json; charset=utf-8", Encoding.UTF8.GetBytes(NewJson().Serialize(obj)));
         }
 
+        private static bool IsValidLocalHost(string hostHeader)
+        {
+            if (string.IsNullOrWhiteSpace(hostHeader)) return false;
+            string h = hostHeader.Trim();
+            return string.Equals(h, "127.0.0.1:" + ActivePort, StringComparison.OrdinalIgnoreCase) ||
+                   string.Equals(h, "localhost:" + ActivePort, StringComparison.OrdinalIgnoreCase);
+        }
+
+        private static bool IsValidLocalOrigin(HttpReq req)
+        {
+            string expectedIp = "http://127.0.0.1:" + ActivePort;
+            string expectedLocal = "http://localhost:" + ActivePort;
+
+            string origin;
+            if (req.Headers.TryGetValue("origin", out origin) && !string.IsNullOrWhiteSpace(origin))
+            {
+                string o = origin.Trim().TrimEnd('/');
+                if (!string.Equals(o, expectedIp, StringComparison.OrdinalIgnoreCase) &&
+                    !string.Equals(o, expectedLocal, StringComparison.OrdinalIgnoreCase))
+                    return false;
+            }
+
+            string referer;
+            if (req.Headers.TryGetValue("referer", out referer) && !string.IsNullOrWhiteSpace(referer))
+            {
+                string r = referer.Trim();
+                bool okIp = string.Equals(r, expectedIp, StringComparison.OrdinalIgnoreCase) ||
+                            r.StartsWith(expectedIp + "/", StringComparison.OrdinalIgnoreCase);
+                bool okLocal = string.Equals(r, expectedLocal, StringComparison.OrdinalIgnoreCase) ||
+                               r.StartsWith(expectedLocal + "/", StringComparison.OrdinalIgnoreCase);
+                if (!okIp && !okLocal) return false;
+            }
+
+            string sfs;
+            if (req.Headers.TryGetValue("sec-fetch-site", out sfs) &&
+                string.Equals(sfs.Trim(), "cross-site", StringComparison.OrdinalIgnoreCase))
+            {
+                return false;
+            }
+
+            return true;
+        }
+
         private static void WriteResponse(NetworkStream ns, int code, string contentType, byte[] body)
         {
             string status = code == 200 ? "OK" : (code == 403 ? "Forbidden" : (code == 404 ? "Not Found" : "Error"));
             string hdr = string.Format(
-                "HTTP/1.1 {0} {1}\r\nContent-Type: {2}\r\nContent-Length: {3}\r\nCache-Control: no-store\r\nConnection: close\r\n\r\n",
+                "HTTP/1.1 {0} {1}\r\nContent-Type: {2}\r\nContent-Length: {3}\r\nCache-Control: no-store\r\nX-Content-Type-Options: nosniff\r\nX-Frame-Options: DENY\r\nConnection: close\r\n\r\n",
                 code, status, contentType, body.Length);
             byte[] hdrBytes = Encoding.ASCII.GetBytes(hdr);
             ns.Write(hdrBytes, 0, hdrBytes.Length);
@@ -973,6 +1165,8 @@ namespace WinPareApp
                 UseShellExecute = false,
                 RedirectStandardOutput = true,
                 RedirectStandardError = true,
+                StandardOutputEncoding = Encoding.UTF8,
+                StandardErrorEncoding = Encoding.UTF8,
                 CreateNoWindow = true
             };
             using (var p = Process.Start(psi))
@@ -996,6 +1190,110 @@ namespace WinPareApp
             }
         }
 
+        private static Dictionary<string, object> QuerySensorsNative(bool forceRefresh)
+        {
+            lock (SensorLock)
+            {
+                if (!forceRefresh && CachedSensors != null && (DateTime.UtcNow - LastSensorReadUtc).TotalSeconds < 6.0)
+                    return new Dictionary<string, object>(CachedSensors);
+            }
+
+            object cpuTempC = null;
+            string gpuName = "";
+            object gpuTempC = null;
+            object gpuUtilPct = null;
+            object gpuMemUsedMB = null;
+            object gpuMemTotalMB = null;
+
+            // 1. CPU / ACPI Thermal Zone temperature via CIMV2 (works without Admin on many laptops)
+            try
+            {
+                using (var searcher = new ManagementObjectSearcher(@"root\CIMV2", "SELECT HighPrecisionTemperature, Temperature FROM Win32_PerfFormattedData_Counters_ThermalZoneInformation"))
+                {
+                    double maxC = -1;
+                    foreach (ManagementObject o in searcher.Get())
+                    {
+                        double c = -1;
+                        try
+                        {
+                            object hp = o["HighPrecisionTemperature"];
+                            if (hp != null)
+                            {
+                                double hpv = Convert.ToDouble(hp);
+                                if (hpv > 2000) c = (hpv / 10.0) - 273.15;
+                            }
+                        }
+                        catch { }
+                        if (c < 0)
+                        {
+                            try
+                            {
+                                object tv = o["Temperature"];
+                                if (tv != null)
+                                {
+                                    double kv = Convert.ToDouble(tv);
+                                    if (kv > 200) c = kv - 273.15;
+                                }
+                            }
+                            catch { }
+                        }
+                        if (c >= 15.0 && c <= 115.0 && c > maxC) maxC = c;
+                    }
+                    if (maxC >= 15.0) cpuTempC = (int)Math.Round(maxC);
+                }
+            }
+            catch { }
+
+            // 2. NVIDIA GPU temperature & load via nvidia-smi (no Admin required)
+            try
+            {
+                int rc;
+                string outp = RunCmd("nvidia-smi.exe", "--query-gpu=name,temperature.gpu,utilization.gpu,memory.used,memory.total --format=csv,noheader,nounits", 2500, out rc);
+                if (rc == 0 && !string.IsNullOrWhiteSpace(outp))
+                {
+                    string[] lines = outp.Split(new[] { "\r\n", "\n" }, StringSplitOptions.RemoveEmptyEntries);
+                    if (lines.Length > 0)
+                    {
+                        string[] parts = lines[0].Split(',');
+                        if (parts.Length >= 5)
+                        {
+                            gpuName = parts[0].Trim();
+                            double tVal;
+                            double uVal;
+                            double muVal;
+                            double mtVal;
+                            if (double.TryParse(parts[1].Trim(), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out tVal) && tVal >= 0 && tVal <= 120)
+                                gpuTempC = (int)Math.Round(tVal);
+                            if (double.TryParse(parts[2].Trim(), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out uVal) && uVal >= 0 && uVal <= 100)
+                                gpuUtilPct = (int)Math.Round(uVal);
+                            if (double.TryParse(parts[3].Trim(), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out muVal) && muVal >= 0)
+                                gpuMemUsedMB = (int)Math.Round(muVal);
+                            if (double.TryParse(parts[4].Trim(), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out mtVal) && mtVal > 0)
+                                gpuMemTotalMB = (int)Math.Round(mtVal);
+                        }
+                    }
+                }
+            }
+            catch { }
+
+            var snap = new Dictionary<string, object>
+            {
+                { "cpuTempC", cpuTempC },
+                { "gpuName", gpuName },
+                { "gpuTempC", gpuTempC },
+                { "gpuUtilPct", gpuUtilPct },
+                { "gpuMemUsedMB", gpuMemUsedMB },
+                { "gpuMemTotalMB", gpuMemTotalMB }
+            };
+
+            lock (SensorLock)
+            {
+                CachedSensors = snap;
+                LastSensorReadUtc = DateTime.UtcNow;
+            }
+            return new Dictionary<string, object>(snap);
+        }
+
         // Ultra-fast <15ms telemetry pulse using pure Win32 APIs (no PowerShell!)
         private static Dictionary<string, object> GetFastPulse()
         {
@@ -1010,6 +1308,8 @@ namespace WinPareApp
             double cpuPct = 0;
             try { if (CpuCounter != null) cpuPct = Math.Round(CpuCounter.NextValue(), 1); } catch { }
 
+            var sensors = QuerySensorsNative(false);
+
             return new Dictionary<string, object>
             {
                 { "cpuPct", cpuPct },
@@ -1018,6 +1318,12 @@ namespace WinPareApp
                 { "ramUsedPct", usedPct },
                 { "commitUsedGB", commitUsed },
                 { "commitLimitGB", commitLimit },
+                { "cpuTempC", sensors["cpuTempC"] },
+                { "gpuName", sensors["gpuName"] },
+                { "gpuTempC", sensors["gpuTempC"] },
+                { "gpuUtilPct", sensors["gpuUtilPct"] },
+                { "gpuMemUsedMB", sensors["gpuMemUsedMB"] },
+                { "gpuMemTotalMB", sensors["gpuMemTotalMB"] },
                 { "timestamp", DateTime.Now.ToString("HH:mm:ss") }
             };
         }
@@ -1045,6 +1351,7 @@ namespace WinPareApp
             List<Dictionary<string, object>> tasks = null;
             List<Dictionary<string, object>> diskHealth = null;
             Dictionary<string, object> bootMetrics = null;
+            Dictionary<string, object> sensors = null;
 
             Parallel.Invoke(
                 () => { hwInfo = QueryHardwareWmi(); },
@@ -1055,7 +1362,8 @@ namespace WinPareApp
                 () => { installedApps = QueryInstalledAppsNative(); },
                 () => { tasks = QueryScheduledTasksFast(); },
                 () => { diskHealth = QueryDiskHealth(); },
-                () => { bootMetrics = QueryBootMetrics(); }
+                () => { bootMetrics = QueryBootMetrics(); },
+                () => { sensors = QuerySensorsNative(true); }
             );
             caches = new List<Dictionary<string, object>>();
 
@@ -1185,6 +1493,12 @@ namespace WinPareApp
                 { "cpuCores", hwInfo["cpuCores"] },
                 { "cpuThreads", hwInfo["cpuThreads"] },
                 { "cpuPct", pulse["cpuPct"] },
+                { "cpuTempC", sensors != null ? sensors["cpuTempC"] : null },
+                { "gpuName", sensors != null ? sensors["gpuName"] : "" },
+                { "gpuTempC", sensors != null ? sensors["gpuTempC"] : null },
+                { "gpuUtilPct", sensors != null ? sensors["gpuUtilPct"] : null },
+                { "gpuMemUsedMB", sensors != null ? sensors["gpuMemUsedMB"] : null },
+                { "gpuMemTotalMB", sensors != null ? sensors["gpuMemTotalMB"] : null },
                 { "gpus", hwInfo["gpus"] },
                 { "disks", disksList },
                 { "uptimeHours", hwInfo["uptimeHours"] },
@@ -1487,25 +1801,56 @@ namespace WinPareApp
             var bag = new ConcurrentBag<Dictionary<string, object>>();
             Parallel.ForEach(CacheCatalog, new ParallelOptions { MaxDegreeOfParallelism = 8 }, cfg =>
             {
-                bool installersOnly = cfg.Mode == "delete_installers_only";
-                long bytes = 0; bool exists = false;
-                var existingPaths = new List<string>();
-                foreach (string p in cfg.Paths)
+                int totalFiles = 0;
+                long bytes = 0;
+                int skippedReparse = 0;
+                bool truncated = false;
+                string blockedReason = "";
+                var validPaths = new List<string>();
+                bool isDiskCleanup = cfg.Mode == "disk_cleanup_only";
+
+                if (isDiskCleanup)
                 {
-                    if (Directory.Exists(p) || File.Exists(p))
+                    foreach (string p in cfg.Paths)
                     {
-                        exists = true;
-                        existingPaths.Add(p);
-                        bytes += DirSizeBytes(p, installersOnly);
+                        if (Directory.Exists(p) && !IsReparsePointPath(p))
+                        {
+                            validPaths.Add(p);
+                            bytes += DirSizeBytes(p, false);
+                        }
                     }
                 }
+                else
+                {
+                    foreach (string p in cfg.Paths)
+                    {
+                        string normRoot;
+                        string err;
+                        if (ValidateCacheRoot(p, cfg.Admin, cfg.Mode == "delete_installers_only", out normRoot, out err))
+                        {
+                            validPaths.Add(normRoot);
+                        }
+                        else if (Directory.Exists(p) && (IsReparsePointPath(p) || HasReparsePointInChain(p)))
+                        {
+                            validPaths.Add(NormalizePath(p));
+                            if (string.IsNullOrEmpty(blockedReason)) blockedReason = err;
+                        }
+                    }
+                    if (string.IsNullOrEmpty(blockedReason) || validPaths.Count > 0)
+                    {
+                        EnumerateCacheTargets(cfg, 0, out totalFiles, out bytes, out skippedReparse, out truncated, out blockedReason);
+                    }
+                }
+
                 double mb = Math.Round(bytes / 1048576.0, 1);
                 double gb = Math.Round(bytes / 1073741824.0, 2);
-                if (exists && (mb >= 1.0 || cfg.Id == "win_upgrade_leftovers"))
+                if (validPaths.Count > 0 && (mb >= 1.0 || cfg.Id == "win_upgrade_leftovers" || !string.IsNullOrEmpty(blockedReason)))
                 {
                     bag.Add(new Dictionary<string, object> {
-                        { "id", cfg.Id }, { "label", cfg.Label }, { "paths", existingPaths },
+                        { "id", cfg.Id }, { "label", cfg.Label }, { "paths", validPaths },
                         { "sizeBytes", bytes }, { "sizeMB", mb }, { "sizeGB", gb },
+                        { "fileCount", totalFiles }, { "skippedReparse", skippedReparse },
+                        { "truncated", truncated }, { "blockedReason", blockedReason },
                         { "mode", cfg.Mode }, { "safety", cfg.Safety }, { "admin", cfg.Admin }, { "note", cfg.Note }
                     });
                 }
@@ -1576,9 +1921,58 @@ namespace WinPareApp
                 app["isDuplicate"] = nameCounts[dn] > 1;
             }
 
-            return list.OrderByDescending(a => Convert.ToBoolean(a["isBloat"]))
+            return list.OrderByDescending(a => Convert.ToInt32(a["installDateNum"]))
+                       .ThenByDescending(a => Convert.ToBoolean(a["isBloat"]))
                        .ThenByDescending(a => Convert.ToDouble(a["sizeMB"]))
-                       .Take(110).ToList();
+                       .Take(150).ToList();
+        }
+
+        private static void ResolveInstallDate(string rawRegDate, string fallbackPath, out string dateStr, out int dateNum)
+        {
+            dateStr = "";
+            dateNum = 0;
+            string s = (rawRegDate ?? "").Trim();
+            if (Regex.IsMatch(s, "^\\d{8}$"))
+            {
+                int y = int.Parse(s.Substring(0, 4));
+                int m = int.Parse(s.Substring(4, 2));
+                int d = int.Parse(s.Substring(6, 2));
+                if (y >= 1995 && y <= 2035 && m >= 1 && m <= 12 && d >= 1 && d <= 31)
+                {
+                    dateStr = string.Format("{0:D4}-{1:D2}-{2:D2}", y, m, d);
+                    dateNum = y * 10000 + m * 100 + d;
+                    return;
+                }
+            }
+            if (string.IsNullOrWhiteSpace(fallbackPath)) return;
+            try
+            {
+                string target = fallbackPath.Trim().Trim('"');
+                if (!Directory.Exists(target) && !File.Exists(target))
+                {
+                    string cleaned = CleanIconSourcePath(fallbackPath);
+                    if (!string.IsNullOrEmpty(cleaned)) target = cleaned;
+                }
+                if (Directory.Exists(target))
+                {
+                    DateTime dt = Directory.GetLastWriteTime(target);
+                    if (dt.Year >= 1995 && dt.Year <= 2035)
+                    {
+                        dateStr = dt.ToString("yyyy-MM-dd");
+                        dateNum = dt.Year * 10000 + dt.Month * 100 + dt.Day;
+                    }
+                }
+                else if (File.Exists(target))
+                {
+                    DateTime dt = File.GetLastWriteTime(target);
+                    if (dt.Year >= 1995 && dt.Year <= 2035)
+                    {
+                        dateStr = dt.ToString("yyyy-MM-dd");
+                        dateNum = dt.Year * 10000 + dt.Month * 100 + dt.Day;
+                    }
+                }
+            }
+            catch { }
         }
 
         private static string FindStoreAppLogo(string installLocation)
@@ -1660,11 +2054,15 @@ namespace WinPareApp
 
                                 bool isBloat = storeBloatHints.Any(h => low.Contains(h));
                                 string logoPath = FindStoreAppLogo(instLoc);
+                                string sDate; int sDateNum;
+                                ResolveInstallDate("", instLoc, out sDate, out sDateNum);
                                 list.Add(new Dictionary<string, object> {
                                     { "name", friendly + " (Store App)" },
                                     { "publisher", pkgName },
                                     { "version", ver },
                                     { "sizeMB", 0.0 },
+                                    { "installDate", sDate },
+                                    { "installDateNum", sDateNum },
                                     { "uninstall", fullName },
                                     { "appType", "STORE" },
                                     { "isBloat", isBloat },
@@ -1710,12 +2108,19 @@ namespace WinPareApp
                                 bool isBloat = BloatAppHints.Any(h => low.Contains(h));
 
                                 string dispIcon = Convert.ToString(sk.GetValue("DisplayIcon") ?? "").Trim();
+                                string instLocWin = Convert.ToString(sk.GetValue("InstallLocation") ?? "").Trim();
+                                string rawDate = Convert.ToString(sk.GetValue("InstallDate") ?? "").Trim();
+                                string wDate; int wDateNum;
+                                string dateFb = !string.IsNullOrEmpty(instLocWin) ? instLocWin : (!string.IsNullOrEmpty(dispIcon) ? dispIcon : uninst);
+                                ResolveInstallDate(rawDate, dateFb, out wDate, out wDateNum);
                                 string iconId = RegisterIconPath(dispIcon);
                                 if (string.IsNullOrEmpty(iconId)) iconId = RegisterIconPath(uninst);
 
                                 list.Add(new Dictionary<string, object> {
                                     { "name", name }, { "publisher", pub }, { "version", ver },
                                     { "sizeMB", Math.Round(kb / 1024.0, 1) },
+                                    { "installDate", wDate },
+                                    { "installDateNum", wDateNum },
                                     { "uninstall", uninst }, { "appType", "WIN32" }, { "isBloat", isBloat },
                                     { "iconId", iconId }
                                 });
@@ -2015,30 +2420,168 @@ namespace WinPareApp
             return "Other";
         }
 
-        private static long EmptyDir(string path, out int deleted, out int skipped)
+        private static long EmptyDir(string path, out int deleted, out int skipped, out string blockedReason, bool allowAdminSystemTarget)
         {
-            deleted = 0; skipped = 0;
-            if (!Directory.Exists(path)) return 0;
+            deleted = 0;
+            skipped = 0;
+            blockedReason = "";
+            string normRoot;
+            if (!ValidateCacheRoot(path, allowAdminSystemTarget, out normRoot, out blockedReason))
+                return 0;
+            return EmptyDirValidated(normRoot, normRoot, ref deleted, ref skipped);
+        }
+
+        private static long EmptyDirValidated(string currentDir, string normRoot, ref int deleted, ref int skipped)
+        {
+            if (IsReparsePointPath(currentDir))
+            {
+                skipped++;
+                return 0;
+            }
+            string normCur = NormalizePath(currentDir);
+            if (!normCur.Equals(normRoot, StringComparison.OrdinalIgnoreCase) &&
+                !IsPathInsideRoot(normCur, normRoot))
+            {
+                skipped++;
+                return 0;
+            }
+
             long freed = 0;
-            var di = new DirectoryInfo(path);
+            var di = new DirectoryInfo(normCur);
             foreach (var f in SafeFiles(di))
             {
-                try { long len = f.Length; f.IsReadOnly = false; f.Delete(); freed += len; deleted++; }
+                try
+                {
+                    if (!IsPathInsideRoot(f.FullName, normRoot) || (f.Attributes & FileAttributes.ReparsePoint) != 0)
+                    {
+                        skipped++;
+                        continue;
+                    }
+                    long len = f.Length;
+                    f.IsReadOnly = false;
+                    f.Delete();
+                    freed += len;
+                    deleted++;
+                }
                 catch { skipped++; }
             }
             foreach (var sub in SafeDirs(di))
             {
                 try
                 {
-                    if ((sub.Attributes & FileAttributes.ReparsePoint) != 0) { sub.Delete(false); deleted++; continue; }
-                    int sd, ss;
-                    freed += EmptyDir(sub.FullName, out sd, out ss);
-                    deleted += sd; skipped += ss;
+                    if ((sub.Attributes & FileAttributes.ReparsePoint) != 0 || !IsPathInsideRoot(sub.FullName, normRoot))
+                    {
+                        // Never descend into or delete junctions/symlinks
+                        skipped++;
+                        continue;
+                    }
+                    freed += EmptyDirValidated(sub.FullName, normRoot, ref deleted, ref skipped);
                     try { sub.Delete(false); } catch { skipped++; }
                 }
                 catch { skipped++; }
             }
             return freed;
+        }
+
+        private static List<FileInfo> EnumerateCacheTargets(CacheDef cfg, int sampleLimit, out int totalFiles, out long totalBytes, out int skippedReparse, out bool truncated, out string blockedReason)
+        {
+            totalFiles = 0;
+            totalBytes = 0;
+            skippedReparse = 0;
+            truncated = false;
+            blockedReason = "";
+            var samples = new List<FileInfo>();
+            var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            bool installersOnly = cfg.Mode == "delete_installers_only";
+            bool isDiskCleanup = cfg.Mode == "disk_cleanup_only";
+            const int maxFiles = 100000;
+
+            foreach (string rawRoot in cfg.Paths)
+            {
+                if (totalFiles >= maxFiles) { truncated = true; break; }
+                string normRoot;
+                string err;
+                if (isDiskCleanup)
+                {
+                    if (!Directory.Exists(rawRoot) || IsReparsePointPath(rawRoot)) continue;
+                    normRoot = NormalizePath(rawRoot);
+                }
+                else if (!ValidateCacheRoot(rawRoot, cfg.Admin, installersOnly, out normRoot, out err))
+                {
+                    if (Directory.Exists(rawRoot) || IsReparsePointPath(rawRoot))
+                    {
+                        skippedReparse++;
+                        if (string.IsNullOrEmpty(blockedReason)) blockedReason = err;
+                    }
+                    continue;
+                }
+
+                if (installersOnly)
+                {
+                    // Exact match with cleanup action: top-level installer files only
+                    foreach (var f in SafeFiles(new DirectoryInfo(normRoot)))
+                    {
+                        if (totalFiles >= maxFiles) { truncated = true; break; }
+                        try
+                        {
+                            if (!IsPathInsideRoot(f.FullName, normRoot)) continue;
+                            if ((f.Attributes & FileAttributes.ReparsePoint) != 0) { skippedReparse++; continue; }
+                            if (!IsInstallerExt(f.Extension)) continue;
+                            string nf = NormalizePath(f.FullName);
+                            if (!seen.Add(nf)) continue;
+                            totalFiles++;
+                            totalBytes += f.Length;
+                            if (sampleLimit > 0) samples.Add(f);
+                        }
+                        catch { }
+                    }
+                    continue;
+                }
+
+                var stack = new Stack<string>();
+                stack.Push(normRoot);
+                while (stack.Count > 0 && totalFiles < maxFiles)
+                {
+                    string cur = stack.Pop();
+                    try
+                    {
+                        if (IsReparsePointPath(cur)) { skippedReparse++; continue; }
+                        var di = new DirectoryInfo(cur);
+                        foreach (var f in SafeFiles(di))
+                        {
+                            if (totalFiles >= maxFiles) { truncated = true; break; }
+                            try
+                            {
+                                if (!IsPathInsideRoot(f.FullName, normRoot)) continue;
+                                if ((f.Attributes & FileAttributes.ReparsePoint) != 0) { skippedReparse++; continue; }
+                                string nf = NormalizePath(f.FullName);
+                                if (!seen.Add(nf)) continue;
+                                totalFiles++;
+                                totalBytes += f.Length;
+                                if (sampleLimit > 0) samples.Add(f);
+                            }
+                            catch { }
+                        }
+                        foreach (var sub in SafeDirs(di))
+                        {
+                            try
+                            {
+                                if ((sub.Attributes & FileAttributes.ReparsePoint) != 0 || !IsPathInsideRoot(sub.FullName, normRoot))
+                                {
+                                    skippedReparse++;
+                                    continue;
+                                }
+                                stack.Push(sub.FullName);
+                            }
+                            catch { }
+                        }
+                    }
+                    catch { }
+                }
+            }
+
+            if (sampleLimit <= 0) return new List<FileInfo>();
+            return samples.OrderByDescending(f => { try { return f.Length; } catch { return 0L; } }).Take(sampleLimit).ToList();
         }
 
         private static IEnumerable<FileInfo> SafeFiles(DirectoryInfo di) { try { return di.GetFiles(); } catch { return new FileInfo[0]; } }
@@ -2191,36 +2734,81 @@ namespace WinPareApp
                 string cid = Convert.ToString(act.ContainsKey("id") ? act["id"] : "");
                 var cfg = CacheCatalog.FirstOrDefault(c => c.Id == cid);
                 if (cfg == null) return ActionRes(false, ts, 0, "Unknown cache id: " + cid);
+                if (cfg.Admin || cfg.Mode == "disk_cleanup_only")
+                    return ActionRes(false, ts, 0, "Use the dedicated UAC or Disk Cleanup action for: " + cfg.Label);
+
                 if (cfg.Mode == "empty_dir_kill_spotify")
                 {
                     foreach (var sp in Process.GetProcessesByName("Spotify")) { try { sp.Kill(); } catch { } }
                     Thread.Sleep(600);
                 }
+
                 if (cfg.Mode == "delete_installers_only")
                 {
-                    long freed = 0; int del = 0; int skip = 0;
+                    long freed = 0;
+                    int del = 0;
+                    int skip = 0;
+                    var blockedMsgs = new List<string>();
+                    var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
                     foreach (string folder in cfg.Paths)
                     {
-                        if (!Directory.Exists(folder)) continue;
-                        foreach (var f in SafeFiles(new DirectoryInfo(folder)))
+                        if (!Directory.Exists(folder) && !IsReparsePointPath(folder)) continue;
+                        string normRoot;
+                        string err;
+                        if (!ValidateCacheRoot(folder, false, true, out normRoot, out err))
                         {
-                            string ext = f.Extension.ToLowerInvariant();
-                            if (ext == ".exe" || ext == ".msi" || ext == ".msix" || ext == ".msp")
-                                try { long len = f.Length; f.Delete(); freed += len; del++; } catch { skip++; }
+                            blockedMsgs.Add(err);
+                            continue;
+                        }
+                        foreach (var f in SafeFiles(new DirectoryInfo(normRoot)))
+                        {
+                            try
+                            {
+                                if (!IsPathInsideRoot(f.FullName, normRoot)) { skip++; continue; }
+                                if ((f.Attributes & FileAttributes.ReparsePoint) != 0) { skip++; continue; }
+                                if (!IsInstallerExt(f.Extension)) continue;
+                                string nf = NormalizePath(f.FullName);
+                                if (!seen.Add(nf)) continue;
+                                long len = f.Length;
+                                FileSystem.DeleteFile(f.FullName, UIOption.OnlyErrorDialogs, RecycleOption.SendToRecycleBin);
+                                freed += len;
+                                del++;
+                            }
+                            catch { skip++; }
                         }
                     }
+
                     double gb = Math.Round(freed / 1073741824.0, 2);
-                    return ActionRes(true, ts, gb, string.Format("{0}: removed {1} installers, freed {2} GB ({3} skipped).", cfg.Label, del, gb, skip));
+                    if (del == 0 && blockedMsgs.Count > 0)
+                        return ActionRes(false, ts, 0, cfg.Label + ": " + string.Join(" | ", blockedMsgs));
+                    if (del == 0 && skip > 0)
+                        return ActionRes(false, ts, 0, string.Format("{0}: could not move {1} installer file(s) to Recycle Bin (files may be in use or permission was denied).", cfg.Label, skip));
+                    string extra = blockedMsgs.Count > 0 ? (" Warning: " + string.Join(" | ", blockedMsgs)) : "";
+                    return ActionRes(true, ts, gb, string.Format("{0}: moved {1} installer(s) to Recycle Bin (~{2} GB, {3} skipped).{4}", cfg.Label, del, gb, skip, extra));
                 }
-                long totalFreed = 0; int td = 0; int tsk = 0;
+
+                long totalFreed = 0;
+                int td = 0;
+                int tsk = 0;
+                var blocks = new List<string>();
                 foreach (string p in cfg.Paths)
                 {
+                    if (!Directory.Exists(p) && !IsReparsePointPath(p)) continue;
                     int d, s;
-                    totalFreed += EmptyDir(p, out d, out s);
-                    td += d; tsk += s;
+                    string blockedReason;
+                    totalFreed += EmptyDir(p, out d, out s, out blockedReason, false);
+                    td += d;
+                    tsk += s;
+                    if (!string.IsNullOrEmpty(blockedReason)) blocks.Add(blockedReason);
                 }
                 double fgb = Math.Round(totalFreed / 1073741824.0, 2);
-                return ActionRes(true, ts, fgb, string.Format("{0}: freed {1} GB ({2} removed, {3} locked/skipped).", cfg.Label, fgb, td, tsk));
+                if (td == 0 && blocks.Count > 0)
+                    return ActionRes(false, ts, 0, cfg.Label + ": " + string.Join(" | ", blocks));
+                if (td == 0 && tsk > 0)
+                    return ActionRes(false, ts, 0, string.Format("{0}: no files deleted ({1} locked, reparse-point, or skipped).", cfg.Label, tsk));
+                string warn = blocks.Count > 0 ? (" Warning: " + string.Join(" | ", blocks)) : "";
+                return ActionRes(true, ts, fgb, string.Format("{0}: freed {1} GB ({2} deleted, {3} locked/skipped).{4}", cfg.Label, fgb, td, tsk, warn));
             }
 
             if (kind == "recycle_path")
@@ -2228,12 +2816,15 @@ namespace WinPareApp
                 string target = Convert.ToString(act.ContainsKey("path") ? act["path"] : "");
                 if (IsProtectedPath(target))
                     return ActionRes(false, ts, 0, "BLOCKED: Protected system or active service path: " + target);
+                if (!Directory.Exists(target) && !File.Exists(target))
+                    return ActionRes(false, ts, 0, "Path not found: " + target);
+                if (IsReparsePointPath(target) || HasReparsePointInChain(target))
+                    return ActionRes(false, ts, 0, "BLOCKED: Refusing to recycle a junction, symbolic link, or path under a reparse point: " + target);
                 try
                 {
                     long bytes = DirSizeBytes(target, false);
                     if (Directory.Exists(target)) FileSystem.DeleteDirectory(target, UIOption.OnlyErrorDialogs, RecycleOption.SendToRecycleBin);
                     else if (File.Exists(target)) FileSystem.DeleteFile(target, UIOption.OnlyErrorDialogs, RecycleOption.SendToRecycleBin);
-                    else return ActionRes(false, ts, 0, "Path not found: " + target);
                     double gb = Math.Round(bytes / 1073741824.0, 2);
                     return ActionRes(true, ts, gb, string.Format("Sent to Recycle Bin: {0} (~{1} GB).", target, gb));
                 }
@@ -2246,20 +2837,68 @@ namespace WinPareApp
                 string destDrive = Convert.ToString(act.ContainsKey("drive") ? act["drive"] : "");
                 if (IsProtectedPath(src)) return ActionRes(false, ts, 0, "BLOCKED: Cannot move protected path: " + src);
                 if (!Directory.Exists(src)) return ActionRes(false, ts, 0, "Source folder not found: " + src);
+                if (IsReparsePointPath(src) || HasReparsePointInChain(src))
+                    return ActionRes(false, ts, 0, "BLOCKED: Refusing to move a junction, symbolic link, or path under a reparse point: " + src);
                 if (!Regex.IsMatch(destDrive, "^[A-Za-z]:\\\\?$")) return ActionRes(false, ts, 0, "Invalid target drive.");
                 string root = destDrive.EndsWith("\\") ? destDrive : destDrive + "\\";
-                if (!Directory.Exists(root)) return ActionRes(false, ts, 0, "Target drive not connected: " + root);
+                string srcRoot = Path.GetPathRoot(src) ?? "";
+                if (NormalizePath(srcRoot).Equals(NormalizePath(root), StringComparison.OrdinalIgnoreCase))
+                    return ActionRes(false, ts, 0, "Source folder is already on drive " + root + ".");
+
+                DriveInfo diDrive;
+                try { diDrive = new DriveInfo(root); }
+                catch (Exception ex) { return ActionRes(false, ts, 0, "Cannot access target drive " + root + ": " + ex.Message); }
+                if (!diDrive.IsReady)
+                    return ActionRes(false, ts, 0, "Target drive is not ready or disconnected: " + root);
+
                 long srcBytes = DirSizeBytes(src, false);
-                var diDrive = new DriveInfo(root);
-                if (diDrive.AvailableFreeSpace < srcBytes + (2L * 1024 * 1024 * 1024))
-                    return ActionRes(false, ts, 0, "Not enough free space on " + root + " (requires 2 GB safety margin).");
-                string dst = Path.Combine(root, "WinPare_Archive", new DirectoryInfo(src).Name);
-                Directory.CreateDirectory(dst);
+                long marginBytes = 2L * 1024 * 1024 * 1024;
+                long requiredBytes = srcBytes + marginBytes;
+                if (diDrive.AvailableFreeSpace < requiredBytes)
+                {
+                    return ActionRes(false, ts, 0, string.Format(
+                        "Insufficient free space on {0}. Need {1:F2} GB (including 2.00 GB safety margin), but only {2:F2} GB is available.",
+                        root, requiredBytes / 1073741824.0, diDrive.AvailableFreeSpace / 1073741824.0));
+                }
+
+                string archiveRoot = Path.Combine(root, "WinPare_Archive");
+                if (Directory.Exists(archiveRoot) && IsReparsePointPath(archiveRoot))
+                    return ActionRes(false, ts, 0, "BLOCKED: Destination archive folder is a reparse point: " + archiveRoot);
+
+                string dst = Path.Combine(archiveRoot, new DirectoryInfo(src).Name);
+                if (Directory.Exists(dst) || File.Exists(dst))
+                {
+                    return ActionRes(false, ts, 0, "Move aborted to prevent overwriting existing files: destination already exists at " + dst + ". Rename or move the existing destination folder first.");
+                }
+
+                try { Directory.CreateDirectory(dst); }
+                catch (Exception ex) { return ActionRes(false, ts, 0, "Failed to create destination folder: " + ex.Message); }
+
                 int rc;
-                RunCmd("robocopy.exe", string.Format("\"{0}\" \"{1}\" /E /MOVE /R:1 /W:1 /NFL /NDL /NJH", src, dst), 300000, out rc);
-                bool ok = rc < 8;
-                double gb = ok ? Math.Round(srcBytes / 1073741824.0, 2) : 0;
-                return ActionRes(ok, ts, gb, string.Format("Moved {0} -> {1} (robocopy exit {2}, ~{3} GB).", src, dst, rc, gb));
+                string outp = RunCmd("robocopy.exe", string.Format("\"{0}\" \"{1}\" /E /MOVE /R:1 /W:1 /NFL /NDL /NJH /NJS /NP", src, dst), 300000, out rc);
+                if (rc == -1)
+                {
+                    return ActionRes(false, ts, 0, "Move timed out after 5 minutes. Check both source (" + src + ") and destination (" + dst + ") before retrying.");
+                }
+
+                bool hasLeftovers = false;
+                if (Directory.Exists(src))
+                {
+                    try { hasLeftovers = Directory.EnumerateFileSystemEntries(src).Any(); }
+                    catch { hasLeftovers = true; }
+                }
+
+                if (rc >= 8 || hasLeftovers)
+                {
+                    string reason = rc >= 8
+                        ? string.Format("Move failed or was only partially completed (robocopy exit {0}).", rc)
+                        : string.Format("Move was partially completed: some files remain in the source folder (robocopy exit {0}).", rc);
+                    string detail = string.IsNullOrWhiteSpace(outp) ? "" : (" Details: " + outp.Replace("\r\n", " ").Replace("\n", " "));
+                    return ActionRes(false, ts, 0, reason + " Close any apps using files in " + src + " and verify both " + src + " and " + dst + "." + detail);
+                }
+
+                double gb = Math.Round(srcBytes / 1073741824.0, 2);
+                return ActionRes(true, ts, gb, string.Format("Moved {0} -> {1} (robocopy exit {2}, ~{3} GB).", src, dst, rc, gb));
             }
 
             if (kind == "winget_upgrade")
@@ -2344,14 +2983,14 @@ namespace WinPareApp
         private static Dictionary<string, object> RunAdminBatch(List<Dictionary<string, object>> ops)
         {
             if (ops == null || ops.Count == 0)
-                return new Dictionary<string, object> { { "ok", false }, { "message", "No valid admin ops requested." }, { "log", "" } };
+                return new Dictionary<string, object> { { "ok", false }, { "timedOut", false }, { "message", "No valid admin ops requested." }, { "log", "" } };
 
             Directory.CreateDirectory(LogDir);
-            string stamp = DateTime.Now.ToString("yyyyMMdd_HHmmss");
-            string opsPath = Path.Combine(LogDir, "admin_ops_" + stamp + ".json");
-            string logPath = Path.Combine(LogDir, "admin_" + stamp + ".log");
+            string id = DateTime.Now.ToString("yyyyMMdd_HHmmss") + "_" + Guid.NewGuid().ToString("N").Substring(0, 8);
+            string opsPath = Path.Combine(LogDir, "admin_ops_" + id + ".json");
+            string logPath = Path.Combine(LogDir, "admin_" + id + ".log");
 
-            File.WriteAllText(opsPath, Json.Serialize(ops), Encoding.UTF8);
+            File.WriteAllText(opsPath, NewJson().Serialize(ops), Encoding.UTF8);
 
             try
             {
@@ -2364,18 +3003,35 @@ namespace WinPareApp
                 };
                 using (var p = Process.Start(psi))
                 {
-                    p.WaitForExit(300000);
+                    if (p == null)
+                        return new Dictionary<string, object> { { "ok", false }, { "timedOut", false }, { "message", "Failed to start elevated worker process." }, { "log", "" } };
+
+                    bool exited = p.WaitForExit(300000);
                     string logText = File.Exists(logPath) ? File.ReadAllText(logPath, Encoding.UTF8) : "";
+                    if (!exited)
+                    {
+                        return new Dictionary<string, object> {
+                            { "ok", false },
+                            { "timedOut", true },
+                            { "message", "Admin operation timed out after 5 minutes. The elevated worker may still be running; inspect the Activity Log before retrying." },
+                            { "log", logText }
+                        };
+                    }
+
+                    bool ok = p.ExitCode == 0;
                     return new Dictionary<string, object> {
-                        { "ok", p.ExitCode == 0 },
-                        { "message", string.Format("Executed {0} admin operation(s) via UAC.", ops.Count) },
+                        { "ok", ok },
+                        { "timedOut", false },
+                        { "message", ok
+                            ? string.Format("Completed {0} admin operation(s) via UAC.", ops.Count)
+                            : "One or more admin operations failed. Open the Activity Log for details." },
                         { "log", logText }
                     };
                 }
             }
             catch (Exception ex)
             {
-                return new Dictionary<string, object> { { "ok", false }, { "message", "UAC canceled or failed: " + ex.Message }, { "log", "" } };
+                return new Dictionary<string, object> { { "ok", false }, { "timedOut", false }, { "message", "UAC canceled or failed: " + ex.Message }, { "log", "" } };
             }
             finally
             {
@@ -2387,19 +3043,26 @@ namespace WinPareApp
         {
             var log = new StringBuilder();
             log.AppendLine("=== WINPARE ADMIN BATCH START ===");
-            int executed = 0;
+            int succeeded = 0;
+            int failed = 0;
+
+            string normLogDir = NormalizePath(LogDir);
+            if (!IsPathInsideRoot(logPath, normLogDir))
+            {
+                return 1;
+            }
 
             try
             {
-                if (!File.Exists(opsPath))
+                if (!File.Exists(opsPath) || !IsPathInsideRoot(opsPath, normLogDir))
                 {
-                    log.AppendLine("[ERR] Operations file missing.");
+                    log.AppendLine("[ERR] Operations file missing or outside log directory.");
                     File.WriteAllText(logPath, log.ToString(), Encoding.UTF8);
                     return 1;
                 }
 
                 string raw = File.ReadAllText(opsPath, Encoding.UTF8);
-                var arr = Json.DeserializeObject(raw) as object[];
+                var arr = NewJson().DeserializeObject(raw) as object[];
                 if (arr == null)
                 {
                     log.AppendLine("[ERR] Invalid operations payload.");
@@ -2421,6 +3084,7 @@ namespace WinPareApp
                         if (string.IsNullOrWhiteSpace(svc) || !Regex.IsMatch(svc, "^[A-Za-z0-9 ._()-]+$") || IsSystemProtectedService(svc))
                         {
                             log.AppendLine("[SKIP] Protected or invalid service: " + svc);
+                            failed++;
                             continue;
                         }
 
@@ -2430,7 +3094,7 @@ namespace WinPareApp
                             int rc;
                             string o = RunCmd("sc.exe", string.Format("config \"{0}\" start= {1}", svc, scMode), 15000, out rc);
                             log.AppendLine(string.Format("[{0}] {1} -> {2} ({3})", rc == 0 ? "OK" : "ERR", svc, mode, o));
-                            executed++;
+                            if (rc == 0) succeeded++; else failed++;
                         }
 
                         if (stateOp == "stop" || stateOp == "start")
@@ -2451,22 +3115,31 @@ namespace WinPareApp
                                         sc.WaitForStatus(ServiceControllerStatus.Running, TimeSpan.FromSeconds(25));
                                         log.AppendLine("[OK] Started " + svc);
                                     }
-                                    executed++;
+                                    succeeded++;
                                 }
                             }
-                            catch (Exception ex) { log.AppendLine("[ERR] Service state change " + svc + ": " + ex.Message); }
+                            catch (Exception ex)
+                            {
+                                log.AppendLine("[ERR] Service state change " + svc + ": " + ex.Message);
+                                failed++;
+                            }
                         }
                     }
                     else if (t == "task_toggle")
                     {
                         string tn = Convert.ToString(op.ContainsKey("name") ? op["name"] : "");
                         bool en = op.ContainsKey("enable") && Convert.ToBoolean(op["enable"]);
-                        if (string.IsNullOrWhiteSpace(tn) || !Regex.IsMatch(tn, "^[A-Za-z0-9 ._(){}\\\\-]+$")) continue;
+                        if (string.IsNullOrWhiteSpace(tn) || !Regex.IsMatch(tn, "^[A-Za-z0-9 ._(){}\\\\-]+$"))
+                        {
+                            log.AppendLine("[SKIP] Invalid task name: " + tn);
+                            failed++;
+                            continue;
+                        }
                         int rc;
                         string flag = en ? "/Enable" : "/Disable";
                         string o = RunCmd("schtasks.exe", string.Format("/Change /TN \"{0}\" {1}", tn, flag), 15000, out rc);
                         log.AppendLine(string.Format("[{0}] schtasks {1}: {2} ({3})", rc == 0 ? "OK" : "ERR", flag, tn, o));
-                        executed++;
+                        if (rc == 0) succeeded++; else failed++;
                     }
                     else if (t == "hiberfil")
                     {
@@ -2475,7 +3148,7 @@ namespace WinPareApp
                         string arg = en ? "/h on" : "/h off";
                         string o = RunCmd("powercfg.exe", arg, 15000, out rc);
                         log.AppendLine(string.Format("[{0}] powercfg {1} {2}", rc == 0 ? "OK" : "ERR", arg, o));
-                        executed++;
+                        if (rc == 0) succeeded++; else failed++;
                     }
                     else if (t == "admin_cache")
                     {
@@ -2485,29 +3158,115 @@ namespace WinPareApp
                         if (cid == "iobit_data")
                         {
                             string p = Path.Combine(progData, "IObit");
-                            if (Directory.Exists(p))
+                            int d, s;
+                            string blocked;
+                            long freed = EmptyDir(p, out d, out s, out blocked, false);
+                            if (!string.IsNullOrEmpty(blocked))
                             {
-                                try { Directory.Delete(p, true); log.AppendLine("[OK] Removed ProgramData\\IObit"); }
-                                catch (Exception ex) { log.AppendLine("[ERR] ProgramData\\IObit: " + ex.Message); }
+                                log.AppendLine("[ERR] ProgramData\\IObit: " + blocked);
+                                failed++;
                             }
-                            executed++;
+                            else
+                            {
+                                log.AppendLine(string.Format("[OK] Cleaned ProgramData\\IObit ({0} deleted, {1} skipped, {2:F2} MB)", d, s, freed / 1048576.0));
+                                succeeded++;
+                            }
                         }
                         else if (cid == "win_update_cache")
                         {
-                            TryControlService("wuauserv", false);
-                            TryControlService("bits", false);
-                            int d, s;
-                            long freed = EmptyDir(Path.Combine(sysRoot, @"SoftwareDistribution\Download"), out d, out s);
-                            TryControlService("wuauserv", true);
-                            log.AppendLine(string.Format("[OK] Cleaned Windows Update cache ({0} removed, {1} skipped, {2:F2} MB)", d, s, freed / 1048576.0));
-                            executed++;
+                            bool wuWasRunning = GetServiceRunningState("wuauserv");
+                            bool bitsWasRunning = GetServiceRunningState("bits");
+                            bool cleanFailed = false;
+                            bool restoreFailed = false;
+
+                            try
+                            {
+                                string ctrlErr;
+                                if (wuWasRunning)
+                                {
+                                    if (!TryControlService("wuauserv", false, out ctrlErr))
+                                        log.AppendLine("[WARN] Could not stop wuauserv: " + ctrlErr);
+                                }
+                                if (bitsWasRunning)
+                                {
+                                    if (!TryControlService("bits", false, out ctrlErr))
+                                        log.AppendLine("[WARN] Could not stop BITS: " + ctrlErr);
+                                }
+
+                                int d, s;
+                                string blocked;
+                                long freed = EmptyDir(Path.Combine(sysRoot, @"SoftwareDistribution\Download"), out d, out s, out blocked, true);
+                                if (!string.IsNullOrEmpty(blocked))
+                                {
+                                    log.AppendLine("[ERR] Windows Update cache blocked: " + blocked);
+                                    cleanFailed = true;
+                                }
+                                else
+                                {
+                                    log.AppendLine(string.Format("[OK] Cleaned Windows Update cache ({0} deleted, {1} skipped, {2:F2} MB)", d, s, freed / 1048576.0));
+                                }
+                            }
+                            catch (Exception ex)
+                            {
+                                log.AppendLine("[ERR] Windows Update cleanup exception: " + ex.Message);
+                                cleanFailed = true;
+                            }
+                            finally
+                            {
+                                string rErr;
+                                if (wuWasRunning)
+                                {
+                                    if (TryControlService("wuauserv", true, out rErr))
+                                        log.AppendLine("[OK] Restored wuauserv to Running.");
+                                    else
+                                    {
+                                        log.AppendLine("[ERR] Failed to restore wuauserv: " + rErr);
+                                        restoreFailed = true;
+                                    }
+                                }
+                                else
+                                {
+                                    log.AppendLine("[INFO] wuauserv was originally stopped; left stopped.");
+                                }
+
+                                if (bitsWasRunning)
+                                {
+                                    if (TryControlService("bits", true, out rErr))
+                                        log.AppendLine("[OK] Restored BITS to Running.");
+                                    else
+                                    {
+                                        log.AppendLine("[ERR] Failed to restore BITS: " + rErr);
+                                        restoreFailed = true;
+                                    }
+                                }
+                                else
+                                {
+                                    log.AppendLine("[INFO] BITS was originally stopped; left stopped.");
+                                }
+                            }
+
+                            if (cleanFailed || restoreFailed) failed++; else succeeded++;
                         }
                         else if (cid == "win_temp")
                         {
                             int d, s;
-                            long freed = EmptyDir(Path.Combine(sysRoot, "Temp"), out d, out s);
-                            log.AppendLine(string.Format("[OK] Cleaned Windows\\Temp ({0} removed, {1} skipped, {2:F2} MB)", d, s, freed / 1048576.0));
-                            executed++;
+                            string blocked;
+                            long freed = EmptyDir(Path.Combine(sysRoot, "Temp"), out d, out s, out blocked, true);
+                            if (!string.IsNullOrEmpty(blocked))
+                            {
+                                log.AppendLine("[ERR] Windows\\Temp: " + blocked);
+                                failed++;
+                            }
+                            else
+                            {
+                                log.AppendLine(string.Format("[OK] Cleaned Windows\\Temp ({0} deleted, {1} skipped, {2:F2} MB)", d, s, freed / 1048576.0));
+                                succeeded++;
+                            }
+                        }
+                        else
+                        {
+                            log.AppendLine("[SKIP] Unknown admin cache id: " + cid);
+                            failed++;
                         }
                     }
                     else if (t == "sys_repair")
@@ -2517,14 +3276,16 @@ namespace WinPareApp
                         if (which == "dism_check")
                         {
                             log.AppendLine("--> Running DISM CheckHealth...");
-                            log.AppendLine(RunCmd("dism.exe", "/Online /Cleanup-Image /CheckHealth", 120000, out rc));
-                            executed++;
+                            string outp = RunCmd("dism.exe", "/Online /Cleanup-Image /CheckHealth", 120000, out rc);
+                            log.AppendLine(outp);
+                            if (rc == 0) succeeded++; else { log.AppendLine(rc == -1 ? "[ERR] DISM timed out." : "[ERR] DISM exited with code " + rc); failed++; }
                         }
                         else if (which == "sfc_scan")
                         {
                             log.AppendLine("--> Running System File Checker (sfc /scannow)...");
-                            log.AppendLine(RunCmd("sfc.exe", "/scannow", 280000, out rc));
-                            executed++;
+                            string outp = RunCmd("sfc.exe", "/scannow", 280000, out rc);
+                            log.AppendLine(outp);
+                            if (rc == 0) succeeded++; else { log.AppendLine(rc == -1 ? "[ERR] SFC timed out." : "[ERR] SFC exited with code " + rc); failed++; }
                         }
                     }
                 }
@@ -2532,15 +3293,32 @@ namespace WinPareApp
             catch (Exception ex)
             {
                 log.AppendLine("[ERR] Worker exception: " + ex.Message);
+                failed++;
             }
 
-            log.AppendLine("=== WINPARE ADMIN BATCH DONE ===");
+            log.AppendLine(string.Format("=== WINPARE ADMIN BATCH DONE (ok={0}, failed={1}) ===", succeeded, failed));
             try { File.WriteAllText(logPath, log.ToString(), Encoding.UTF8); } catch { }
-            return executed > 0 ? 0 : 1;
+            return (failed == 0 && succeeded > 0) ? 0 : 1;
         }
 
-        private static void TryControlService(string name, bool start)
+        private static bool GetServiceRunningState(string name)
         {
+            try
+            {
+                using (var sc = new ServiceController(name))
+                {
+                    return sc.Status == ServiceControllerStatus.Running || sc.Status == ServiceControllerStatus.StartPending;
+                }
+            }
+            catch
+            {
+                return false;
+            }
+        }
+
+        private static bool TryControlService(string name, bool start, out string err)
+        {
+            err = "";
             try
             {
                 using (var sc = new ServiceController(name))
@@ -2548,16 +3326,21 @@ namespace WinPareApp
                     if (!start && sc.Status != ServiceControllerStatus.Stopped && sc.Status != ServiceControllerStatus.StopPending)
                     {
                         sc.Stop();
-                        sc.WaitForStatus(ServiceControllerStatus.Stopped, TimeSpan.FromSeconds(15));
+                        sc.WaitForStatus(ServiceControllerStatus.Stopped, TimeSpan.FromSeconds(20));
                     }
                     else if (start && sc.Status != ServiceControllerStatus.Running && sc.Status != ServiceControllerStatus.StartPending)
                     {
                         sc.Start();
-                        sc.WaitForStatus(ServiceControllerStatus.Running, TimeSpan.FromSeconds(15));
+                        sc.WaitForStatus(ServiceControllerStatus.Running, TimeSpan.FromSeconds(20));
                     }
                 }
+                return true;
             }
-            catch { }
+            catch (Exception ex)
+            {
+                err = ex.Message;
+                return false;
+            }
         }
 
         private static List<Dictionary<string, object>> QueryDiskHealth()
@@ -2741,65 +3524,45 @@ namespace WinPareApp
             if (cfg == null)
                 return new Dictionary<string, object> { { "ok", false }, { "message", "Unknown cache target." }, { "files", new object[0] } };
 
-            var collected = new List<FileInfo>();
-            int inspected = 0;
-            bool installersOnly = cfg.Mode == "delete_installers_only";
+            int totalFiles;
+            long totalBytes;
+            int skippedReparse;
+            bool truncated;
+            string blockedReason;
+            var sampled = EnumerateCacheTargets(cfg, 25, out totalFiles, out totalBytes, out skippedReparse, out truncated, out blockedReason);
 
-            foreach (string root in cfg.Paths)
-            {
-                if (inspected >= 1200) break;
-                if (File.Exists(root))
-                {
-                    try { collected.Add(new FileInfo(root)); inspected++; } catch { }
-                    continue;
-                }
-                if (!Directory.Exists(root)) continue;
-
-                var stack = new Stack<KeyValuePair<DirectoryInfo, int>>();
-                stack.Push(new KeyValuePair<DirectoryInfo, int>(new DirectoryInfo(root), 0));
-                while (stack.Count > 0 && inspected < 1200)
-                {
-                    var cur = stack.Pop();
-                    DirectoryInfo di = cur.Key;
-                    int depth = cur.Value;
-                    try
-                    {
-                        if ((di.Attributes & FileAttributes.ReparsePoint) != 0) continue;
-                        foreach (var f in SafeFiles(di))
-                        {
-                            if (inspected >= 1200) break;
-                            if (installersOnly)
-                            {
-                                string ext = f.Extension.ToLowerInvariant();
-                                if (ext != ".exe" && ext != ".msi" && ext != ".msix" && ext != ".msp") continue;
-                            }
-                            collected.Add(f);
-                            inspected++;
-                        }
-                        if (depth < 4)
-                        {
-                            foreach (var sub in SafeDirs(di))
-                                if ((sub.Attributes & FileAttributes.ReparsePoint) == 0)
-                                    stack.Push(new KeyValuePair<DirectoryInfo, int>(sub, depth + 1));
-                        }
-                    }
-                    catch { }
-                }
-            }
-
-            var top = collected.OrderByDescending(f => f.Length).Take(12).Select(f => new Dictionary<string, object>
+            var top = sampled.Select(f => new Dictionary<string, object>
             {
                 { "name", f.Name },
                 { "path", f.FullName },
                 { "sizeMB", Math.Round(f.Length / 1048576.0, 2) }
             }).ToList();
 
+            string deletionMethod = cfg.Mode == "delete_installers_only"
+                ? "recycle_bin"
+                : (cfg.Mode == "disk_cleanup_only" ? "disk_cleanup" : "permanent");
+
+            var validPaths = cfg.Paths.Where(p => Directory.Exists(p) || File.Exists(p)).Select(p => NormalizePath(p)).ToList();
+            bool ok = string.IsNullOrEmpty(blockedReason) || totalFiles > 0;
+
             return new Dictionary<string, object>
             {
-                { "ok", true },
+                { "ok", ok },
                 { "id", cfg.Id },
                 { "label", cfg.Label },
-                { "inspected", inspected },
+                { "safety", cfg.Safety },
+                { "note", cfg.Note },
+                { "admin", cfg.Admin },
+                { "paths", validPaths },
+                { "deletionMethod", deletionMethod },
+                { "totalFiles", totalFiles },
+                { "inspected", totalFiles },
+                { "totalBytes", totalBytes },
+                { "totalMB", Math.Round(totalBytes / 1048576.0, 2) },
+                { "totalGB", Math.Round(totalBytes / 1073741824.0, 2) },
+                { "skippedReparse", skippedReparse },
+                { "truncated", truncated },
+                { "blockedReason", blockedReason },
                 { "files", top }
             };
         }

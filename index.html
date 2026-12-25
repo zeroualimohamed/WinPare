@@ -6,26 +6,26 @@
 <title>WinPare v__APP_VERSION__</title>
 <style>
   :root, [data-theme="dark"] {
-    --bg: #16181d;
-    --surface: #1f232b;
-    --surface-subtle: #272c36;
-    --surface-elevated: #2d3340;
-    --ink: #f4f6fa;
-    --ink-soft: #d5dce8;
-    --muted: #a1a9b8;
-    --border: #343b49;
-    --border-strong: #464f62;
-    --accent: #38d9c0;
-    --accent-soft: rgba(56, 217, 192, 0.16);
-    --warn: #fbbf24;
-    --warn-soft: rgba(251, 191, 36, 0.16);
-    --danger: #fb7185;
-    --danger-soft: rgba(251, 113, 133, 0.15);
-    --ok: #4ade80;
-    --ok-soft: rgba(74, 222, 128, 0.14);
-    --btn-pri-bg: #f4f6fa;
-    --btn-pri-ink: #16181d;
-    --chart-1: #38d9c0;
+    --bg: #14171c;
+    --surface: #1b2028;
+    --surface-subtle: #222832;
+    --surface-elevated: #28303d;
+    --ink: #dde3ec;
+    --ink-soft: #bcc6d6;
+    --muted: #909bad;
+    --border: #2e3645;
+    --border-strong: #3f4a5e;
+    --accent: #38c9b4;
+    --accent-soft: rgba(56, 201, 180, 0.14);
+    --warn: #e5ad3c;
+    --warn-soft: rgba(229, 173, 60, 0.14);
+    --danger: #e97585;
+    --danger-soft: rgba(233, 117, 133, 0.14);
+    --ok: #5bc987;
+    --ok-soft: rgba(91, 201, 135, 0.13);
+    --btn-pri-bg: #2bb5a0;
+    --btn-pri-ink: #0d1619;
+    --chart-1: #38c9b4;
     --chart-2: #60a5fa;
     --chart-3: #a78bfa;
     --chart-4: #f59e0b;
@@ -86,7 +86,7 @@
 
   .canvas {
     min-height: 100vh;
-    padding: 12px 24px 88px;
+    padding: 14px 24px 104px;
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -182,10 +182,10 @@
   button.btn.soft-danger { background: var(--danger-soft); border-color: transparent; color: var(--danger); }
   button.btn.ghost { background: transparent; border-color: transparent; color: var(--accent); padding: 4px 8px; }
   button.btn.ghost:hover { background: var(--accent-soft); }
-  button.btn.sm, a.btn.sm { padding: 4px 10px; font-size: 12px; }
-  select.ctrl, input.ctrl { padding: 6px 10px; cursor: text; }
+  button.btn.sm, a.btn.sm { padding: 4px 10px; font-size: 12px; min-height: 30px; }
+  select.ctrl, input.ctrl { padding: 5px 10px; min-height: 30px; cursor: text; }
   select.ctrl { cursor: pointer; }
-  .btn-row { display: flex; gap: 7px; flex-wrap: wrap; align-items: center; }
+  .btn-row { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
 
   /* Cards / Panels (Flat 1px architectural surfaces) */
   .card {
@@ -201,9 +201,131 @@
   .banner {
     padding: 9px 14px; border-radius: var(--radius-sm); font-size: 12.5px; display: none;
     background: var(--accent-soft); border: 1px solid var(--accent); color: var(--ink);
+    align-items: center; justify-content: space-between; gap: 10px;
   }
-  .banner.visible { display: block; }
+  .banner.visible { display: flex; }
+  .banner.loading { background: var(--surface-elevated); border-color: var(--border-strong); color: var(--ink); }
+  .banner.success { background: var(--ok-soft); border-color: var(--ok); color: var(--ink); }
+  .banner.warn { background: var(--warn-soft); border-color: var(--warn); color: var(--ink); }
   .banner.error { background: var(--danger-soft); border-color: var(--danger); color: var(--danger); }
+  .banner-close {
+    background: transparent; border: none; color: inherit; cursor: pointer;
+    font-size: 14px; font-weight: 700; padding: 0 4px; opacity: 0.8; flex-shrink: 0;
+  }
+  .banner-close:hover { opacity: 1; }
+  .cap-legend {
+    display: flex; gap: 14px; flex-wrap: wrap; margin-top: 8px;
+    font-size: 11px; color: var(--muted);
+  }
+  .cap-lg-item { display: inline-flex; align-items: center; gap: 6px; }
+  .cap-swatch { width: 9px; height: 9px; border-radius: 2px; display: inline-block; flex-shrink: 0; }
+  .f-row.clickable { cursor: pointer; border-radius: var(--radius-sm); }
+  .f-row.clickable:hover { background: var(--surface-subtle); }
+  .empty-state { padding: 18px 12px; text-align: center; color: var(--muted); font-size: 12.5px; }
+  .empty-state .btn { margin-left: 8px; }
+  /* Destructive Action Confirmation Modal */
+  .cfm-backdrop {
+    position: fixed; inset: 0; background: rgba(0, 0, 0, 0.58);
+    z-index: 120; display: none; align-items: center; justify-content: center; padding: 16px;
+  }
+  .cfm-backdrop.open { display: flex; }
+  .cfm-modal {
+    width: 560px; max-width: 96vw; max-height: 86vh; background: var(--surface);
+    border: 1px solid var(--border-strong); border-radius: var(--radius);
+    display: flex; flex-direction: column; overflow: hidden;
+  }
+  .cfm-head { padding: 15px 18px; border-bottom: 1px solid var(--border); }
+  .cfm-title { margin: 0; font-size: 15.5px; font-weight: 700; font-family: var(--font-display); }
+  .cfm-sub { font-size: 12px; color: var(--muted); margin-top: 3px; }
+  .cfm-body { padding: 14px 18px; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; font-size: 12.5px; }
+  .cfm-warn {
+    padding: 8px 11px; border-radius: var(--radius-sm); font-size: 12px;
+    background: var(--warn-soft); border: 1px solid var(--warn); color: var(--ink);
+  }
+  .cfm-warn.danger { background: var(--danger-soft); border-color: var(--danger); color: var(--ink); }
+  .cfm-warn.info { background: var(--accent-soft); border-color: var(--accent); color: var(--ink); }
+  .cfm-list {
+    border: 1px solid var(--border); border-radius: var(--radius-sm);
+    background: var(--bg); padding: 6px 10px; max-height: 220px; overflow-y: auto;
+    font-family: var(--mono); font-size: 11px;
+  }
+  .cfm-list-row {
+    display: flex; justify-content: space-between; gap: 10px; padding: 3px 0;
+    border-bottom: 1px solid var(--border);
+  }
+  .cfm-list-row:last-child { border-bottom: none; }
+  .cfm-foot {
+    padding: 12px 18px; border-top: 1px solid var(--border);
+    background: var(--surface-subtle); display: flex; justify-content: flex-end; gap: 8px;
+  }
+
+  /* 4-Card Segmented Arc Hardware Gauges (Overview) */
+  .gauge-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 10px;
+  }
+  @media (max-width: 900px) { .gauge-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  .g-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 12px 14px 11px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    cursor: pointer;
+    transition: border-color 0.14s, background 0.14s;
+    min-width: 0;
+  }
+  .g-card:hover { border-color: var(--border-strong); background: var(--surface-elevated); }
+  .g-top {
+    width: 100%;
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 8px;
+    margin-bottom: 2px;
+  }
+  .g-title {
+    font-family: var(--mono);
+    font-size: 10.5px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--muted);
+    flex-shrink: 0;
+  }
+  .g-hw {
+    font-size: 11px;
+    color: var(--muted);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    min-width: 0;
+  }
+  .g-svg { width: 152px; height: 92px; display: block; overflow: visible; }
+  .g-sub {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--muted);
+    margin-top: -2px;
+    text-align: center;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 100%;
+  }
+  .sel-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-family: var(--mono);
+    font-size: 11.5px;
+    color: var(--muted);
+  }
+  .vitals.vitals-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  @media (max-width: 760px) { .vitals.vitals-3 { grid-template-columns: 1fr; } }
 
   /* Segmented Ribbon (Overview) */
   .rib-top { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; flex-wrap: wrap; margin-bottom: 9px; }
@@ -495,13 +617,13 @@
       <span class="mono" id="topMetaHw">v__APP_VERSION__ · Built by <a href="https://github.com/zeroualimohamed" target="_blank" rel="noopener">zrwlx</a></span>
     </div>
     <div class="tm-r">
-      <button id="btnPulse" class="live-pill" title="Click to pause or resume 3s live monitor">
-        <span class="live-dot"></span><span id="liveLabel">Live · 3s</span>
+      <button id="btnPulse" class="live-pill" title="Click to pause or resume live CPU and RAM updates every 3 seconds">
+        <span class="live-dot"></span><span id="liveLabel">Live Monitor</span>
       </button>
-      <span id="sessionImpactPill" class="impact-pill" title="Space & RAM reclaimed this session"></span>
-      <button id="btnExport" class="btn sm">Export .md</button>
-      <button id="btnCheckUpdate" class="btn sm">Updates</button>
-      <button id="btnTheme" class="btn sm">Light Mode</button>
+      <span id="sessionImpactPill" class="impact-pill" title="Space &amp; RAM reclaimed this session"></span>
+      <button id="btnExport" class="btn sm" title="Save system summary as a Markdown file">Export Report</button>
+      <button id="btnCheckUpdate" class="btn sm" title="Check GitHub Releases for a newer WinPare version">Check Updates</button>
+      <button id="btnTheme" class="btn sm" title="Switch between Dark and Light mode (saved automatically)">Light Mode</button>
       <button id="btnQuit" class="btn sm soft-danger">Quit</button>
     </div>
   </header>
@@ -519,7 +641,10 @@
       </div>
     </div>
 
-    <div id="statusBanner" class="banner"></div>
+    <div id="statusBanner" class="banner" role="status" aria-live="polite">
+      <span id="statusBannerText"></span>
+      <button id="btnCloseBanner" class="banner-close" title="Dismiss message" aria-label="Dismiss">&times;</button>
+    </div>
 
     <div id="updateBanner" class="card" style="display:none;border-color:var(--accent);padding:12px 16px">
       <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
@@ -535,45 +660,61 @@
       </div>
     </div>
 
-    <!-- VIEW 1: OVERVIEW (ARCHITECTURE G: RIBBON + SINGLE-FOCUS FEED) -->
+    <!-- VIEW 1: OVERVIEW (4-CARD HARDWARE GAUGES + CAPACITY + SINGLE-FOCUS FEED) -->
     <section id="viewOverview" class="view active">
+      <div class="gauge-grid">
+        <div class="g-card" id="gCardCpu" title="Click to inspect top CPU/RAM processes">
+          <div class="g-top"><span class="g-title">CPU</span><span class="g-hw" id="gHwCpu">Detecting...</span></div>
+          <svg id="gSvgCpu" class="g-svg" viewBox="0 0 152 92"></svg>
+          <div class="g-sub" id="gSubCpu">Measuring...</div>
+        </div>
+        <div class="g-card" id="gCardGpu" title="Click for full hardware details">
+          <div class="g-top"><span class="g-title">GPU</span><span class="g-hw" id="gHwGpu">Detecting...</span></div>
+          <svg id="gSvgGpu" class="g-svg" viewBox="0 0 152 92"></svg>
+          <div class="g-sub" id="gSubGpu">Measuring...</div>
+        </div>
+        <div class="g-card" id="gCardRam" title="Click to view top memory apps">
+          <div class="g-top"><span class="g-title">RAM</span><span class="g-hw" id="gHwRam">Detecting...</span></div>
+          <svg id="gSvgRam" class="g-svg" viewBox="0 0 152 92"></svg>
+          <div class="g-sub" id="gSubRam">Measuring...</div>
+        </div>
+        <div class="g-card" id="gCardStorage" title="Click to open Storage &amp; Cache Cleaner">
+          <div class="g-top"><span class="g-title">Storage</span><span class="g-hw" id="gHwStorage">Detecting...</span></div>
+          <svg id="gSvgStorage" class="g-svg" viewBox="0 0 152 92"></svg>
+          <div class="g-sub" id="gSubStorage">Measuring...</div>
+        </div>
+      </div>
+
       <div class="card">
         <div class="rib-top">
           <span class="rib-title" id="ribDriveTitle">System Drive · Measuring...</span>
           <span class="rib-nums"><span id="ribUsedSummary">...</span> · <button id="btnJumpClean" class="btn ghost sm" style="padding:0 4px">Measuring caches...</button></span>
         </div>
         <div class="cap-bar" id="capBar">
-          <div class="cap-used" id="capUsed" style="width:0%"></div>
-          <div class="cap-sys" id="capSys" style="width:0%"></div>
-          <div class="cap-cache" id="capCache" style="width:0%"></div>
-          <div class="cap-free" id="capFree" style="width:100%"></div>
+          <div class="cap-used" id="capUsed" style="width:0%" title="Apps &amp; personal files"></div>
+          <div class="cap-sys" id="capSys" style="width:0%" title="Windows pagefile &amp; hibernation"></div>
+          <div class="cap-cache" id="capCache" style="width:0%" title="Detected cache locations"></div>
+          <div class="cap-free" id="capFree" style="width:100%" title="Available free space"></div>
+        </div>
+        <div class="cap-legend">
+          <span class="cap-lg-item"><span class="cap-swatch" style="background:#5a667c"></span>Apps &amp; Files</span>
+          <span class="cap-lg-item"><span class="cap-swatch" style="background:var(--chart-2)"></span>Windows System</span>
+          <span class="cap-lg-item"><span class="cap-swatch" style="background:var(--warn)"></span>Detected Caches</span>
+          <span class="cap-lg-item"><span class="cap-swatch" style="background:var(--accent)"></span>Free Space</span>
         </div>
 
-        <div class="vitals">
-          <div class="v-item" id="vItemRam" title="Click to view running processes">
-            <span class="v-k">Memory Load</span>
-            <span class="v-v" id="mRam">...</span>
-            <span class="v-sub" id="mRamSub">Measuring...</span>
-          </div>
-          <div class="v-item" id="vItemCpu" title="Live CPU load &amp; core count">
-            <span class="v-k">CPU Usage</span>
-            <div style="display:flex;align-items:center;gap:8px">
-              <span class="v-v" id="mCpu">...</span>
-              <svg id="svgSparkline" width="76" height="20" viewBox="0 0 76 20" style="flex-shrink:0"></svg>
-            </div>
-            <span class="v-sub" id="mCpuSub">Measuring...</span>
-          </div>
-          <div class="v-item" id="vItemPower" title="Click to jump to Quick Controls">
+        <div class="vitals vitals-3">
+          <div class="v-item" id="vItemPower" title="Click to change power plan">
             <span class="v-k">Power Plan</span>
             <span class="v-v" id="mPower">...</span>
             <span class="v-sub" id="mPowerSub">...</span>
           </div>
           <div class="v-item" id="vItemSsd" title="Click for SSD S.M.A.R.T. health details">
-            <span class="v-k">NVMe / Disk</span>
+            <span class="v-k">Disk Health</span>
             <span class="v-v ok" id="mSsd">...</span>
-            <span class="v-sub" id="mSsdSub">Click for health</span>
+            <span class="v-sub" id="mSsdSub">Click for details</span>
           </div>
-          <div class="v-item" id="vItemBoot" title="Click for Boot Time history & startup delays">
+          <div class="v-item" id="vItemBoot" title="Click for Boot Time history &amp; startup delays">
             <span class="v-k">Last Boot</span>
             <span class="v-v" id="mBoot">...</span>
             <span class="v-sub" id="mBootSub">Click for history</span>
@@ -581,27 +722,19 @@
         </div>
       </div>
 
-      <!-- Single-Focus Feed with Inline Switcher -->
+      <!-- Single-Focus Feed with 2 Tabs -->
       <div class="card" style="padding-bottom:12px">
         <div class="feed-head">
           <div class="seg-tabs" id="feedTabs">
-            <button class="seg active" data-feed="feedIssues" id="tabFeedIssues">Needs Attention</button>
+            <button class="seg active" data-feed="feedIssues" id="tabFeedIssues">Attention &amp; Controls</button>
             <button class="seg" data-feed="feedMemory">Top Memory</button>
-            <button class="seg" data-feed="feedControls">Quick Controls</button>
           </div>
           <span class="muted mono" style="font-size:11px" id="issueCountSub">Click any row for details</span>
         </div>
 
         <div id="feedIssues" class="feed-pane active">
           <div id="findingsBox"><div class="f-row"><span class="muted">Running diagnostics...</span></div></div>
-        </div>
-
-        <div id="feedMemory" class="feed-pane">
-          <div id="topMemList"></div>
-        </div>
-
-        <div id="feedControls" class="feed-pane">
-          <div class="ctl-split">
+          <div class="ctl-split" style="margin-top:10px;padding-top:10px;border-top:1px solid var(--border)">
             <div class="ctl-group">
               <span class="ctl-lbl">Windows Power Scheme</span>
               <div class="btn-row">
@@ -628,6 +761,10 @@
           </div>
         </div>
 
+        <div id="feedMemory" class="feed-pane">
+          <div id="topMemList"></div>
+        </div>
+
         <div class="mem-strip">
           <span style="color:var(--muted)">TOP RAM:</span>
           <div class="mem-pills" id="topRamPills"></div>
@@ -648,37 +785,26 @@
           <button class="seg active" data-sub="subCaches">Safe Caches</button>
           <button class="seg" data-sub="subExplorer">Storage Explorer</button>
         </div>
-        <span class="mono muted" id="cacheTotalReadout" style="font-size:12px">Selected: 0.00 GB</span>
+        <div class="sel-pill">
+          <span id="cacheTotalReadout">Selected: 0 items (0.00 GB)</span>
+          <button id="btnUnselectCaches" class="btn ghost sm" style="display:none;padding:2px 8px">Unselect all</button>
+        </div>
       </div>
 
       <div id="subCaches" class="card">
         <div class="toolbar">
           <select id="selCacheCat" class="ctrl" title="Filter by safety tier">
-            <option value="ALL">Category: All Caches</option>
-            <option value="SAFE CACHE">Safe Only (Auto-clean)</option>
-            <option value="DEV CACHE">Dev Caches (pip / npm / Gradle / NuGet)</option>
-            <option value="VERIFY FIRST">Verify First (Installers / WhatsApp / Stremio)</option>
-            <option value="ADMIN">Admin / Windows System</option>
+            <option value="ALL">All Caches</option>
+            <option value="SAFE CACHE">Safe Only</option>
+            <option value="DEV CACHE">Dev Caches</option>
+            <option value="VERIFY FIRST">Verify First</option>
+            <option value="ADMIN">Admin / UAC</option>
           </select>
-          <select id="selCacheTier" class="ctrl" title="Filter by size">
-            <option value="ALL">Size: Any</option>
-            <option value="LARGE">Large (&gt;= 1 GB)</option>
-            <option value="MEDIUM">Medium (100 MB - 1 GB)</option>
-            <option value="SMALL">Small (&lt; 100 MB)</option>
-          </select>
-          <select id="selCacheQuick" class="ctrl" title="Bulk select caches">
-            <option value="">Quick Select...</option>
-            <option value="SAFE">Select Safe Caches</option>
-            <option value="DEV">Select Dev Caches</option>
-            <option value="VERIFY">Select Verify First</option>
-            <option value="LARGE">Select Large (&gt;= 1 GB)</option>
-            <option value="CLEAR">Clear Selection</option>
-          </select>
-          <select id="selCacheSort" class="ctrl" style="display:none">
-            <option value="SIZE_DESC">Largest First</option>
-            <option value="SIZE_ASC">Smallest First</option>
-            <option value="SAFETY">Safety Tier</option>
-            <option value="NAME">Name (A-Z)</option>
+          <select id="selCacheSort" class="ctrl" title="Sort caches">
+            <option value="SIZE_DESC">Sort: Largest First</option>
+            <option value="SIZE_ASC">Sort: Smallest First</option>
+            <option value="SAFETY">Sort: Safest First</option>
+            <option value="NAME">Sort: Name (A-Z)</option>
           </select>
           <div class="spacer"></div>
           <button id="btnRunSafeClean" class="btn primary sm">Clean Selected</button>
@@ -689,9 +815,9 @@
           <table>
             <thead>
               <tr>
-                <th style="width:34px"></th>
-                <th class="sortable" data-sort-sel="selCacheSort" data-sort-a="NAME" data-sort-b="SIZE_DESC">Cache Target <span class="sort-ind"></span></th>
-                <th class="sortable" style="width:190px" data-sort-sel="selCacheSort" data-sort-a="SAFETY" data-sort-b="SIZE_DESC">Safety &amp; Tier <span class="sort-ind"></span></th>
+                <th style="width:36px"><input type="checkbox" id="cbAllCaches" title="Select all or unselect all visible caches" /></th>
+                <th class="sortable" data-sort-sel="selCacheSort" data-sort-a="NAME" data-sort-b="NAME">Cache Target <span class="sort-ind"></span></th>
+                <th class="sortable" style="width:190px" data-sort-sel="selCacheSort" data-sort-a="SAFETY" data-sort-b="SAFETY">Safety &amp; Tier <span class="sort-ind"></span></th>
                 <th class="sortable num-col" style="width:96px" data-sort-sel="selCacheSort" data-sort-a="SIZE_DESC" data-sort-b="SIZE_ASC">Size <span class="sort-ind"></span></th>
                 <th class="act-col" style="width:168px">Actions</th>
               </tr>
@@ -771,47 +897,37 @@
       <div class="card">
         <div class="toolbar">
           <input type="text" id="inpAppFilter" class="ctrl" style="min-width:190px" placeholder="Search apps or publishers..." />
-          <select id="selAppFilter" class="ctrl">
-            <option value="ALL">All Installed Apps</option>
-            <option value="BLOAT">Flagged Bloat / PUPs</option>
+          <select id="selAppFilter" class="ctrl" title="Filter applications">
+            <option value="ALL">All Apps</option>
+            <option value="BLOAT">Bloat / PUPs</option>
             <option value="OUTDATED">Outdated (Winget)</option>
-            <option value="STORE">Microsoft Store Only</option>
-            <option value="WIN32">Win32 Desktop Only</option>
-            <option value="DUPLICATE">Duplicate Versions</option>
+            <option value="STORE">Store Apps</option>
+            <option value="WIN32">Win32 Desktop</option>
+            <option value="DUPLICATE">Duplicates</option>
           </select>
-          <select id="selAppTier" class="ctrl">
-            <option value="ALL">Size: Any</option>
-            <option value="HUGE">Large (&gt;= 1 GB)</option>
-            <option value="MED">Medium (100 MB - 1 GB)</option>
-            <option value="SMALL">&lt; 100 MB</option>
-          </select>
-          <select id="selAppQuick" class="ctrl" title="Bulk select apps">
-            <option value="">Quick Select...</option>
-            <option value="BLOAT">Flagged Bloat</option>
-            <option value="STORE_BLOAT">Store Bloat</option>
-            <option value="DUP">Duplicates</option>
-            <option value="CLEAR">Clear Selection</option>
-          </select>
-          <select id="selAppSort" class="ctrl" style="display:none">
-            <option value="BLOAT">Bloat First</option>
-            <option value="SIZE_DESC">Largest First</option>
-            <option value="SIZE_ASC">Smallest First</option>
-            <option value="NAME">Name (A-Z)</option>
+          <select id="selAppSort" class="ctrl" title="Sort applications">
+            <option value="DATE_DESC" selected>Sort: Newest First</option>
+            <option value="DATE_ASC">Sort: Oldest First</option>
+            <option value="SIZE_DESC">Sort: Largest First</option>
+            <option value="BLOAT">Sort: Bloat First</option>
+            <option value="NAME">Sort: Name (A-Z)</option>
           </select>
           <div class="spacer"></div>
+          <span class="sel-pill" id="appSelBar" style="display:none"><span id="appSelCount">0 selected</span><button id="btnUnselectApps" class="btn ghost sm" style="padding:2px 8px">Unselect all</button></span>
           <button id="btnCheckWinget" class="btn sm">Check Updates</button>
-          <button id="btnUninstallSelected" class="btn danger sm">Uninstall Selected</button>
+          <button id="btnUninstallSelected" class="btn danger sm" disabled>Uninstall Selected</button>
         </div>
         <div id="wingetStatus" class="muted mono" style="font-size:11.5px;margin-bottom:8px;display:none"></div>
         <div class="table-wrap">
           <table>
             <thead>
               <tr>
-                <th style="width:34px"></th>
-                <th class="sortable" data-sort-sel="selAppSort" data-sort-a="NAME" data-sort-b="BLOAT">Application <span class="sort-ind"></span></th>
-                <th class="sortable" style="width:195px" data-sort-sel="selAppSort" data-sort-a="BLOAT" data-sort-b="SIZE_DESC">Category &amp; Status <span class="sort-ind"></span></th>
-                <th class="sortable num-col" style="width:92px" data-sort-sel="selAppSort" data-sort-a="SIZE_DESC" data-sort-b="SIZE_ASC">Size <span class="sort-ind"></span></th>
-                <th class="act-col" style="width:176px">Action</th>
+                <th style="width:36px"><input type="checkbox" id="cbAllApps" title="Select all or unselect all visible apps" /></th>
+                <th class="sortable" data-sort-sel="selAppSort" data-sort-a="NAME" data-sort-b="NAME">Application <span class="sort-ind"></span></th>
+                <th class="sortable" style="width:166px" data-sort-sel="selAppSort" data-sort-a="BLOAT" data-sort-b="BLOAT">Category <span class="sort-ind"></span></th>
+                <th class="sortable num-col" style="width:102px" data-sort-sel="selAppSort" data-sort-a="DATE_DESC" data-sort-b="DATE_ASC">Installed <span class="sort-ind"></span></th>
+                <th class="sortable num-col" style="width:82px" data-sort-sel="selAppSort" data-sort-a="SIZE_DESC" data-sort-b="SIZE_DESC">Size <span class="sort-ind"></span></th>
+                <th class="act-col" style="width:158px">Action</th>
               </tr>
             </thead>
             <tbody id="appRows"></tbody>
@@ -868,12 +984,12 @@
         </div>
         <div class="toolbar">
           <input type="text" id="inpSvcFilter" class="ctrl" style="min-width:190px" placeholder="Filter services..." />
-          <select id="selSvcQuick" class="ctrl" title="Quick select services">
-            <option value="">Quick Select...</option>
-            <option value="DEV">Dev / DB</option>
-            <option value="BLOAT">Bloat / OEM</option>
+          <select id="selSvcFilter" class="ctrl" title="Filter services">
+            <option value="ALL">All Services</option>
+            <option value="RUNNING">Running Only</option>
             <option value="AUTO">Auto-Start</option>
-            <option value="CLEAR">Clear Selection</option>
+            <option value="DEV / DB">Dev / DB</option>
+            <option value="BLOAT / OEM">Bloat / OEM</option>
           </select>
           <select id="selSvcSort" class="ctrl" style="display:none">
             <option value="STATE">Running First</option>
@@ -882,6 +998,7 @@
             <option value="NAME">Name (A-Z)</option>
           </select>
           <div class="spacer"></div>
+          <span class="sel-pill" id="svcSelBar" style="display:none"><span id="svcSelCount">0 selected</span><button id="btnUnselectSvc" class="btn ghost sm" style="padding:2px 8px">Unselect all</button></span>
           <button id="btnSvcManualStop" class="btn danger sm">Manual + Stop (UAC)</button>
           <button id="btnSvcStart" class="btn primary sm">Start (UAC)</button>
         </div>
@@ -889,7 +1006,7 @@
           <table>
             <thead>
               <tr>
-                <th style="width:34px"></th>
+                <th style="width:36px"><input type="checkbox" id="cbAllSvc" title="Select all or unselect all visible services" /></th>
                 <th class="sortable" data-sort-sel="selSvcSort" data-sort-a="NAME" data-sort-b="STATE">Service <span class="sort-ind"></span></th>
                 <th class="sortable" style="width:125px" data-sort-sel="selSvcSort" data-sort-a="CAT" data-sort-b="STATE">Category <span class="sort-ind"></span></th>
                 <th class="sortable" style="width:96px" data-sort-sel="selSvcSort" data-sort-a="STATE" data-sort-b="AUTO">State <span class="sort-ind"></span></th>
@@ -905,13 +1022,14 @@
         <div class="section-title">
           <span>Third-Party Scheduled Tasks</span>
           <div class="btn-row">
+            <button id="btnUnselectTasks" class="btn ghost sm" style="display:none">Unselect all</button>
             <button id="btnDisableTasks" class="btn danger sm">Disable (UAC)</button>
             <button id="btnEnableTasks" class="btn sm">Enable (UAC)</button>
           </div>
         </div>
         <div class="table-wrap">
           <table>
-            <thead><tr><th style="width:34px"></th><th>Task</th><th style="width:105px">State</th></tr></thead>
+            <thead><tr><th style="width:36px"><input type="checkbox" id="cbAllTasks" title="Select all or unselect all tasks" /></th><th>Task</th><th style="width:105px">State</th></tr></thead>
             <tbody id="taskRows"></tbody>
           </table>
         </div>
@@ -925,9 +1043,30 @@
           <span>Startup Programs (Registry Run)</span>
           <button class="btn sm" data-tool="startup_apps">Windows Startup Apps</button>
         </div>
+        <div class="toolbar">
+          <select id="selStartupFilter" class="ctrl" title="Filter startup items">
+            <option value="ALL">All Startup Items</option>
+            <option value="ENABLED">Enabled Only</option>
+            <option value="DISABLED">Disabled Only</option>
+          </select>
+          <select id="selStartupSort" class="ctrl" title="Sort startup items">
+            <option value="ENABLED_FIRST" selected>Sort: Enabled First</option>
+            <option value="DISABLED_FIRST">Sort: Disabled First</option>
+            <option value="NAME">Sort: Name (A-Z)</option>
+            <option value="SCOPE">Sort: Scope</option>
+          </select>
+          <div class="spacer"></div>
+          <span class="muted mono" id="startupCountSub" style="font-size:11.5px"></span>
+        </div>
         <div class="table-wrap">
           <table>
-            <thead><tr><th style="width:24%">Name</th><th style="width:86px">Scope</th><th style="width:100px">Status</th><th>Command</th><th class="act-col" style="width:104px">Action</th></tr></thead>
+            <thead><tr>
+              <th class="sortable" style="width:24%" data-sort-sel="selStartupSort" data-sort-a="NAME" data-sort-b="NAME">Name <span class="sort-ind"></span></th>
+              <th class="sortable" style="width:86px" data-sort-sel="selStartupSort" data-sort-a="SCOPE" data-sort-b="SCOPE">Scope <span class="sort-ind"></span></th>
+              <th class="sortable" style="width:110px" data-sort-sel="selStartupSort" data-sort-a="ENABLED_FIRST" data-sort-b="DISABLED_FIRST">Status <span class="sort-ind"></span></th>
+              <th>Command</th>
+              <th class="act-col" style="width:104px">Action</th>
+            </tr></thead>
             <tbody id="startupRows"></tbody>
           </table>
         </div>
@@ -1006,6 +1145,21 @@
   <div id="drawerFoot" class="drawer-foot"></div>
 </aside>
 
+<!-- DESTRUCTIVE ACTION CONFIRMATION MODAL -->
+<div id="confirmBackdrop" class="cfm-backdrop" role="dialog" aria-modal="true" aria-labelledby="cfmTitle">
+  <div class="cfm-modal">
+    <div class="cfm-head">
+      <h2 id="cfmTitle" class="cfm-title">Confirm Action</h2>
+      <div id="cfmSub" class="cfm-sub"></div>
+    </div>
+    <div id="cfmBody" class="cfm-body"></div>
+    <div class="cfm-foot">
+      <button id="cfmCancel" class="btn sm">Cancel</button>
+      <button id="cfmOk" class="btn primary sm">Confirm</button>
+    </div>
+  </div>
+</div>
+
 <!-- CTRL+K SPOTLIGHT COMMAND PALETTE -->
 <div id="cmdBackdrop" class="cmd-backdrop">
   <div class="cmd-modal">
@@ -1030,16 +1184,18 @@ let wingetMap = {};
 let sessionBaseline = null;
 let lastFreedGB = 0;
 
-// Theme initialization (Always start in Dark Mode - Elevated Graphite on default launch)
-document.documentElement.setAttribute("data-theme", "dark");
-$("btnTheme").textContent = "Light Mode";
-try { localStorage.removeItem("winpare_theme"); } catch {}
+// Theme initialization (respects saved preference across restarts)
+let initialTheme = "dark";
 try {
-  if (new URLSearchParams(location.search).get("theme") === "light") {
-    document.documentElement.setAttribute("data-theme", "light");
-    $("btnTheme").textContent = "Dark Mode";
-  }
+  const savedTheme = localStorage.getItem("winpare_theme");
+  if (savedTheme === "light" || savedTheme === "dark") initialTheme = savedTheme;
 } catch {}
+try {
+  const qTheme = new URLSearchParams(location.search).get("theme");
+  if (qTheme === "light" || qTheme === "dark") initialTheme = qTheme;
+} catch {}
+document.documentElement.setAttribute("data-theme", initialTheme);
+$("btnTheme").textContent = initialTheme === "dark" ? "Light Mode" : "Dark Mode";
 
 function escHtml(s) {
   return String(s == null ? "" : s)
@@ -1090,10 +1246,163 @@ function log(msg, autoOpen = false) {
   }
 }
 
-function banner(msg, err = false) {
+function banner(msg, level = false) {
   const b = $("statusBanner");
-  b.textContent = msg;
-  b.className = "banner visible" + (err ? " error" : "");
+  $("statusBannerText").textContent = msg;
+  const cls = level === true ? "error" : (level === false ? "success" : level);
+  b.className = "banner visible " + cls;
+}
+$("btnCloseBanner").onclick = () => { $("statusBanner").className = "banner"; };
+
+let confirmResolver = null;
+function closeConfirm(result) {
+  $("confirmBackdrop").classList.remove("open");
+  if (confirmResolver) {
+    const fn = confirmResolver;
+    confirmResolver = null;
+    fn(!!result);
+  }
+}
+$("cfmCancel").onclick = () => closeConfirm(false);
+$("confirmBackdrop").onclick = (e) => { if (e.target === $("confirmBackdrop")) closeConfirm(false); };
+
+function confirmDestructive(opts) {
+  return new Promise((resolve) => {
+    confirmResolver = resolve;
+    $("cfmTitle").textContent = opts.title || "Confirm Action";
+    $("cfmSub").textContent = opts.subtitle || "";
+    const okBtn = $("cfmOk");
+    okBtn.textContent = opts.confirmLabel || "Confirm";
+    okBtn.className = "btn sm " + (opts.danger ? "danger" : "primary");
+    okBtn.disabled = false;
+    const warnCls = opts.danger ? "danger" : (opts.info ? "info" : "");
+    let html = "";
+    if (opts.warningText) html += `<div class="cfm-warn ${warnCls}">${escHtml(opts.warningText)}</div>`;
+    if (opts.bodyHtml) html += opts.bodyHtml;
+    $("cfmBody").innerHTML = html;
+    $("confirmBackdrop").classList.add("open");
+
+    if (typeof opts.loadAsync === "function") {
+      okBtn.disabled = true;
+      const origLabel = okBtn.textContent;
+      okBtn.textContent = "Checking targets...";
+      opts.loadAsync().then((res) => {
+        if (!confirmResolver) return;
+        if (res && res.bodyHtml != null) {
+          let h = "";
+          if (res.warningText) h += `<div class="cfm-warn ${res.danger ? "danger" : (res.info ? "info" : "")}">${escHtml(res.warningText)}</div>`;
+          h += res.bodyHtml;
+          $("cfmBody").innerHTML = h;
+        }
+        if (res && res.blocked) {
+          okBtn.disabled = true;
+          okBtn.textContent = "Blocked";
+        } else {
+          okBtn.disabled = false;
+          okBtn.textContent = (res && res.confirmLabel) || origLabel;
+        }
+      }).catch((err) => {
+        if (!confirmResolver) return;
+        $("cfmBody").innerHTML = `<div class="cfm-warn danger">Could not inspect targets: ${escHtml(err.message || err)}</div>`;
+        okBtn.disabled = true;
+        okBtn.textContent = "Unavailable";
+      });
+    }
+  });
+}
+
+function buildCachePreviewHtml(pv) {
+  if (!pv) return `<div class="muted">No preview data returned.</div>`;
+  const sz = pv.totalGB >= 0.05 ? `${pv.totalGB.toFixed(2)} GB` : `${(pv.totalMB || 0).toFixed(1)} MB`;
+  const methodTxt = pv.deletionMethod === "recycle_bin"
+    ? "Moves to Windows Recycle Bin (recoverable)"
+    : (pv.deletionMethod === "disk_cleanup" ? "Opens Windows Disk Cleanup" : "Permanently deletes files (cannot undo)");
+  const methodCls = pv.deletionMethod === "recycle_bin" ? "ok" : "warn";
+  let out = `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+    <span class="mono"><strong>${pv.totalFiles || 0}</strong> file(s) &middot; <strong>${sz}</strong>${pv.truncated ? " (capped at 100k)" : ""}</span>
+    <span class="badge ${methodCls}">${escHtml(methodTxt)}</span>
+  </div>`;
+  if (pv.blockedReason) out += `<div class="cfm-warn danger">${escHtml(pv.blockedReason)}</div>`;
+  if (pv.skippedReparse > 0) out += `<div class="muted mono" style="font-size:11px">Skipped ${pv.skippedReparse} junction/symlink item(s) for safety.</div>`;
+  if (pv.paths && pv.paths.length) {
+    out += `<div class="mono muted" style="font-size:11px;word-break:break-all">${pv.paths.map((p) => escHtml(p)).join("<br>")}</div>`;
+  }
+  if (pv.files && pv.files.length) {
+    out += `<div class="cfm-list">` + pv.files.map((f) =>
+      `<div class="cfm-list-row"><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${escHtml(f.path)}">${escHtml(f.name)}</span><strong style="flex-shrink:0">${f.sizeMB} MB</strong></div>`
+    ).join("") + `</div>`;
+  } else if (!pv.blockedReason) {
+    out += `<div class="muted mono" style="font-size:11px">No matching files found inside this target.</div>`;
+  }
+  return out;
+}
+
+async function confirmAndCleanCaches(ids, isAdmin) {
+  if (!ids.length) return;
+  const labels = ids.map((id) => {
+    const c = (scanData && scanData.caches || []).find((x) => x.id === id);
+    return c ? c.label : id;
+  });
+  const includesWu = ids.includes("win_update_cache");
+  const includesVerify = ids.some((id) => {
+    const c = (scanData && scanData.caches || []).find((x) => x.id === id);
+    return c && c.safety === "VERIFY FIRST";
+  });
+  const ok = await confirmDestructive({
+    title: isAdmin ? `Clean ${ids.length} System Cache(s) via UAC` : `Clean ${ids.length} Cache Target(s)`,
+    subtitle: labels.join(", "),
+    danger: isAdmin || includesVerify,
+    warningText: isAdmin
+      ? (includesWu
+        ? "Windows will prompt for Administrator (UAC). Windows Update (wuauserv) and BITS will be paused if running, then restored afterward."
+        : "Windows will prompt for Administrator (UAC) to clean these protected system directories.")
+      : "Inspecting exact files and counts before cleaning...",
+    bodyHtml: `<div class="muted mono">Measuring target files...</div>`,
+    confirmLabel: isAdmin ? "Continue to UAC" : "Clean Now",
+    loadAsync: async () => {
+      const previews = await Promise.all(ids.map((id) => apiGet(`/api/cache-preview?id=${encodeURIComponent(id)}`)));
+      let totalFiles = 0;
+      let totalBytes = 0;
+      let anyBlocked = false;
+      let allRecycle = previews.every((p) => p.deletionMethod === "recycle_bin");
+      let sections = previews.map((pv) => {
+        totalFiles += pv.totalFiles || 0;
+        totalBytes += pv.totalBytes || 0;
+        if (pv.blockedReason && (pv.totalFiles || 0) === 0) anyBlocked = true;
+        return `<div style="padding:6px 0;border-bottom:1px solid var(--border)">
+          <div style="font-weight:600;margin-bottom:4px">${escHtml(pv.label || pv.id)}</div>
+          ${buildCachePreviewHtml(pv)}
+        </div>`;
+      }).join("");
+      const allEmptyAndBlocked = anyBlocked && totalFiles === 0;
+      const totGB = totalBytes / 1073741824;
+      const totStr = totGB >= 0.05 ? `${totGB.toFixed(2)} GB` : `${(totalBytes / 1048576).toFixed(1)} MB`;
+      let warn = "";
+      if (allEmptyAndBlocked) {
+        warn = "All selected paths were blocked by safety checks (reparse point, protected path, or invalid root).";
+      } else if (allRecycle) {
+        warn = `Will move ${totalFiles} installer file(s) (~${totStr}) to the Windows Recycle Bin. You can restore them from there if needed.`;
+      } else if (isAdmin) {
+        warn = (includesWu ? "Windows Update (wuauserv) and BITS will be paused if running and restored afterward. " : "")
+          + `Will permanently delete up to ${totalFiles} file(s) (~${totStr}) via Administrator (UAC).`;
+      } else if (includesVerify) {
+        warn = `Includes items marked VERIFY FIRST. Will affect ${totalFiles} file(s) (~${totStr}). Check the list below carefully before confirming.`;
+      } else {
+        warn = `Will permanently delete up to ${totalFiles} temporary cache file(s) (~${totStr}). Files currently locked by running apps are skipped.`;
+      }
+      return {
+        warningText: warn,
+        danger: !allRecycle,
+        info: allRecycle,
+        blocked: allEmptyAndBlocked || totalFiles === 0,
+        confirmLabel: allRecycle ? `Move ${totalFiles} File(s) to Recycle Bin` : (isAdmin ? `Run UAC Clean (~${totStr})` : `Delete ~${totStr}`),
+        bodyHtml: sections
+      };
+    }
+  });
+  if (!ok) return;
+  if (isAdmin) runAdminOps(ids.map((id) => ({ type: "admin_cache", id })));
+  else runActions(ids.map((id) => ({ type: "clean_cache", id })));
 }
 
 function switchView(viewId) {
@@ -1136,33 +1445,158 @@ function updateCapacityBar(volSys, sysFilesGB, reclaimGB) {
   $("capFree").style.width = ((free / total) * 100).toFixed(1) + "%";
 }
 
+function shortHwName(raw, maxLen = 20) {
+  if (!raw) return "";
+  let s = String(raw)
+    .replace(/\s+with\s+Radeon\s+Graphics/i, "")
+    .replace(/NVIDIA\s+GeForce\s+/i, "")
+    .replace(/AMD\s+Radeon\(TM\)\s+/i, "Radeon ")
+    .replace(/Intel\(R\)\s+Core\(TM\)\s+/i, "")
+    .replace(/\s+Laptop\s+GPU/i, "")
+    .replace(/\s+Processor/i, "")
+    .trim();
+  if (s.length > maxLen) s = s.slice(0, maxLen - 1).trim() + "…";
+  return s;
+}
+
+function renderArcGauge(svgEl, pct, valText, unitText, labelText, level) {
+  if (!svgEl) return;
+  const cx = 76, cy = 69, rInner = 49, rOuter = 60, segs = 24;
+  const startDeg = -195, endDeg = 15;
+  const clamped = Math.max(0, Math.min(100, Number(pct) || 0));
+  const lit = clamped <= 0 ? 0 : Math.max(1, Math.round((clamped / 100) * segs));
+  const activeCol = level === "danger" ? "var(--danger)" : (level === "warn" ? "var(--warn)" : "var(--accent)");
+  let out = "";
+  for (let i = 0; i < segs; i++) {
+    const deg = startDeg + (i / (segs - 1)) * (endDeg - startDeg);
+    const rad = (deg * Math.PI) / 180;
+    const x1 = (cx + Math.cos(rad) * rInner).toFixed(1);
+    const y1 = (cy + Math.sin(rad) * rInner).toFixed(1);
+    const x2 = (cx + Math.cos(rad) * rOuter).toFixed(1);
+    const y2 = (cy + Math.sin(rad) * rOuter).toFixed(1);
+    const isLit = i < lit;
+    out += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${isLit ? activeCol : "var(--border-strong)"}" stroke-opacity="${isLit ? "0.95" : "0.42"}" stroke-width="3" stroke-linecap="round"/>`;
+  }
+  const valCol = level === "danger" ? "var(--danger)" : (level === "warn" ? "var(--warn)" : "var(--ink)");
+  const fontSize = String(valText).length >= 5 ? 16 : 24;
+  out += `<text x="${cx}" y="${cy - 4}" text-anchor="middle" fill="${valCol}" font-size="${fontSize}" font-weight="700" font-family="var(--mono)">${escHtml(valText)}<tspan font-size="11" font-weight="500" fill="var(--muted)" dx="1" dy="-7">${escHtml(unitText || "")}</tspan></text>`;
+  out += `<text x="${cx}" y="${cy + 14}" text-anchor="middle" fill="var(--muted)" font-size="10.5" font-family="var(--sans)">${escHtml(labelText || "")}</text>`;
+  svgEl.innerHTML = out;
+}
+
+function updateHardwareGauges(d) {
+  if (!d) return;
+  // CPU gauge (real temperature when available, else load %)
+  const cpuShort = shortHwName((scanData && scanData.cpuName) || "", 20);
+  if (cpuShort) $("gHwCpu").textContent = cpuShort;
+  const cores = (scanData && scanData.cpuCores) || 0;
+  const threads = (scanData && scanData.cpuThreads) || 0;
+  const cpuPct = Math.round(Number(d.cpuPct) || 0);
+  const cpuTemp = d.cpuTempC != null ? Number(d.cpuTempC) : null;
+  if (cpuTemp != null) {
+    const tPct = ((cpuTemp - 25) / (95 - 25)) * 100;
+    const tLvl = cpuTemp >= 88 ? "danger" : (cpuTemp >= 75 ? "warn" : "ok");
+    renderArcGauge($("gSvgCpu"), tPct, `${cpuTemp}`, "°C", "Temperature", tLvl);
+    $("gSubCpu").textContent = `${cpuPct}% load · ${cores && threads ? cores + "C/" + threads + "T" : "CPU"}`;
+  } else {
+    const cLvl = cpuPct >= 85 ? "danger" : (cpuPct >= 65 ? "warn" : "ok");
+    renderArcGauge($("gSvgCpu"), cpuPct, `${cpuPct}`, "%", "Utilization", cLvl);
+    $("gSubCpu").textContent = `Temp N/A · ${cores && threads ? cores + "C/" + threads + "T" : "CPU"}`;
+  }
+
+  // GPU gauge (real NVIDIA sensor via nvidia-smi, never faked)
+  const rawGpu = d.gpuName || ((scanData && scanData.gpus && scanData.gpus[0]) || "");
+  $("gHwGpu").textContent = shortHwName(rawGpu, 20) || "Graphics";
+  const gpuTemp = d.gpuTempC != null ? Number(d.gpuTempC) : null;
+  const gpuUtil = d.gpuUtilPct != null ? Number(d.gpuUtilPct) : null;
+  if (gpuTemp != null) {
+    const gPct = ((gpuTemp - 25) / (95 - 25)) * 100;
+    const gLvl = gpuTemp >= 85 ? "danger" : (gpuTemp >= 75 ? "warn" : "ok");
+    renderArcGauge($("gSvgGpu"), gPct, `${gpuTemp}`, "°C", "Temperature", gLvl);
+    const vramTxt = (d.gpuMemUsedMB != null && d.gpuMemTotalMB)
+      ? ` · ${(d.gpuMemUsedMB / 1024).toFixed(1)}/${(d.gpuMemTotalMB / 1024).toFixed(0)}G`
+      : "";
+    $("gSubGpu").textContent = `${gpuUtil != null ? gpuUtil + "% load" : "Active"}${vramTxt}`;
+  } else {
+    renderArcGauge($("gSvgGpu"), 0, "N/A", "", "No temp sensor", "ok");
+    $("gSubGpu").textContent = "Dedicated sensor unavailable";
+  }
+
+  // RAM gauge
+  const ramTot = d.ramTotalGB != null ? d.ramTotalGB : (scanData && scanData.ramTotalGB);
+  const ramFree = d.ramFreeGB != null ? d.ramFreeGB : (scanData && scanData.ramFreeGB);
+  const ramPct = Number(d.ramUsedPct) || 0;
+  $("gHwRam").textContent = ramTot ? `${Math.round(ramTot)} GB RAM` : "Memory";
+  const rLvl = ramPct >= 88 ? "danger" : (ramPct >= 75 ? "warn" : "ok");
+  renderArcGauge($("gSvgRam"), ramPct, `${Math.round(ramPct)}`, "%", "Utilization", rLvl);
+  $("gSubRam").textContent = ramFree != null ? `${ramFree} GB free` : "Measuring...";
+
+  // Storage gauge (system drive)
+  if (scanData && scanData.volumes) {
+    const sysDrive = scanData.sysDrive || "C:";
+    const volSys = scanData.volumes.find((v) => v.drive.toUpperCase() === sysDrive.toUpperCase()) || { drive: sysDrive, freeGB: 0, totalGB: 1, usedGB: 0, freePct: 0 };
+    const usedPct = Math.round(Math.max(0, Math.min(100, (volSys.usedGB / Math.max(1, volSys.totalGB)) * 100)));
+    $("gHwStorage").textContent = `${sysDrive} ${Math.round(volSys.totalGB)} GB`;
+    const sLvl = usedPct >= 90 ? "danger" : (usedPct >= 80 ? "warn" : "ok");
+    renderArcGauge($("gSvgStorage"), usedPct, `${usedPct}`, "%", "Used Space", sLvl);
+    $("gSubStorage").textContent = `${volSys.freeGB} GB free`;
+  }
+}
+
+function bindMasterCheckbox(masterId, rowSelector, onChange) {
+  const m = $(masterId);
+  if (!m) return;
+  m.onclick = () => {
+    const boxes = Array.from(document.querySelectorAll(rowSelector)).filter((cb) => !cb.disabled);
+    const anyChecked = boxes.some((cb) => cb.checked);
+    boxes.forEach((cb) => { cb.checked = !anyChecked; });
+    syncMasterCheckbox(masterId, rowSelector);
+    if (onChange) onChange();
+  };
+}
+
+function syncMasterCheckbox(masterId, rowSelector) {
+  const m = $(masterId);
+  if (!m) return;
+  const boxes = Array.from(document.querySelectorAll(rowSelector)).filter((cb) => !cb.disabled);
+  const checked = boxes.filter((cb) => cb.checked).length;
+  m.checked = boxes.length > 0 && checked === boxes.length;
+  m.indeterminate = checked > 0 && checked < boxes.length;
+  m.disabled = boxes.length === 0;
+}
+
+function updateAppSelectionUI() {
+  const count = document.querySelectorAll(".app-cb:checked").length;
+  const bar = $("appSelBar");
+  if (bar) bar.style.display = count > 0 ? "inline-flex" : "none";
+  if ($("appSelCount")) $("appSelCount").textContent = `${count} selected`;
+  if ($("btnUninstallSelected")) $("btnUninstallSelected").disabled = count === 0;
+  syncMasterCheckbox("cbAllApps", ".app-cb");
+}
+
+function updateSvcSelectionUI() {
+  const count = document.querySelectorAll(".svc-cb:checked").length;
+  const bar = $("svcSelBar");
+  if (bar) bar.style.display = count > 0 ? "inline-flex" : "none";
+  if ($("svcSelCount")) $("svcSelCount").textContent = `${count} selected`;
+  syncMasterCheckbox("cbAllSvc", ".svc-cb");
+}
+
+function updateTaskSelectionUI() {
+  const count = document.querySelectorAll(".task-cb:checked").length;
+  if ($("btnUnselectTasks")) $("btnUnselectTasks").style.display = count > 0 ? "inline-flex" : "none";
+  syncMasterCheckbox("cbAllTasks", ".task-cb");
+}
+
 function pushSpark(ramPct, cpuPct) {
   sparkHistory.push({ ram: Number(ramPct) || 0, cpu: Number(cpuPct) || 0 });
   if (sparkHistory.length > 26) sparkHistory.shift();
-  drawSparkline();
 }
 
 function cpuLoadLabel(pct, cores, threads) {
   const cTxt = cores && threads ? `${cores}C/${threads}T` : "CPU";
   const lvl = pct >= 70 ? "Heavy load" : (pct >= 30 ? "Normal load" : "Low load");
   return `${lvl} · ${cTxt}`;
-}
-
-function drawSparkline() {
-  const pts = sparkHistory.length >= 2 ? sparkHistory : [sparkHistory[0] || { ram: 0, cpu: 0 }, sparkHistory[0] || { ram: 0, cpu: 0 }];
-  const w = 76, h = 20, padT = 2, padB = 2;
-  const usable = h - padT - padB;
-  const step = w / Math.max(1, pts.length - 1);
-  const coords = pts.map((pt, i) => [
-    +(i * step).toFixed(1),
-    +(padT + usable * (1 - Math.min(100, Math.max(0, pt.cpu)) / 100)).toFixed(1)
-  ]);
-  const line = coords.map((c, i) => `${i === 0 ? "M" : "L"}${c[0]},${c[1]}`).join(" ");
-  const area = `${line} L${coords[coords.length - 1][0]},${h - 1} L${coords[0][0]},${h - 1} Z`;
-  $("svgSparkline").innerHTML = `
-    <path d="${area}" fill="var(--accent-soft)" stroke="none"/>
-    <path d="${line}" fill="none" stroke="var(--accent)" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/>
-  `;
 }
 
 function drawTypeStackedBar(breakdown) {
@@ -1239,9 +1673,23 @@ function renderTreemap(items) {
 
 function updateCacheReadout() {
   let sum = 0;
-  document.querySelectorAll(".cache-cb:checked").forEach((cb) => { sum += parseFloat(cb.dataset.gb || "0"); });
-  $("cacheTotalReadout").textContent = `Selected: ${sum.toFixed(2)} GB`;
-  $("btnRunSafeClean").textContent = sum >= 0.01 ? `Clean Selected (${sum.toFixed(2)} GB)` : "Clean Selected";
+  let count = 0;
+  let nonAdminCount = 0;
+  let adminCount = 0;
+  document.querySelectorAll(".cache-cb:checked").forEach((cb) => {
+    count++;
+    sum += parseFloat(cb.dataset.gb || "0");
+    if (cb.dataset.admin === "1") adminCount++;
+    else nonAdminCount++;
+  });
+  $("cacheTotalReadout").textContent = count > 0
+    ? `Selected: ${count} item(s) (${sum.toFixed(2)} GB)`
+    : "Selected: 0 items (0.00 GB)";
+  $("btnRunSafeClean").textContent = nonAdminCount > 0 ? `Clean Selected (${nonAdminCount})` : "Clean Selected";
+  $("btnRunSafeClean").disabled = nonAdminCount === 0 && adminCount === 0;
+  $("btnRunAdminClean").textContent = adminCount > 0 ? `Admin Clean (${adminCount} UAC)` : "Admin Clean (UAC)";
+  if ($("btnUnselectCaches")) $("btnUnselectCaches").style.display = count > 0 ? "inline-flex" : "none";
+  syncMasterCheckbox("cbAllCaches", ".cache-cb");
 }
 
 function updateSessionImpact(d) {
@@ -1281,13 +1729,8 @@ function renderScan(d) {
   $("ribUsedSummary").textContent = `Used ${volSys.usedGB} GB`;
   updateCapacityBar(volSys, (d.pagefileGB || 0) + (d.hiberfilGB || 0), 0);
 
-  // Vitals row
-  $("mRam").textContent = `${d.ramUsedPct}%`;
-  $("mRam").className = "v-v " + (d.ramUsedPct >= 82 ? "danger" : (d.ramUsedPct >= 70 ? "warn" : ""));
-  $("mRamSub").textContent = `${d.ramFreeGB} / ${d.ramTotalGB} GB free`;
-  $("mCpu").textContent = `${Math.round(d.cpuPct || 0)}%`;
-  $("mCpu").className = "v-v " + (d.cpuPct >= 85 ? "danger" : (d.cpuPct >= 65 ? "warn" : ""));
-  $("mCpuSub").textContent = cpuLoadLabel(d.cpuPct || 0, d.cpuCores, d.cpuThreads);
+  // 4-Card Hardware Arc Gauges
+  updateHardwareGauges(d);
   pushSpark(d.ramUsedPct, d.cpuPct);
 
   const isSaver = (d.activePowerName || "").toLowerCase().includes("power saver");
@@ -1345,17 +1788,47 @@ function renderScan(d) {
 
   // Findings feed
   const issues = [];
-  if (isSaver) issues.push({ sev: "high", title: "CPU throttled by Power saver while on AC", sub: "Switch power plan to Balanced for full clock speed.", btn: "Switch Balanced", act: "fix_power" });
-  if (volSys.freePct < 15) issues.push({ sev: "high", title: `${sysDrive} drive down to ${volSys.freeGB} GB (${volSys.freePct}%)`, sub: "SSDs slow down under 15% free space.", btn: "Clean storage", act: "go_storage" });
-  if (bloatProcs.length > 0) issues.push({ sev: "med", title: `${bloatProcs.length} bloat process(es) active`, sub: bloatProcs.map((p) => p.name).join(", "), btn: "Stop bloat", act: "stop_bloat" });
+  if (isSaver) issues.push({
+    sev: "high", title: "CPU throttled by Power saver mode",
+    sub: "Your laptop may run noticeably slower. Switch to Balanced for normal performance.",
+    detail: "Windows Power saver limits CPU clock speeds even when plugged in, which makes apps, browsers, and builds feel sluggish.",
+    actionNote: "Switches the active Windows power plan to Balanced. Fully reversible from Quick Controls or Windows Settings.",
+    btn: "Switch Balanced", act: "fix_power"
+  });
+  if (volSys.freePct < 15) issues.push({
+    sev: "high", title: `${sysDrive} drive is low on free space (${volSys.freeGB} GB / ${volSys.freePct}%)`,
+    sub: "SSDs slow down when less than 15% free space remains.",
+    detail: "Solid-state drives need free space for wear-leveling and write caching. Keeping at least 15% free prevents sudden slowdowns and Windows Update failures.",
+    actionNote: "Opens the Storage view where you can preview exact files before cleaning caches or moving large folders.",
+    btn: "Clean storage", act: "go_storage"
+  });
+  if (bloatProcs.length > 0) issues.push({
+    sev: "med", title: `${bloatProcs.length} optional background process(es) running`,
+    sub: bloatProcs.map((p) => p.name).join(", "),
+    detail: "These background processes are flagged as optional utilities or bloatware that consume RAM while idle.",
+    actionNote: "Stops only the flagged non-system processes. You can reopen them anytime from the Start Menu.",
+    btn: "Stop bloat", act: "stop_bloat"
+  });
   const bloatApps = (d.installedApps || []).filter((a) => a.isBloat);
-  if (bloatApps.length > 0) issues.push({ sev: "med", title: `${bloatApps.length} flagged bloat/PUP apps installed`, sub: "Review Win32 and Microsoft Store packages.", btn: "Review apps", act: "go_apps" });
-  if (!issues.length) issues.push({ sev: "ok", title: "No critical bottlenecks detected", sub: "Power plan, RAM pressure, and system drive headroom look clean.", btn: "", act: "" });
+  if (bloatApps.length > 0) issues.push({
+    sev: "med", title: `${bloatApps.length} flagged optional/bloat app(s) installed`,
+    sub: "Review Win32 and Microsoft Store packages before removing anything.",
+    detail: "WinPare flags common pre-installed utilities, duplicate runtimes, or third-party updaters so you can review them manually.",
+    actionNote: "Opens the Apps tab pre-filtered to flagged apps. Nothing is removed automatically.",
+    btn: "Review apps", act: "go_apps"
+  });
+  if (!issues.length) issues.push({
+    sev: "ok", title: "No critical bottlenecks detected",
+    sub: "Power plan, RAM usage, and system drive space look healthy.",
+    detail: "Your current power scheme is not throttling CPU, drive free space is above 15%, and no flagged background bloat is active.",
+    actionNote: "No action required.",
+    btn: "", act: ""
+  });
 
-  $("tabFeedIssues").textContent = `Needs Attention (${issues[0].sev === "ok" ? 0 : issues.length})`;
-  $("issueCountSub").textContent = issues[0].sev === "ok" ? "System looks healthy" : `${issues.length} actionable finding(s)`;
-  $("findingsBox").innerHTML = issues.map((it) => `
-    <div class="f-row">
+  $("tabFeedIssues").textContent = `Attention & Controls (${issues[0].sev === "ok" ? 0 : issues.length})`;
+  $("issueCountSub").textContent = issues[0].sev === "ok" ? "System looks healthy" : `${issues.length} issue(s) found · click any item for details`;
+  $("findingsBox").innerHTML = issues.map((it, idx) => `
+    <div class="f-row clickable" data-issue-idx="${idx}">
       <div class="f-l">
         <span class="dot ${it.sev}"></span>
         <div>
@@ -1366,16 +1839,30 @@ function renderScan(d) {
       ${it.btn ? `<button class="btn sm ${it.sev === "high" ? "primary" : ""}" data-issue-act="${it.act}">${escHtml(it.btn)}</button>` : `<span class="badge ok">OK</span>`}
     </div>`).join("");
 
+  function triggerIssueAction(a) {
+    if (a === "go_storage") switchView("viewStorage");
+    else if (a === "go_apps") { $("selAppFilter").value = "BLOAT"; renderApps(); switchView("viewApps"); }
+    else if (a === "stop_bloat") $("btnKillAllBloat").click();
+    else if (a === "fix_power") {
+      const bal = (d.powerPlans || []).find((p) => p.name.toLowerCase().includes("balanced"));
+      if (bal) runActions([{ type: "set_power", guid: bal.guid }]);
+      else banner("Could not find a Balanced power plan on this PC. Select one in Quick Controls.", "warn");
+    }
+  }
+
   $("findingsBox").querySelectorAll("[data-issue-act]").forEach((b) => {
-    b.onclick = () => {
-      const a = b.dataset.issueAct;
-      if (a === "go_storage") switchView("viewStorage");
-      else if (a === "go_apps") { $("selAppFilter").value = "BLOAT"; renderApps(); switchView("viewApps"); }
-      else if (a === "stop_bloat") $("btnKillAllBloat").click();
-      else if (a === "fix_power") {
-        const bal = (d.powerPlans || []).find((p) => p.name.toLowerCase().includes("balanced"));
-        if (bal) runActions([{ type: "set_power", guid: bal.guid }]);
-      }
+    b.onclick = (e) => { e.stopPropagation(); triggerIssueAction(b.dataset.issueAct); };
+  });
+  $("findingsBox").querySelectorAll("div[data-issue-idx]").forEach((row) => {
+    row.onclick = () => {
+      const it = issues[Number(row.dataset.issueIdx)];
+      if (!it) return;
+      const foot = it.btn ? `<button class="btn sm primary" id="drIssueBtn">${escHtml(it.btn)}</button>` : "";
+      openInspector(it.title, it.sev === "ok" ? "Healthy" : "Diagnostic finding", renderCategorySvg(it.sev === "high" ? "warn" : "win"), [
+        { label: "Why This Matters", value: it.detail },
+        { label: "What Happens Next", value: it.actionNote }
+      ], foot);
+      if (it.btn) $("drIssueBtn").onclick = () => { closeInspector(); triggerIssueAction(it.act); };
     };
   });
 
@@ -1446,9 +1933,35 @@ function renderScan(d) {
       <td><span class="badge ${stCls}">${escHtml(t.state)}</span></td>
     </tr>`;
   }).join("") || `<tr><td colspan="3">No third-party tasks found.</td></tr>`;
+  document.querySelectorAll(".task-cb").forEach((cb) => cb.addEventListener("change", updateTaskSelectionUI));
+  updateTaskSelectionUI();
 
-  // Startup
-  $("startupRows").innerHTML = (d.startup || []).map((st, idx) => {
+  renderStartup();
+
+  syncSortArrows();
+  bindDynamicHandlers();
+}
+
+function renderStartup() {
+  if (!scanData) return;
+  const filter = $("selStartupFilter") ? $("selStartupFilter").value : "ALL";
+  const sort = $("selStartupSort") ? $("selStartupSort").value : "ENABLED_FIRST";
+  const all = scanData.startup || [];
+  let rows = all.filter((st) => {
+    if (filter === "ENABLED" && !st.enabled) return false;
+    if (filter === "DISABLED" && st.enabled) return false;
+    return true;
+  });
+  rows = rows.slice().sort((a, b) => {
+    if (sort === "DISABLED_FIRST") return (a.enabled ? 1 : 0) - (b.enabled ? 1 : 0) || (a.name || "").localeCompare(b.name || "");
+    if (sort === "NAME") return (a.name || "").localeCompare(b.name || "");
+    if (sort === "SCOPE") return (a.scope || "").localeCompare(b.scope || "") || (a.name || "").localeCompare(b.name || "");
+    return (b.enabled ? 1 : 0) - (a.enabled ? 1 : 0) || (a.name || "").localeCompare(b.name || "");
+  });
+  const enCount = all.filter((x) => x.enabled).length;
+  if ($("startupCountSub")) $("startupCountSub").textContent = `${enCount} enabled · ${all.length - enCount} disabled`;
+
+  $("startupRows").innerHTML = rows.map((st, idx) => {
     const toggleBtn = st.toggleable
       ? `<button class="btn sm ${st.enabled ? "soft-danger" : "primary"}" data-toggle-st="${escHtml(st.name)}" data-st-en="${st.enabled ? "0" : "1"}">${st.enabled ? "Disable" : "Enable"}</button>`
       : `<button class="btn sm" data-tool="startup_apps">Win UI</button>`;
@@ -1459,18 +1972,19 @@ function renderScan(d) {
       <td><span class="path-code">${escHtml(st.command)}</span></td>
       <td class="act-col">${toggleBtn}</td>
     </tr>`;
-  }).join("") || `<tr><td colspan="5">No startup entries found.</td></tr>`;
-
+  }).join("") || `<tr><td colspan="5"><div class="empty-state">No startup items match this filter.<button class="btn sm" id="btnResetStFilter">Reset Filter</button></div></td></tr>`;
+  if ($("btnResetStFilter")) {
+    $("btnResetStFilter").onclick = () => { $("selStartupFilter").value = "ALL"; renderStartup(); };
+  }
   $("startupRows").querySelectorAll("tr[data-st-idx]").forEach((tr) => {
     tr.onclick = (e) => {
       if (e.target.closest("button,input,select")) return;
-      const st = (scanData?.startup || [])[Number(tr.dataset.stIdx)];
+      const st = rows[Number(tr.dataset.stIdx)];
       if (st) inspectStartup(st);
     };
   });
-
-  syncSortArrows();
   bindDynamicHandlers();
+  syncSortArrows();
 }
 
 function renderHardwareHealthPanels(d) {
@@ -1547,17 +2061,12 @@ function renderCaches(list, loading = false) {
   }
 
   const cat = $("selCacheCat").value;
-  const tier = $("selCacheTier").value;
   const sort = $("selCacheSort").value;
   const safetyOrder = { "SAFE CACHE": 1, "DEV CACHE": 2, "VERIFY FIRST": 3, "ADMIN / UAC": 4, "DISK CLEANUP": 5 };
 
   let rows = fullList.filter((c) => {
     if (cat === "ADMIN") { if (!c.admin && c.mode !== "disk_cleanup_only") return false; }
     else if (cat !== "ALL" && c.safety !== cat) return false;
-    const mb = c.sizeMB || (c.sizeGB || 0) * 1024;
-    if (tier === "LARGE" && mb < 1024) return false;
-    if (tier === "MEDIUM" && (mb < 100 || mb >= 1024)) return false;
-    if (tier === "SMALL" && mb >= 100) return false;
     return true;
   });
 
@@ -1582,14 +2091,19 @@ function renderCaches(list, loading = false) {
       : (c.admin
         ? `<button class="btn sm danger" data-admin-cache="${escHtml(c.id)}">Clean (UAC)</button>`
         : `<button class="btn sm ${isSafe ? "primary" : ""}" data-clean-cache="${escHtml(c.id)}" data-safety="${escHtml(c.safety)}">Clean</button>`);
+    const blockedBadge = c.blockedReason ? `<span class="badge danger" title="${escHtml(c.blockedReason)}">BLOCKED</span>` : "";
+    const countTxt = c.fileCount > 0 ? ` · ${c.fileCount} files` : "";
     return `<tr class="clickable" data-cache-id="${escHtml(c.id)}">
       <td><input type="checkbox" class="cache-cb" value="${escHtml(c.id)}" data-gb="${c.sizeGB}" data-mb="${mb}" data-admin="${c.admin ? "1" : "0"}" data-safety="${escHtml(c.safety)}" ${checked} ${cbDis} /></td>
-      <td><div class="app-cell">${renderCategorySvg(cacheIconKind(c.id))}<div><strong>${escHtml(c.label)}</strong><span class="path-code">${escHtml((c.paths || []).join(" ; "))}</span></div></div></td>
-      <td><div class="btn-row"><span class="badge ${cls}">${escHtml(c.safety)}</span>${sizeTierTag(mb)}</div></td>
+      <td><div class="app-cell">${renderCategorySvg(cacheIconKind(c.id))}<div><strong>${escHtml(c.label)}</strong><span class="path-code">${escHtml((c.paths || []).join(" ; "))}${countTxt}</span></div></div></td>
+      <td><div class="btn-row"><span class="badge ${cls}">${escHtml(c.safety)}</span>${sizeTierTag(mb)}${blockedBadge}</div></td>
       <td class="num-col">${c.sizeGB >= 0.05 ? c.sizeGB.toFixed(2) + " GB" : c.sizeMB.toFixed(0) + " MB"}</td>
       <td class="act-col"><div class="btn-row">${actBtn}<button class="btn sm" data-open-path="${firstPath}">Open</button></div></td>
     </tr>`;
-  }).join("") || `<tr><td colspan="5">No caches match this category / size filter.</td></tr>`;
+  }).join("") || `<tr><td colspan="5"><div class="empty-state">No caches match this filter.<button class="btn sm" id="btnResetCacheFilter">Reset Filters</button></div></td></tr>`;
+  if ($("btnResetCacheFilter")) {
+    $("btnResetCacheFilter").onclick = () => { $("selCacheCat").value = "ALL"; renderCaches(fullList, false); };
+  }
 
   $("cacheRows").querySelectorAll("tr[data-cache-id]").forEach((tr) => {
     tr.onclick = (e) => {
@@ -1631,7 +2145,10 @@ function renderProcesses() {
       <td class="num-col">${p.cpuSec}s</td>
       <td class="act-col">${p.killable ? `<button class="btn sm ${p.category === "BLOAT" ? "danger" : ""}" data-kill="${escHtml(p.name)}">Stop</button>` : `<span class="badge muted">System</span>`}</td>
     </tr>`;
-  }).join("") || `<tr><td colspan="6">No matching processes.</td></tr>`;
+  }).join("") || `<tr><td colspan="6"><div class="empty-state">No matching processes.<button class="btn sm" id="btnResetProcFilter">Reset Filters</button></div></td></tr>`;
+  if ($("btnResetProcFilter")) {
+    $("btnResetProcFilter").onclick = () => { $("inpProcFilter").value = ""; $("selProcCat").value = "ALL"; renderProcesses(); };
+  }
   $("procRows").querySelectorAll("tr[data-proc-name]").forEach((tr) => {
     tr.onclick = (e) => {
       if (e.target.closest("button,input,select")) return;
@@ -1639,15 +2156,35 @@ function renderProcesses() {
       if (p) inspectProcess(p);
     };
   });
-  document.querySelectorAll("[data-kill]").forEach((btn) => { btn.onclick = () => runActions([{ type: "kill_process", name: btn.dataset.kill }]); });
+  document.querySelectorAll("[data-kill]").forEach((btn) => {
+    btn.onclick = async () => {
+      const name = btn.dataset.kill;
+      const p = rows.find((x) => x.name === name);
+      const ok = await confirmDestructive({
+        title: `Stop process "${name}"?`,
+        subtitle: p ? `${p.count} instance(s) · ${p.privateMB} MB private RAM` : "",
+        danger: true,
+        warningText: "Unsaved work inside this app may be lost. Windows core processes remain protected.",
+        confirmLabel: "Stop Process"
+      });
+      if (ok) runActions([{ type: "kill_process", name }]);
+    };
+  });
   syncSortArrows();
 }
 
 function renderServices() {
   if (!scanData) return;
   const q = $("inpSvcFilter").value.trim().toLowerCase();
+  const mode = $("selSvcFilter") ? $("selSvcFilter").value : "ALL";
   const sort = $("selSvcSort").value;
-  let rows = (scanData.services || []).filter((s) => !q || ((s.Name || "") + " " + (s.DisplayName || "") + " " + (s.category || "")).toLowerCase().includes(q));
+  let rows = (scanData.services || []).filter((s) => {
+    if (mode === "RUNNING" && s.State !== "Running") return false;
+    if (mode === "AUTO" && s.StartMode !== "Auto") return false;
+    if ((mode === "DEV / DB" || mode === "BLOAT / OEM") && s.category !== mode) return false;
+    if (q && !((s.Name || "") + " " + (s.DisplayName || "") + " " + (s.category || "")).toLowerCase().includes(q)) return false;
+    return true;
+  });
   rows = rows.slice().sort((a, b) => {
     if (sort === "AUTO") return (b.StartMode === "Auto" ? 1 : 0) - (a.StartMode === "Auto" ? 1 : 0) || (a.DisplayName || "").localeCompare(b.DisplayName || "");
     if (sort === "CAT") return (a.category || "").localeCompare(b.category || "") || (a.DisplayName || "").localeCompare(b.DisplayName || "");
@@ -1665,7 +2202,12 @@ function renderServices() {
       <td><span class="badge ${stCls}">${escHtml(s.State)}</span></td>
       <td><span class="badge ${mCls}">${escHtml(s.StartMode)}</span></td>
     </tr>`;
-  }).join("") || `<tr><td colspan="5">No matching services.</td></tr>`;
+  }).join("") || `<tr><td colspan="5"><div class="empty-state">No matching services.<button class="btn sm" id="btnResetSvcFilter">Reset Filters</button></div></td></tr>`;
+  if ($("btnResetSvcFilter")) {
+    $("btnResetSvcFilter").onclick = () => { $("inpSvcFilter").value = ""; if ($("selSvcFilter")) $("selSvcFilter").value = "ALL"; renderServices(); };
+  }
+  document.querySelectorAll(".svc-cb").forEach((cb) => cb.addEventListener("change", updateSvcSelectionUI));
+  updateSvcSelectionUI();
   $("svcRows").querySelectorAll("tr[data-svc-name]").forEach((tr) => {
     tr.onclick = (e) => {
       if (e.target.closest("button,input,select")) return;
@@ -1694,7 +2236,6 @@ function renderApps() {
   if (!scanData) return;
   const q = $("inpAppFilter").value.trim().toLowerCase();
   const mode = $("selAppFilter").value;
-  const tier = $("selAppTier").value;
   const sort = $("selAppSort").value;
   let rows = (scanData.installedApps || []).filter((a) => {
     if (mode === "BLOAT" && !a.isBloat) return false;
@@ -1702,14 +2243,20 @@ function renderApps() {
     if (mode === "STORE" && a.appType !== "STORE") return false;
     if (mode === "WIN32" && a.appType === "STORE") return false;
     if (mode === "DUPLICATE" && !a.isDuplicate) return false;
-    const mb = a.sizeMB || 0;
-    if (tier === "HUGE" && mb < 1024) return false;
-    if (tier === "MED" && (mb < 100 || mb >= 1024)) return false;
-    if (tier === "SMALL" && mb >= 100) return false;
     if (q && !((a.name || "") + " " + (a.publisher || "")).toLowerCase().includes(q)) return false;
     return true;
   });
   rows = rows.slice().sort((a, b) => {
+    if (sort === "DATE_DESC") {
+      const da = a.installDateNum || 0, db = b.installDateNum || 0;
+      if (da !== db) return db - da;
+      return (a.name || "").localeCompare(b.name || "");
+    }
+    if (sort === "DATE_ASC") {
+      const da = a.installDateNum || 99999999, db = b.installDateNum || 99999999;
+      if (da !== db) return da - db;
+      return (a.name || "").localeCompare(b.name || "");
+    }
     if (sort === "SIZE_DESC") return (b.sizeMB || 0) - (a.sizeMB || 0);
     if (sort === "SIZE_ASC") return (a.sizeMB || 0) - (b.sizeMB || 0);
     if (sort === "NAME") return (a.name || "").localeCompare(b.name || "");
@@ -1720,10 +2267,10 @@ function renderApps() {
     const flags = [];
     flags.push(`<span class="badge ${a.appType === "STORE" ? "accent" : "muted"}">${escHtml(a.appType || "WIN32")}</span>`);
     if (a.isBloat) flags.push(`<span class="badge danger">BLOAT</span>`);
-    if (a.isDuplicate) flags.push(`<span class="badge warn">DUPLICATE</span>`);
-    if ((a.sizeMB || 0) >= 1024) flags.push(`<span class="badge warn">1GB+</span>`);
-    if (wu) flags.push(`<span class="badge ok">Update -> ${escHtml(wu.availableVersion)}</span>`);
+    if (a.isDuplicate) flags.push(`<span class="badge warn">DUP</span>`);
+    if (wu) flags.push(`<span class="badge ok">Update ${escHtml(wu.availableVersion)}</span>`);
     const sz = a.sizeMB >= 1024 ? `${(a.sizeMB / 1024).toFixed(2)} GB` : (a.sizeMB > 0 ? `${a.sizeMB.toFixed(0)} MB` : "--");
+    const dt = a.installDate || "--";
     const uninstData = escHtml(a.uninstall || "");
     const fbCls = a.isBloat ? "cat-danger" : (a.appType === "STORE" ? "" : "cat-muted");
     const updBtn = wu ? `<button class="btn sm primary" data-winget-up="${escHtml(wu.id)}">Update</button>` : "";
@@ -1731,10 +2278,16 @@ function renderApps() {
       <td><input type="checkbox" class="app-cb" data-name="${escHtml(a.name)}" data-type="${escHtml(a.appType || "WIN32")}" data-uninst="${uninstData}" data-bloat="${a.isBloat ? "1" : "0"}" data-dup="${a.isDuplicate ? "1" : "0"}" /></td>
       <td><div class="app-cell">${renderIcon(a.iconId, a.name, fbCls)}<div><strong>${escHtml(a.name)}</strong><span class="path-code">${escHtml(a.publisher || "Unknown")} ${a.version ? "· v" + escHtml(a.version) : ""}</span></div></div></td>
       <td><div class="btn-row">${flags.join("")}</div></td>
+      <td class="num-col muted" style="font-weight:400">${escHtml(dt)}</td>
       <td class="num-col">${sz}</td>
       <td class="act-col"><div class="btn-row">${updBtn}<button class="btn sm ${a.isBloat ? "danger" : "soft-danger"}" data-uninst-btn="${escHtml(a.name)}" data-uninst-type="${escHtml(a.appType || "WIN32")}" data-uninst-cmd="${uninstData}">Uninstall</button></div></td>
     </tr>`;
-  }).join("") || `<tr><td colspan="5">No matching apps for this filter.</td></tr>`;
+  }).join("") || `<tr><td colspan="6"><div class="empty-state">No matching apps for this filter.<button class="btn sm" id="btnResetAppFilter">Reset Filters</button></div></td></tr>`;
+  if ($("btnResetAppFilter")) {
+    $("btnResetAppFilter").onclick = () => { $("inpAppFilter").value = ""; $("selAppFilter").value = "ALL"; renderApps(); };
+  }
+  document.querySelectorAll(".app-cb").forEach((cb) => cb.addEventListener("change", updateAppSelectionUI));
+  updateAppSelectionUI();
 
   $("appRows").querySelectorAll("tr[data-app-idx]").forEach((tr) => {
     tr.onclick = (e) => {
@@ -1744,17 +2297,33 @@ function renderApps() {
     };
   });
   document.querySelectorAll("[data-winget-up]").forEach((b) => {
-    b.onclick = () => {
+    b.onclick = async () => {
       const id = b.dataset.wingetUp;
-      if (!confirm(`Update package "${id}" via Winget?`)) return;
-      runActions([{ type: "winget_upgrade", id }]);
+      const u = wingetMap[id];
+      const ok = await confirmDestructive({
+        title: `Update "${u ? u.name : id}" via Winget?`,
+        subtitle: u ? `${u.currentVersion} -> ${u.availableVersion} (${id})` : id,
+        info: true,
+        warningText: "Winget will download and run the official package installer silently. Close the app first if it is running.",
+        confirmLabel: "Start Update"
+      });
+      if (ok) runActions([{ type: "winget_upgrade", id }]);
     };
   });
   document.querySelectorAll("[data-uninst-btn]").forEach((b) => {
-    b.onclick = () => {
+    b.onclick = async () => {
       const n = b.dataset.uninstBtn, t = b.dataset.uninstType, u = b.dataset.uninstCmd;
-      if (!confirm(`Uninstall "${n}"?`)) return;
-      runActions([{ type: "launch_uninstaller", name: n, appType: t, uninstall: u }]);
+      const ok = await confirmDestructive({
+        title: `Uninstall "${n}"?`,
+        subtitle: t === "STORE" ? "Microsoft Store (AppX) package" : "Win32 Desktop Application",
+        danger: true,
+        warningText: t === "STORE"
+          ? "Removes this Store app package for your Windows account."
+          : "Launches the app's official uninstaller so you can review and finish removal.",
+        bodyHtml: u ? `<div class="cfm-list mono">${escHtml(u)}</div>` : "",
+        confirmLabel: t === "STORE" ? "Uninstall App" : "Launch Uninstaller"
+      });
+      if (ok) runActions([{ type: "launch_uninstaller", name: n, appType: t, uninstall: u }]);
     };
   });
   syncSortArrows();
@@ -1762,17 +2331,29 @@ function renderApps() {
 
 function bindDynamicHandlers() {
   document.querySelectorAll("[data-clean-cache]").forEach((btn) => {
-    btn.onclick = () => {
-      const id = btn.dataset.cleanCache;
-      if (btn.dataset.safety === "VERIFY FIRST" && !confirm(`Confirm cleaning "${id}"?`)) return;
-      runActions([{ type: "clean_cache", id }]);
-    };
+    btn.onclick = () => confirmAndCleanCaches([btn.dataset.cleanCache], false);
   });
-  document.querySelectorAll("[data-admin-cache]").forEach((btn) => { btn.onclick = () => runAdminOps([{ type: "admin_cache", id: btn.dataset.adminCache }]); });
+  document.querySelectorAll("[data-admin-cache]").forEach((btn) => {
+    btn.onclick = () => confirmAndCleanCaches([btn.dataset.adminCache], true);
+  });
   document.querySelectorAll("[data-open-path]").forEach((btn) => { btn.onclick = () => runActions([{ type: "open_tool", tool: "open_folder", path: btn.dataset.openPath }]); });
   document.querySelectorAll("[data-tool]").forEach((btn) => { btn.onclick = () => runActions([{ type: "open_tool", tool: btn.dataset.tool }]); });
   document.querySelectorAll("[data-action-simple]").forEach((btn) => { btn.onclick = () => runActions([{ type: btn.dataset.actionSimple }]); });
-  document.querySelectorAll("[data-sys-repair]").forEach((btn) => { btn.onclick = () => runAdminOps([{ type: "sys_repair", which: btn.dataset.sysRepair }]); });
+  document.querySelectorAll("[data-sys-repair]").forEach((btn) => {
+    btn.onclick = async () => {
+      const w = btn.dataset.sysRepair;
+      const ok = await confirmDestructive({
+        title: w === "sfc_scan" ? "Run System File Checker (sfc /scannow)?" : "Run DISM CheckHealth?",
+        subtitle: "Requires Windows Administrator (UAC)",
+        info: true,
+        warningText: w === "sfc_scan"
+          ? "Scans and repairs corrupted Windows system files. This can take several minutes."
+          : "Checks the Windows component store for corruption (read-only check).",
+        confirmLabel: "Continue to UAC"
+      });
+      if (ok) runAdminOps([{ type: "sys_repair", which: w }]);
+    };
+  });
   document.querySelectorAll("[data-toggle-st]").forEach((btn) => {
     btn.onclick = () => runActions([{ type: "toggle_startup_hkcu", name: btn.dataset.toggleSt, enable: btn.dataset.stEn === "1" }]);
   });
@@ -1804,12 +2385,7 @@ async function runFullScan() {
 async function runPulseOnce() {
   try {
     const p = await apiGet("/api/pulse");
-    $("mRam").textContent = `${p.ramUsedPct}%`;
-    $("mRam").className = "v-v " + (p.ramUsedPct >= 82 ? "danger" : (p.ramUsedPct >= 70 ? "warn" : ""));
-    $("mRamSub").textContent = `${p.ramFreeGB} / ${p.ramTotalGB} GB free`;
-    $("mCpu").textContent = `${Math.round(p.cpuPct || 0)}%`;
-    $("mCpu").className = "v-v " + (p.cpuPct >= 85 ? "danger" : (p.cpuPct >= 65 ? "warn" : ""));
-    $("mCpuSub").textContent = cpuLoadLabel(p.cpuPct || 0, scanData && scanData.cpuCores, scanData && scanData.cpuThreads);
+    updateHardwareGauges(p);
     pushSpark(p.ramUsedPct, p.cpuPct);
   } catch {}
 }
@@ -1818,7 +2394,7 @@ function startPulseLoop() {
   if (pulseTimer) clearInterval(pulseTimer);
   pulseActive = true;
   $("btnPulse").classList.remove("paused");
-  $("liveLabel").textContent = "Live · 3s";
+  $("liveLabel").textContent = "Live Monitor";
   pulseTimer = setInterval(runPulseOnce, 3000);
 }
 
@@ -1831,28 +2407,60 @@ function stopPulseLoop() {
 
 async function runActions(actions) {
   if (!actions.length) return;
-  banner(`Running ${actions.length} action(s)...`);
+  banner(`Running ${actions.length} action(s)...`, "loading");
   try {
     const res = await apiPost("/api/action", { actions });
+    if (res.error) {
+      banner(res.error, "error");
+      log("[ERR] " + res.error, true);
+      return;
+    }
+    const results = res.results || [];
     let freed = 0;
-    for (const r of res.results || []) { freed += r.freedGB || 0; log(`[${r.ok ? "OK" : "ERR"}] ${r.message}`, true); }
+    let okCount = 0;
+    const failMsgs = [];
+    for (const r of results) {
+      if (r.ok) {
+        okCount++;
+        freed += r.freedGB || 0;
+      } else {
+        failMsgs.push(r.message || "Unknown error");
+      }
+      log(`[${r.ok ? "OK" : "ERR"}] ${r.message}`, !r.ok);
+    }
     lastFreedGB = +(lastFreedGB + freed).toFixed(2);
-    banner(freed > 0 ? `Done! Freed ~${freed.toFixed(2)} GB.` : "Action completed.");
+    if (failMsgs.length > 0 && okCount === 0) {
+      banner(failMsgs[0], "error");
+    } else if (failMsgs.length > 0) {
+      banner(`${okCount} succeeded, ${failMsgs.length} failed. First error: ${failMsgs[0]}`, "warn");
+    } else {
+      const okSummary = results.length === 1 && results[0].message
+        ? results[0].message
+        : (freed > 0 ? `Done. Reclaimed ~${freed.toFixed(2)} GB across ${okCount} action(s).` : `Completed ${okCount} action(s).`);
+      banner(okSummary, "success");
+    }
     await runFullScan();
-  } catch (e) { banner("Action failed: " + e, true); log("ERROR: " + e, true); }
+  } catch (e) {
+    banner("Request failed: " + (e.message || e) + ". Make sure WinPare is still running.", "error");
+    log("ERROR: " + e, true);
+  }
 }
 
 async function runAdminOps(ops) {
-  if (!ops.length) { banner("Select at least one item first.", true); return; }
-  banner(`Opening Windows UAC prompt for ${ops.length} op(s)...`);
+  if (!ops.length) { banner("Select at least one item first.", "warn"); return; }
+  banner(`Waiting for Windows UAC approval (${ops.length} operation(s))...`, "loading");
   log(`Admin UAC batch requested (${ops.length} op(s))...`, true);
   try {
     const res = await apiPost("/api/admin", { ops });
-    log(`[${res.ok ? "OK" : "WARN"}] ${res.message}`, true);
-    if (res.log) log(res.log.trim(), true);
-    banner(res.message, !res.ok);
+    const tag = res.timedOut ? "TIMEOUT" : (res.ok ? "OK" : "ERR");
+    log(`[${tag}] ${res.message}`, !res.ok);
+    if (res.log) log(res.log.trim(), !res.ok);
+    banner(res.message || (res.ok ? "Admin operations completed." : "Admin operation failed."), res.ok ? "success" : "error");
     await runFullScan();
-  } catch (e) { banner("Admin batch error: " + e, true); log("ERROR: " + e, true); }
+  } catch (e) {
+    banner("Admin operation error: " + (e.message || e), "error");
+    log("ERROR: " + e, true);
+  }
 }
 
 function renderExploreItems() {
@@ -1903,14 +2511,26 @@ function renderExploreItems() {
       <td class="num-col">${sizeStr}</td>
       <td class="act-col">${actionsHtml}</td>
     </tr>`;
-  }).join("") || `<tr><td colspan="4">No items match this size filter.</td></tr>`;
+  }).join("") || `<tr><td colspan="4"><div class="empty-state">No items match this size filter.<button class="btn sm" id="btnResetExpFilter">Reset Filter</button></div></td></tr>`;
+  if ($("btnResetExpFilter")) {
+    $("btnResetExpFilter").onclick = () => { $("selExpTier").value = "ALL"; renderExploreItems(); };
+  }
 
   document.querySelectorAll("[data-drill]").forEach((b) => (b.onclick = () => explorePath(b.dataset.drill, "folders")));
   document.querySelectorAll("[data-open-exp]").forEach((b) => (b.onclick = () => runActions([{ type: "open_tool", tool: "open_folder", path: b.dataset.openExp }])));
   document.querySelectorAll("[data-move-exp]").forEach((b) => {
     b.onclick = async () => {
       const p = b.dataset.moveExp, drv = b.dataset.moveDrv;
-      if (!confirm(`Move "${p}" to ${drv}\\WinPare_Archive?`)) return;
+      const it = items.find((x) => x.path === p);
+      const sz = it ? (it.sizeGB >= 0.05 ? `${it.sizeGB.toFixed(2)} GB` : `${it.sizeMB.toFixed(1)} MB`) : "unknown size";
+      const ok = await confirmDestructive({
+        title: `Move folder to ${drv}?`,
+        subtitle: `${sz}`,
+        warningText: `Files will be moved into ${drv}\\WinPare_Archive. WinPare will abort if a folder with the same name already exists there or if ${drv} lacks a 2 GB free-space margin.`,
+        bodyHtml: `<div class="cfm-list mono"><div>From: ${escHtml(p)}</div><div>To: ${escHtml(drv)}\\WinPare_Archive\\</div></div>`,
+        confirmLabel: `Move to ${drv}`
+      });
+      if (!ok) return;
       await runActions([{ type: "move_to_drive", path: p, drive: drv }]);
       await explorePath($("inpExplorePath").value, mode);
     };
@@ -1918,7 +2538,17 @@ function renderExploreItems() {
   document.querySelectorAll("[data-recycle-exp]").forEach((b) => {
     b.onclick = async () => {
       const p = b.dataset.recycleExp;
-      if (!confirm(`Send "${p}" to Recycle Bin?`)) return;
+      const it = items.find((x) => x.path === p);
+      const sz = it ? (it.sizeGB >= 0.05 ? `${it.sizeGB.toFixed(2)} GB` : `${it.sizeMB.toFixed(1)} MB`) : "unknown size";
+      const ok = await confirmDestructive({
+        title: `Send ${it && it.type === "DIR" ? "folder" : "file"} to Recycle Bin?`,
+        subtitle: `${sz}`,
+        info: true,
+        warningText: "This item will be moved to the Windows Recycle Bin so you can restore it if needed. Protected paths and junctions are blocked.",
+        bodyHtml: `<div class="cfm-list mono">${escHtml(p)}</div>`,
+        confirmLabel: "Move to Recycle Bin"
+      });
+      if (!ok) return;
       await runActions([{ type: "recycle_path", path: p }]);
       await explorePath($("inpExplorePath").value, mode);
     };
@@ -2048,7 +2678,10 @@ $("cmdInput").onkeydown = (e) => {
 
 document.addEventListener("keydown", (e) => {
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") { e.preventDefault(); openCmdPalette(); }
-  else if (e.key === "Escape") { closeCmdPalette(); closeInspector(); }
+  else if (e.key === "Escape") {
+    if ($("confirmBackdrop").classList.contains("open")) closeConfirm(false);
+    else { closeCmdPalette(); closeInspector(); }
+  }
 });
 
 // === NAVIGATION & EVENTS ===
@@ -2056,9 +2689,11 @@ document.querySelectorAll(".d-item").forEach((btn) => btn.addEventListener("clic
 document.querySelectorAll("#feedTabs .seg").forEach((btn) => btn.addEventListener("click", () => switchFeedTab(btn.dataset.feed)));
 $("btnJumpClean").onclick = () => switchView("viewStorage");
 $("btnJumpProcs").onclick = () => switchView("viewProcesses");
-$("vItemRam").onclick = () => switchFeedTab("feedMemory");
-$("vItemCpu").onclick = () => switchFeedTab("feedMemory");
-$("vItemPower").onclick = () => switchFeedTab("feedControls");
+$("gCardCpu").onclick = () => switchFeedTab("feedMemory");
+$("gCardRam").onclick = () => switchFeedTab("feedMemory");
+$("gCardGpu").onclick = () => $("hwFooterCard").click();
+$("gCardStorage").onclick = () => switchView("viewStorage");
+$("vItemPower").onclick = () => { switchFeedTab("feedIssues"); $("selPower").focus(); };
 $("vItemSsd").onclick = () => {
   if (!scanData) return;
   const dh = scanData.diskHealth || [];
@@ -2153,9 +2788,10 @@ $("btnExpViewTree").onclick = () => {
 $("btnScan").onclick = runFullScan;
 $("btnExport").onclick = exportReport;
 $("btnTheme").onclick = () => {
-  const dark = document.documentElement.getAttribute("data-theme") === "dark";
-  document.documentElement.setAttribute("data-theme", dark ? "light" : "dark");
-  $("btnTheme").textContent = dark ? "Dark Mode" : "Light Mode";
+  const next = document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark";
+  document.documentElement.setAttribute("data-theme", next);
+  $("btnTheme").textContent = next === "dark" ? "Light Mode" : "Dark Mode";
+  try { localStorage.setItem("winpare_theme", next); } catch {}
 };
 
 function isNewerVer(latest, current) {
@@ -2204,17 +2840,24 @@ $("btnCheckUpdate").onclick = async () => {
     banner("Update check failed: " + e.message, true);
     log("[ERR] Update check failed: " + e.message);
   } finally {
-    btn.disabled = false; btn.textContent = "Updates";
+    btn.disabled = false; btn.textContent = "Check Updates";
   }
 };
 $("btnDismissUpdate").onclick = () => { $("updateBanner").style.display = "none"; };
 
 $("btnPulse").onclick = () => { if (pulseActive) stopPulseLoop(); else { runPulseOnce(); startPulseLoop(); } };
 $("btnQuit").onclick = async () => {
-  if (!confirm("Shut down WinPare?")) return;
+  const ok = await confirmDestructive({
+    title: "Shut down WinPare?",
+    subtitle: "Stops the local 127.0.0.1 server and removes the tray icon.",
+    info: true,
+    warningText: "No running scans or changes remain active after exit.",
+    confirmLabel: "Quit WinPare"
+  });
+  if (!ok) return;
   try { await apiPost("/api/quit", {}); } catch {}
   stopPulseLoop();
-  banner("WinPare stopped cleanly. You can close this tab.");
+  banner("WinPare stopped cleanly. You can close this tab.", "success");
 };
 $("btnToggleLog").onclick = (e) => {
   e.stopPropagation();
@@ -2226,42 +2869,60 @@ $("logBarToggle").onclick = () => $("btnToggleLog").click();
 $("btnClearLog").onclick = (e) => { e.stopPropagation(); $("proofLog").textContent = "[CLEARED] Ready."; $("logPreview").textContent = "Cleared"; };
 
 $("btnApplyPower").onclick = () => runActions([{ type: "set_power", guid: $("selPower").value }]);
-$("btnEmptyBin").onclick = () => { if (confirm("Empty Windows Recycle Bin?")) runActions([{ type: "empty_recycle_bin" }]); };
-$("btnHiberToggle").onclick = () => runAdminOps([{ type: "hiberfil", enable: !((scanData?.hiberfilGB || 0) > 0) }]);
+$("btnEmptyBin").onclick = async () => {
+  const sz = scanData && scanData.recycleGB > 0 ? `${scanData.recycleGB} GB` : "contents";
+  const ok = await confirmDestructive({
+    title: "Empty Windows Recycle Bin?",
+    subtitle: `Estimated size: ${sz}`,
+    danger: true,
+    warningText: "Permanently deletes everything currently inside the Recycle Bin. This cannot be undone.",
+    confirmLabel: "Empty Recycle Bin"
+  });
+  if (ok) runActions([{ type: "empty_recycle_bin" }]);
+};
+$("btnHiberToggle").onclick = async () => {
+  const enable = !((scanData?.hiberfilGB || 0) > 0);
+  const ok = await confirmDestructive({
+    title: enable ? "Enable Windows Hibernation?" : "Disable Windows Hibernation?",
+    subtitle: "Requires Windows Administrator (UAC)",
+    warningText: enable
+      ? "Re-enables hiberfil.sys on your system drive (reserves several GB of space)."
+      : `Removes hiberfil.sys to reclaim ~${scanData?.hiberfilGB || 0} GB. Disables Hibernate and Fast Startup.`,
+    confirmLabel: enable ? "Enable via UAC" : "Disable via UAC"
+  });
+  if (ok) runAdminOps([{ type: "hiberfil", enable }]);
+};
 
 $("selCacheCat").onchange = () => renderCaches(scanData ? scanData.caches : [], false);
-$("selCacheTier").onchange = () => renderCaches(scanData ? scanData.caches : [], false);
 $("selCacheSort").onchange = () => renderCaches(scanData ? scanData.caches : [], false);
-$("selCacheQuick").onchange = () => {
-  const mode = $("selCacheQuick").value;
-  if (!mode) return;
-  document.querySelectorAll(".cache-cb").forEach((cb) => {
-    if (mode === "CLEAR") { cb.checked = false; return; }
-    if (cb.disabled) return;
-    if (mode === "SAFE") cb.checked = cb.dataset.safety === "SAFE CACHE";
-    else if (mode === "DEV") cb.checked = cb.dataset.safety === "DEV CACHE";
-    else if (mode === "VERIFY") cb.checked = cb.dataset.safety === "VERIFY FIRST";
-    else if (mode === "LARGE") cb.checked = parseFloat(cb.dataset.mb || "0") >= 1024;
-  });
+$("btnUnselectCaches").onclick = () => {
+  document.querySelectorAll(".cache-cb").forEach((cb) => { cb.checked = false; });
   updateCacheReadout();
-  $("selCacheQuick").value = "";
 };
+bindMasterCheckbox("cbAllCaches", ".cache-cb", updateCacheReadout);
 $("btnRunSafeClean").onclick = () => {
-  const acts = [], verify = [];
+  const ids = [];
+  let adminSkipped = 0;
   document.querySelectorAll(".cache-cb:checked").forEach((cb) => {
-    if (cb.dataset.admin === "1") return;
-    acts.push({ type: "clean_cache", id: cb.value });
-    if (cb.dataset.safety === "VERIFY FIRST") verify.push(cb.value);
+    if (cb.dataset.admin === "1") { adminSkipped++; return; }
+    ids.push(cb.value);
   });
-  if (!acts.length) { banner("No caches selected.", true); return; }
-  if (verify.length && !confirm(`Confirm cleaning VERIFY FIRST items: ${verify.join(", ")}?`)) return;
-  runActions(acts);
+  if (!ids.length) {
+    banner(adminSkipped > 0
+      ? "Only Admin (UAC) items are selected. Click 'Admin Clean (UAC)' to clean them."
+      : "Select at least one cache target first.", "warn");
+    return;
+  }
+  confirmAndCleanCaches(ids, false);
 };
 $("btnRunAdminClean").onclick = () => {
-  const ops = [];
-  document.querySelectorAll(".cache-cb:checked").forEach((cb) => { if (cb.dataset.admin === "1") ops.push({ type: "admin_cache", id: cb.value }); });
-  if (!ops.length) document.querySelectorAll(".cache-cb[data-admin='1']").forEach((cb) => { cb.checked = true; ops.push({ type: "admin_cache", id: cb.value }); });
-  runAdminOps(ops);
+  const ids = [];
+  document.querySelectorAll(".cache-cb:checked").forEach((cb) => { if (cb.dataset.admin === "1") ids.push(cb.value); });
+  if (!ids.length) {
+    banner("Check at least one ADMIN / UAC row first (for example Windows Update or Windows Temp).", "warn");
+    return;
+  }
+  confirmAndCleanCaches(ids, true);
 };
 $("btnDiskCleanup").onclick = () => runActions([{ type: "open_tool", tool: "disk_cleanup" }]);
 
@@ -2275,25 +2936,35 @@ $("inpExplorePath").addEventListener("keydown", (e) => { if (e.key === "Enter") 
 $("inpProcFilter").oninput = renderProcesses;
 $("selProcCat").onchange = renderProcesses;
 $("selProcSort").onchange = renderProcesses;
-$("btnKillAllBloat").onclick = () => {
-  const bloat = (scanData?.processes || []).filter((p) => p.category === "BLOAT" && p.killable).map((p) => ({ type: "kill_process", name: p.name }));
-  if (!bloat.length) { banner("No bloat processes running."); return; }
-  runActions(bloat);
+$("btnKillAllBloat").onclick = async () => {
+  const bloat = (scanData?.processes || []).filter((p) => p.category === "BLOAT" && p.killable);
+  if (!bloat.length) { banner("No bloat processes are currently running.", "success"); return; }
+  const ok = await confirmDestructive({
+    title: `Stop ${bloat.length} flagged process(es)?`,
+    subtitle: "Non-system background processes",
+    danger: true,
+    warningText: "Stops the processes listed below. Unsaved work inside those apps may be lost.",
+    bodyHtml: `<div class="cfm-list mono">${bloat.map((p) => `<div class="cfm-list-row"><span>${escHtml(p.name)} (${p.count})</span><strong>${p.privateMB} MB</strong></div>`).join("")}</div>`,
+    confirmLabel: "Stop Listed Processes"
+  });
+  if (ok) runActions(bloat.map((p) => ({ type: "kill_process", name: p.name })));
 };
 
 $("inpSvcFilter").oninput = renderServices;
+$("selSvcFilter").onchange = renderServices;
 $("selSvcSort").onchange = renderServices;
-$("selSvcQuick").onchange = () => {
-  const mode = $("selSvcQuick").value;
-  if (!mode) return;
-  document.querySelectorAll(".svc-cb").forEach((cb) => {
-    if (mode === "CLEAR") cb.checked = false;
-    else if (mode === "DEV") cb.checked = cb.dataset.cat === "DEV / DB";
-    else if (mode === "BLOAT") cb.checked = cb.dataset.cat === "BLOAT / OEM";
-    else if (mode === "AUTO") cb.checked = cb.dataset.auto === "1";
-  });
-  $("selSvcQuick").value = "";
+$("btnUnselectSvc").onclick = () => {
+  document.querySelectorAll(".svc-cb").forEach((cb) => { cb.checked = false; });
+  updateSvcSelectionUI();
 };
+$("btnUnselectTasks").onclick = () => {
+  document.querySelectorAll(".task-cb").forEach((cb) => { cb.checked = false; });
+  updateTaskSelectionUI();
+};
+bindMasterCheckbox("cbAllSvc", ".svc-cb", updateSvcSelectionUI);
+bindMasterCheckbox("cbAllTasks", ".task-cb", updateTaskSelectionUI);
+$("selStartupFilter").onchange = renderStartup;
+$("selStartupSort").onchange = renderStartup;
 $("btnSvcManualStop").onclick = () => runAdminOps(Array.from(document.querySelectorAll(".svc-cb:checked")).map((cb) => ({ type: "service_set", name: cb.value, startMode: "Manual", stateOp: "stop" })));
 $("btnSvcStart").onclick = () => runAdminOps(Array.from(document.querySelectorAll(".svc-cb:checked")).map((cb) => ({ type: "service_set", name: cb.value, stateOp: "start" })));
 $("btnDisableTasks").onclick = () => runAdminOps(Array.from(document.querySelectorAll(".task-cb:checked")).map((cb) => ({ type: "task_toggle", name: cb.value, enable: false })));
@@ -2301,8 +2972,12 @@ $("btnEnableTasks").onclick = () => runAdminOps(Array.from(document.querySelecto
 
 $("inpAppFilter").oninput = renderApps;
 $("selAppFilter").onchange = renderApps;
-$("selAppTier").onchange = renderApps;
 $("selAppSort").onchange = renderApps;
+$("btnUnselectApps").onclick = () => {
+  document.querySelectorAll(".app-cb").forEach((cb) => { cb.checked = false; });
+  updateAppSelectionUI();
+};
+bindMasterCheckbox("cbAllApps", ".app-cb", updateAppSelectionUI);
 $("btnCheckWinget").onclick = async () => {
   const btn = $("btnCheckWinget");
   btn.disabled = true; btn.textContent = "Checking Winget...";
@@ -2324,22 +2999,18 @@ $("btnCheckWinget").onclick = async () => {
     btn.disabled = false; btn.textContent = "Check Updates";
   }
 };
-$("selAppQuick").onchange = () => {
-  const mode = $("selAppQuick").value;
-  if (!mode) return;
-  document.querySelectorAll(".app-cb").forEach((cb) => {
-    if (mode === "CLEAR") cb.checked = false;
-    else if (mode === "BLOAT") cb.checked = cb.dataset.bloat === "1";
-    else if (mode === "STORE_BLOAT") cb.checked = cb.dataset.bloat === "1" && cb.dataset.type === "STORE";
-    else if (mode === "DUP") cb.checked = cb.dataset.dup === "1";
-  });
-  $("selAppQuick").value = "";
-};
-$("btnUninstallSelected").onclick = () => {
+$("btnUninstallSelected").onclick = async () => {
   const checked = Array.from(document.querySelectorAll(".app-cb:checked"));
-  if (!checked.length) { banner("Select one or more apps first.", true); return; }
-  if (!confirm(`Uninstall ${checked.length} selected application(s)?`)) return;
-  runActions(checked.map((cb) => ({ type: "launch_uninstaller", name: cb.dataset.name, appType: cb.dataset.type, uninstall: cb.dataset.uninst })));
+  if (!checked.length) { banner("Select one or more apps first.", "warn"); return; }
+  const ok = await confirmDestructive({
+    title: `Uninstall ${checked.length} selected application(s)?`,
+    subtitle: "Review the exact list below before continuing",
+    danger: true,
+    warningText: "Store apps are removed directly; desktop apps launch their official uninstallers.",
+    bodyHtml: `<div class="cfm-list mono">${checked.map((cb) => `<div class="cfm-list-row"><span>${escHtml(cb.dataset.name)}</span><span class="muted">${escHtml(cb.dataset.type)}</span></div>`).join("")}</div>`,
+    confirmLabel: `Uninstall ${checked.length} App(s)`
+  });
+  if (ok) runActions(checked.map((cb) => ({ type: "launch_uninstaller", name: cb.dataset.name, appType: cb.dataset.type, uninstall: cb.dataset.uninst })));
 };
 
 // === EXPLORER-STYLE CLICKABLE COLUMN SORTING ===
@@ -2392,29 +3063,27 @@ function inspectCache(c) {
   const mb = c.sizeMB || (c.sizeGB || 0) * 1024;
   const foot = (c.mode === "disk_cleanup_only"
     ? `<button class="btn primary sm" id="drActClean">Open Disk Cleanup</button>`
-    : (c.admin ? `<button class="btn danger sm" id="drActClean">Clean via UAC</button>` : `<button class="btn primary sm" id="drActClean">Clean Now</button>`))
+    : (c.admin ? `<button class="btn danger sm" id="drActClean">Clean via UAC</button>` : `<button class="btn primary sm" id="drActClean">Preview &amp; Clean</button>`))
     + `<button class="btn sm" id="drActOpen">Open in Explorer</button>`;
   openInspector(c.label, `${c.safety} · ${c.sizeGB >= 0.05 ? c.sizeGB.toFixed(2) + " GB" : mb.toFixed(0) + " MB"}`, renderCategorySvg(cacheIconKind(c.id)), [
     { label: "What This Is", value: c.note || "Application cache files." },
-    { label: "Safety & Size Tier", html: `<span class="badge ${c.safety === "SAFE CACHE" ? "ok" : "warn"}">${escHtml(c.safety)}</span> ${sizeTierTag(mb)}` },
+    { label: "Safety & Size Tier", html: `<span class="badge ${c.safety === "SAFE CACHE" ? "ok" : (c.safety === "DEV CACHE" ? "accent" : (c.admin ? "danger" : "warn"))}">${escHtml(c.safety)}</span> ${sizeTierTag(mb)}` },
     { label: "Exact Paths on Disk", value: (c.paths || []).join("\n"), mono: true },
-    { label: "Dry-Run Preview (Largest Files Inside)", html: `<div id="dryRunBox" class="mono muted">Sampling top files...</div>` },
+    { label: "Dry-Run Preview (Exact Target Files)", html: `<div id="dryRunBox" class="mono muted">Inspecting target files...</div>` },
   ], foot);
   apiGet(`/api/cache-preview?id=${encodeURIComponent(c.id)}`).then((pv) => {
     const box = $("dryRunBox");
     if (!box) return;
-    if (!pv.files || !pv.files.length) { box.textContent = "No large files sampled (empty or protected)."; return; }
-    box.innerHTML = pv.files.map((f) => `<div style="display:flex;justify-content:space-between;gap:8px;padding:2px 0;border-bottom:1px solid var(--border)"><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${escHtml(f.path)}">${escHtml(f.name)}</span><strong>${f.sizeMB} MB</strong></div>`).join("");
-  }).catch(() => {});
+    box.innerHTML = buildCachePreviewHtml(pv);
+  }).catch((err) => {
+    const box = $("dryRunBox");
+    if (box) box.textContent = "Preview failed: " + (err.message || err);
+  });
   $("drActOpen").onclick = () => runActions([{ type: "open_tool", tool: "open_folder", path: (c.paths && c.paths[0]) || "" }]);
   $("drActClean").onclick = () => {
     closeInspector();
     if (c.mode === "disk_cleanup_only") runActions([{ type: "open_tool", tool: "disk_cleanup" }]);
-    else if (c.admin) runAdminOps([{ type: "admin_cache", id: c.id }]);
-    else {
-      if (c.safety === "VERIFY FIRST" && !confirm(`Confirm cleaning "${c.label}"?`)) return;
-      runActions([{ type: "clean_cache", id: c.id }]);
-    }
+    else confirmAndCleanCaches([c.id], !!c.admin);
   };
 }
 
@@ -2430,15 +3099,35 @@ function inspectApp(a) {
     + `<button class="btn danger sm" id="drUninst">Uninstall App</button>`;
   openInspector(a.name, `${a.appType || "WIN32"} · ${a.publisher || "Unknown publisher"}`, renderIcon(a.iconId, a.name, a.isBloat ? "cat-danger" : "cat-muted"), [
     { label: "Publisher & Version", value: `${a.publisher || "Unknown"} ${a.version ? "(v" + a.version + ")" : ""}` },
+    { label: "Install Date", value: a.installDate || "Not recorded", mono: true },
     { label: "Estimated Size", value: sz, mono: true },
     { label: "Diagnostic Notes", value: notes.join("\n") },
     { label: a.appType === "STORE" ? "Store Package" : "Uninstall Command", value: a.uninstall || "N/A", mono: true },
   ], foot);
-  if (wu) $("drAppUp").onclick = () => { closeInspector(); runActions([{ type: "winget_upgrade", id: wu.id }]); };
-  $("drUninst").onclick = () => {
-    if (!confirm(`Uninstall "${a.name}"?`)) return;
+  if (wu) $("drAppUp").onclick = async () => {
     closeInspector();
-    runActions([{ type: "launch_uninstaller", name: a.name, appType: a.appType || "WIN32", uninstall: a.uninstall || "" }]);
+    const ok = await confirmDestructive({
+      title: `Update "${a.name}" via Winget?`,
+      subtitle: `${wu.currentVersion} -> ${wu.availableVersion} (${wu.id})`,
+      info: true,
+      warningText: "Winget will download and run the official package installer.",
+      confirmLabel: "Start Update"
+    });
+    if (ok) runActions([{ type: "winget_upgrade", id: wu.id }]);
+  };
+  $("drUninst").onclick = async () => {
+    closeInspector();
+    const ok = await confirmDestructive({
+      title: `Uninstall "${a.name}"?`,
+      subtitle: a.appType === "STORE" ? "Microsoft Store (AppX) package" : "Win32 Desktop Application",
+      danger: true,
+      warningText: a.appType === "STORE"
+        ? "Removes this Store app package for your Windows account."
+        : "Launches the app's official uninstaller.",
+      bodyHtml: a.uninstall ? `<div class="cfm-list mono">${escHtml(a.uninstall)}</div>` : "",
+      confirmLabel: a.appType === "STORE" ? "Uninstall App" : "Launch Uninstaller"
+    });
+    if (ok) runActions([{ type: "launch_uninstaller", name: a.name, appType: a.appType || "WIN32", uninstall: a.uninstall || "" }]);
   };
 }
 
