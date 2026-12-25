@@ -1,0 +1,22 @@
+{
+  "version": "3.1.0",
+  "description": "Portable single-EXE Windows 10/11 diagnostic tool, live hardware monitor, cache cleaner, storage treemap, and app uninstaller.",
+  "homepage": "https://github.com/zeroualimohamed/WinPare",
+  "license": "MIT",
+  "url": "https://github.com/zeroualimohamed/WinPare/releases/download/v3.1.0/WinPare.exe",
+  "hash": "b98cc1edb0e7f474421a7157dafdac7ac05e0e133bcef0e0f9512c8785c6b3e0",
+  "bin": "WinPare.exe",
+  "shortcuts": [
+    [
+      "WinPare.exe",
+      "WinPare"
+    ]
+  ],
+  "checkver": "github",
+  "autoupdate": {
+    "url": "https://github.com/zeroualimohamed/WinPare/releases/download/v$version/WinPare.exe",
+    "hash": {
+      "url": "https://github.com/zeroualimohamed/WinPare/releases/download/v$version/SHA256SUMS.txt"
+    }
+  }
+}
